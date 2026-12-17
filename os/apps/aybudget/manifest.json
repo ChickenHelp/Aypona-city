@@ -1,0 +1,12 @@
+{
+  "name": "AyBudget",
+  "short_name": "AyBudget",
+  "description": "Vos finances personnelles, simplifiées — avec IA.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#07090c",
+  "theme_color": "#07090c",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

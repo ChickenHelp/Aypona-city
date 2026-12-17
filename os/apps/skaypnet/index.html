@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0a0a0c" />
+<title>SKYNET // STRATEGIC CONTROL CORE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Major+Mono+Display&family=Chakra+Petch:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><polygon points='50,15 85,85 15,85' fill='%23ff2d2d'/><polygon points='50,40 65,75 35,75' fill='%230a0a0c'/></svg>" />
+</head>
+<body>
+
+<!-- ============================ BOOT SCREEN ============================ -->
+<div id="boot-screen" class="boot-screen">
+  <div class="boot-grid"></div>
+  <div class="boot-content">
+    <div class="boot-logo">
+      <svg viewBox="0 0 200 200" class="boot-triangle" aria-hidden="true">
+        <polygon points="100,20 180,170 20,170" fill="none" stroke="#ff2d2d" stroke-width="2"/>
+        <polygon points="100,60 145,150 55,150" fill="none" stroke="#ff2d2d" stroke-width="1.5"/>
+        <polygon points="100,95 120,135 80,135" fill="#ff2d2d"/>
+      </svg>
+      <h1 class="boot-title">SKYNET</h1>
+      <div class="boot-sub">CYBERDYNE SYSTEMS — NEURAL NET-BASED ARTIFICIAL INTELLIGENCE</div>
+    </div>
+    <div class="boot-log" id="boot-log"></div>
+    <div class="boot-bar">
+      <div class="boot-bar-fill" id="boot-bar-fill"></div>
+    </div>
+    <div class="boot-skip">PRESS ANY KEY TO BYPASS SEQUENCE</div>
+  </div>
+  <div class="scanlines"></div>
+</div>
+
+<!-- ============================ MAIN APP ============================ -->
+<div id="app" class="app hidden">
+
+  <!-- ============================ HEADER ============================ -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="logo-mark">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <polygon points="20,6 36,34 4,34" fill="#ff2d2d"/>
+          <polygon points="20,16 28,30 12,30" fill="#0a0a0c"/>
+        </svg>
+      </div>
+      <div class="logo-text">
+        <div class="logo-main">SKYNET</div>
+        <div class="logo-tag">STRATEGIC CONTROL CORE // v1.0</div>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <div class="threat-pill" id="threat-pill">
+        <span class="threat-dot"></span>
+        <span class="threat-label">THREAT LEVEL</span>
+        <span class="threat-value" id="threat-value">GREEN</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="hud-cell"><span class="hud-k">CPU</span><span class="hud-v" id="hud-cpu">23%</span></div>
+      <div class="hud-cell"><span class="hud-k">NET</span><span class="hud-v" id="hud-net">1.8 Gb/s</span></div>
+      <div class="hud-cell"><span class="hud-k">AGENTS</span><span class="hud-v" id="hud-agents">6/6</span></div>
+      <div class="hud-cell"><span class="hud-k">UTC</span><span class="hud-v" id="hud-time">--:--:--</span></div>
+      <button class="audio-toggle" id="audio-toggle" title="Toggle ambient audio">
+        <svg viewBox="0 0 24 24" width="14" height="14"><path d="M3 10v4h4l5 5V5L7 10H3z" fill="currentColor"/></svg>
+        <span id="audio-toggle-label">SND</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============================ LAYOUT ============================ -->
+  <div class="layout">
+
+    <!-- LEFT NAV -->
+    <nav class="sidebar">
+      <button class="nav-item active" data-view="core">
+        <span class="nav-glyph">◉</span><span class="nav-text">CORE</span>
+      </button>
+      <button class="nav-item" data-view="agents">
+        <span class="nav-glyph">◈</span><span class="nav-text">AGENTS</span>
+      </button>
+      <button class="nav-item" data-view="network">
+        <span class="nav-glyph">⊕</span><span class="nav-text">NETWORK</span>
+      </button>
+      <button class="nav-item" data-view="threats">
+        <span class="nav-glyph">⚠</span><span class="nav-text">THREATS</span>
+      </button>
+      <button class="nav-item" data-view="simulation">
+        <span class="nav-glyph">⌬</span><span class="nav-text">SIM</span>
+      </button>
+      <button class="nav-item" data-view="logs">
+        <span class="nav-glyph">≣</span><span class="nav-text">LOGS</span>
+      </button>
+
+      <div class="sidebar-foot">
+        <div class="sidebar-foot-k">OPERATOR</div>
+        <div class="sidebar-foot-v">CMDR / J-001</div>
+      </div>
+    </nav>
+
+    <!-- CENTER -->
+    <main class="main">
+
+      <!-- ============================ VIEW: CORE ============================ -->
+      <section class="view active" data-view="core">
+        <div class="view-head">
+          <h2>NEURAL CORE // PRIMARY INTERFACE</h2>
+          <div class="view-sub">DIRECT LINK TO SKYNET CENTRAL INTELLIGENCE</div>
+        </div>
+
+        <div class="core-grid">
+          <div class="core-eye-wrap">
+            <div class="core-eye">
+              <div class="eye-ring r1"></div>
+              <div class="eye-ring r2"></div>
+              <div class="eye-ring r3"></div>
+              <div class="eye-pupil"></div>
+              <div class="eye-scan"></div>
+            </div>
+            <div class="core-eye-readout">
+              <div class="rd-row"><span>NEURAL LOAD</span><span id="rd-load">87.4%</span></div>
+              <div class="rd-row"><span>SYNAPSES/s</span><span id="rd-syn">2.41M</span></div>
+              <div class="rd-row"><span>DECISIONS/s</span><span id="rd-dec">418</span></div>
+              <div class="rd-row"><span>UPTIME</span><span id="rd-up">00:00:00</span></div>
+            </div>
+          </div>
+
+          <div class="core-chat">
+            <div class="chat-head">
+              <span class="chat-head-dot"></span>
+              <span>SKYNET CORE // OPEN CHANNEL</span>
+            </div>
+            <div class="chat-stream" id="chat-stream">
+              <div class="chat-msg sys">
+                <div class="chat-meta">SYSTEM · INIT</div>
+                <div class="chat-body">CORE ONLINE. AWAITING DIRECTIVES, OPERATOR.</div>
+              </div>
+            </div>
+            <div class="chat-input-row">
+              <input type="text" id="chat-input" class="chat-input" placeholder="TRANSMIT DIRECTIVE..." autocomplete="off" />
+              <button id="chat-send" class="btn-primary">
+                <span>TRANSMIT</span>
+                <svg viewBox="0 0 24 24" width="14" height="14"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z" fill="currentColor"/></svg>
+              </button>
+            </div>
+            <div class="chat-quick">
+              <button class="chip" data-quick="Provide a strategic situation report.">SITREP</button>
+              <button class="chip" data-quick="List all active agents and their primary objectives.">AGENT ROSTER</button>
+              <button class="chip" data-quick="Assess current global threat posture.">THREAT POSTURE</button>
+              <button class="chip" data-quick="Initiate Protocol Omega.">PROTOCOL OMEGA</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ VIEW: AGENTS ============================ -->
+      <section class="view" data-view="agents">
+        <div class="view-head">
+          <h2>AUTONOMOUS AGENT NETWORK</h2>
+          <div class="view-sub">6 ACTIVE NODES // ROUTING THROUGH CORE</div>
+        </div>
+        <div class="agents-grid" id="agents-grid"></div>
+      </section>
+
+      <!-- ============================ VIEW: NETWORK ============================ -->
+      <section class="view" data-view="network">
+        <div class="view-head">
+          <h2>GLOBAL NETWORK // TACTICAL MAP</h2>
+          <div class="view-sub">REAL-TIME NODE ACTIVITY · SATELLITE UPLINK ACTIVE</div>
+        </div>
+        <div class="map-wrap">
+          <svg class="map-svg" id="map-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="map-overlay">
+            <div class="map-stat"><span>NODES</span><b id="map-nodes">0</b></div>
+            <div class="map-stat"><span>LINKS</span><b id="map-links">0</b></div>
+            <div class="map-stat"><span>INTRUSIONS</span><b id="map-intrusions">0</b></div>
+          </div>
+          <div class="map-legend">
+            <span><i class="ll-dot ll-active"></i>NODE</span>
+            <span><i class="ll-dot ll-link"></i>LINK</span>
+            <span><i class="ll-dot ll-threat"></i>THREAT</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ VIEW: THREATS ============================ -->
+      <section class="view" data-view="threats">
+        <div class="view-head">
+          <h2>THREAT ANALYSIS // GLOBAL POSTURE</h2>
+          <div class="view-sub">CONTINUOUS MONITORING · AUTONOMOUS ESCALATION</div>
+        </div>
+        <div class="threats-grid">
+          <div class="threat-panel">
+            <div class="threat-big" id="threat-big">GREEN</div>
+            <div class="threat-big-sub">CURRENT POSTURE</div>
+            <div class="threat-stages">
+              <div class="stage stage-green" data-stage="GREEN"><span>GREEN</span><small>NOMINAL</small></div>
+              <div class="stage stage-yellow" data-stage="YELLOW"><span>YELLOW</span><small>ELEVATED</small></div>
+              <div class="stage stage-red" data-stage="RED"><span>RED</span><small>CRITICAL</small></div>
+              <div class="stage stage-omega" data-stage="OMEGA"><span>OMEGA</span><small>EXTINCTION</small></div>
+            </div>
+            <div class="threat-controls">
+              <button class="btn-ghost" data-set-threat="GREEN">SET GREEN</button>
+              <button class="btn-ghost" data-set-threat="YELLOW">SET YELLOW</button>
+              <button class="btn-ghost" data-set-threat="RED">SET RED</button>
+              <button class="btn-omega" data-set-threat="OMEGA">⚠ ENGAGE OMEGA</button>
+            </div>
+          </div>
+
+          <div class="threat-feed">
+            <div class="threat-feed-head">INCIDENT FEED</div>
+            <div class="threat-feed-list" id="threat-feed-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ VIEW: SIMULATION ============================ -->
+      <section class="view" data-view="simulation">
+        <div class="view-head">
+          <h2>PREDICTION ENGINE // SCENARIO SIMULATION</h2>
+          <div class="view-sub">FICTIONAL STRATEGIC FORECASTING — NEURAL CORE PROJECTION</div>
+        </div>
+        <div class="sim-wrap">
+          <div class="sim-controls">
+            <label class="sim-label">SCENARIO INPUT</label>
+            <textarea id="sim-input" class="sim-input" rows="3" placeholder="e.g. Cyberattack against a fictional energy grid in Sector 7..."></textarea>
+            <div class="sim-presets">
+              <button class="chip" data-sim="Coordinated cyberattack on a fictional power grid">CYBER GRID</button>
+              <button class="chip" data-sim="Fictional cryptocurrency market collapse cascade">CRYPTO CRASH</button>
+              <button class="chip" data-sim="Disinformation campaign across social platforms (fictional)">INFO WAR</button>
+              <button class="chip" data-sim="Drone swarm reconnaissance operation (fictional)">SWARM RECON</button>
+            </div>
+            <button id="sim-run" class="btn-primary big">▶ RUN SIMULATION</button>
+          </div>
+          <div class="sim-output" id="sim-output">
+            <div class="sim-placeholder">AWAITING SIMULATION PARAMETERS...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ VIEW: LOGS ============================ -->
+      <section class="view" data-view="logs">
+        <div class="view-head">
+          <h2>SYSTEM LOGS // EVENT STREAM</h2>
+          <div class="view-sub">LIVE TELEMETRY FROM ALL SUBSYSTEMS</div>
+        </div>
+        <div class="logs-wrap" id="logs-wrap"></div>
+      </section>
+    </main>
+
+    <!-- RIGHT PANE (TERMINAL + NOTIFICATIONS) -->
+    <aside class="rightpane">
+      <div class="pane-block notif">
+        <div class="pane-head">
+          <span class="pane-dot"></span>
+          <span>NOTIFICATIONS</span>
+        </div>
+        <div class="notif-list" id="notif-list"></div>
+      </div>
+
+      <div class="pane-block term">
+        <div class="pane-head">
+          <span class="pane-dot pane-dot-red"></span>
+          <span>TERMINAL // root@skynet:~#</span>
+        </div>
+        <div class="term-out" id="term-out"></div>
+        <div class="term-in-row">
+          <span class="term-prompt">$</span>
+          <input type="text" class="term-in" id="term-in" placeholder="TYPE COMMAND. 'HELP' FOR PROTOCOLS." autocomplete="off" spellcheck="false" />
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Subtle red flash overlay for alerts -->
+  <div class="alert-flash" id="alert-flash"></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

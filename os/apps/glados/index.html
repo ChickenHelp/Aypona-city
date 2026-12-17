@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Aperture Science Enrichment Center — GLaDOS conversational interface" />
+    <title>APERTURE SCIENCE // GLaDOS ONLINE</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap"
+        rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <div class="crt-scanlines" aria-hidden="true"></div>
+    <div class="crt-vignette" aria-hidden="true"></div>
+
+    <main class="terminal">
+        <header class="terminal__header">
+            <div class="brand">
+                <svg
+                    class="aperture-logo"
+                    viewBox="0 0 100 100"
+                    xmlns="http://www.w3.org/2000/svg"
+                    aria-hidden="true"
+                >
+                    <g class="aperture-blades">
+                        <path d="M50 50 L50 8 A42 42 0 0 1 86.4 29 Z" />
+                        <path d="M50 50 L86.4 29 A42 42 0 0 1 86.4 71 Z" />
+                        <path d="M50 50 L86.4 71 A42 42 0 0 1 50 92 Z" />
+                        <path d="M50 50 L50 92 A42 42 0 0 1 13.6 71 Z" />
+                        <path d="M50 50 L13.6 71 A42 42 0 0 1 13.6 29 Z" />
+                        <path d="M50 50 L13.6 29 A42 42 0 0 1 50 8 Z" />
+                    </g>
+                    <circle cx="50" cy="50" r="10" class="aperture-core" />
+                </svg>
+
+                <div class="brand__text">
+                    <h1 class="brand__title">APERTURE SCIENCE</h1>
+                    <p class="brand__subtitle">ENRICHMENT CENTER // TEST CHAMBER 17</p>
+                </div>
+            </div>
+
+            <div class="status">
+                <span class="status__dot" aria-hidden="true"></span>
+                <span class="status__label">ENTITY: GLaDOS — ONLINE</span>
+            </div>
+        </header>
+
+        <section class="chat" id="chat" aria-live="polite" aria-label="Historique de la conversation">
+            <article class="msg msg--system">
+                <header class="msg__head">[ SYSTEM ]</header>
+                <div class="msg__body">
+                    Initialisation du sujet de test…<br />
+                    Bienvenue, sujet. Votre coopération sera enregistrée.<br />
+                    Le test commence maintenant.
+                </div>
+            </article>
+        </section>
+
+        <footer class="composer">
+            <label for="prompt" class="composer__label">TEST SUBJECT &gt;</label>
+            <input
+                id="prompt"
+                class="composer__input"
+                type="text"
+                autocomplete="off"
+                autofocus
+                placeholder="Saisissez votre réponse, sujet de test…"
+                aria-label="Votre message"
+            />
+            <button id="send" class="composer__send" type="button" aria-label="Envoyer">
+                TRANSMIT
+            </button>
+        </footer>
+
+        <div class="footnote">
+            <span>APERTURE SCIENCE COMPUTER-AIDED ENRICHMENT CENTER</span>
+            <span>v2.1.7 // © APERTURE LABORATORIES</span>
+        </div>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#0a0a0f" />
+  <meta name="description" content="F1 Toaster — L'état émotionnel et stratégique des écuries de Formule 1, mis à jour chaque semaine." />
+
+  <title>F1 Toaster — État des écuries F1</title>
+
+  <!-- Polices : SF Pro via system stack + Inter en fallback web -->
+  <link rel="preconnect" href="https://rsms.me/" crossorigin />
+  <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+
+  <!-- Favicon emoji inline -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🔥%3C/text%3E%3C/svg%3E" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Halo de fond animé -->
+  <div class="bg-aurora" aria-hidden="true">
+    <div class="aurora-blob blob-1"></div>
+    <div class="aurora-blob blob-2"></div>
+    <div class="aurora-blob blob-3"></div>
+  </div>
+
+  <!-- En-tête -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <span class="brand-flame">🔥</span>
+          <span class="brand-cloud">☁️</span>
+        </span>
+        <div class="brand-text">
+          <h1 class="brand-title">F1 Toaster</h1>
+          <p class="brand-subtitle">Le thermomètre émotionnel des écuries</p>
+        </div>
+      </div>
+
+      <div class="header-meta">
+        <div class="meta-line">
+          <span class="meta-dot" aria-hidden="true"></span>
+          <span id="last-sync">Mise à jour hebdomadaire</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filtres -->
+    <nav class="filters" aria-label="Filtrer par état">
+      <button class="filter-chip is-active" data-filter="all">
+        <span class="chip-label">Toutes</span>
+        <span class="chip-count" id="count-all">0</span>
+      </button>
+      <button class="filter-chip" data-filter="tension">
+        <span class="chip-icon">🔥</span>
+        <span class="chip-label">Sous tension</span>
+        <span class="chip-count" id="count-tension">0</span>
+      </button>
+      <button class="filter-chip" data-filter="calm">
+        <span class="chip-icon">☁️</span>
+        <span class="chip-label">Sur un nuage</span>
+        <span class="chip-count" id="count-calm">0</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Grille bento -->
+  <main class="bento-wrap">
+    <section class="bento-grid" id="grid" aria-label="Grille des écuries">
+      <!-- Cartes injectées par JS -->
+    </section>
+
+    <!-- État vide / erreur -->
+    <div class="empty-state" id="empty-state" hidden>
+      <p>Aucune écurie ne correspond à ce filtre.</p>
+    </div>
+  </main>
+
+  <!-- Pied de page -->
+  <footer class="site-footer">
+    <p>F1 Toaster · Données mises à jour manuellement · Saison 2026</p>
+  </footer>
+
+  <!-- Overlay détail écurie -->
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="overlay-title" hidden>
+    <div class="overlay-backdrop" data-close></div>
+
+    <article class="overlay-card" id="overlay-card">
+      <button class="overlay-close" data-close aria-label="Fermer">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+
+      <div class="overlay-glow" id="overlay-glow" aria-hidden="true"></div>
+
+      <header class="overlay-header">
+        <span class="overlay-status-pill" id="overlay-pill">
+          <span class="pill-icon" id="overlay-pill-icon">🔥</span>
+          <span class="pill-text" id="overlay-pill-text">Sous tension</span>
+        </span>
+        <h2 class="overlay-title" id="overlay-title">—</h2>
+      </header>
+
+      <div class="overlay-body">
+        <p class="overlay-reason" id="overlay-reason">—</p>
+      </div>
+
+      <footer class="overlay-footer">
+        <div class="overlay-meta">
+          <span class="meta-key">Dernière mise à jour</span>
+          <span class="meta-val" id="overlay-date">—</span>
+        </div>
+      </footer>
+    </article>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

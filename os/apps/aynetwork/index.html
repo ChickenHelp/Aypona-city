@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="AyNetwork - Plateforme d'apprentissage réseau & sysadmin">
+<title>AyNetwork</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌐</text></svg>">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+:root {
+  --bg-0: #050510;
+  --bg-1: #0a0a1f;
+  --bg-2: #12122a;
+  --glass: rgba(255, 255, 255, 0.06);
+  --glass-strong: rgba(255, 255, 255, 0.10);
+  --border: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --text: #f0f0f8;
+  --text-dim: #8888a8;
+  --text-muted: #5a5a78;
+  --accent: #00d4ff;
+  --accent-2: #b855ff;
+  --success: #00e676;
+  --error: #ff3d6e;
+  --warning: #ffb800;
+  --gradient: linear-gradient(135deg, #00d4ff 0%, #b855ff 100%);
+  --gradient-soft: linear-gradient(135deg, rgba(0, 212, 255, 0.15), rgba(184, 85, 255, 0.15));
+}
+html, body {
+  background: var(--bg-0); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+  min-height: 100vh; min-height: 100dvh;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden; line-height: 1.5;
+}
+body {
+  background:
+    radial-gradient(circle at 20% 10%, rgba(0, 212, 255, 0.12) 0%, transparent 50%),
+    radial-gradient(circle at 80% 90%, rgba(184, 85, 255, 0.12) 0%, transparent 50%),
+    var(--bg-0);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.app { max-width: 800px; margin: 0 auto; padding: 16px; min-height: 100vh; min-height: 100dvh; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 16px 8px 24px; }
+.logo {
+  font-size: 22px; font-weight: 700; letter-spacing: -0.5px;
+  background: var(--gradient);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.logo-sub { color: var(--text-dim); font-size: 11px; margin-left: 8px; font-weight: 400; -webkit-text-fill-color: var(--text-dim); }
+.back-btn {
+  background: var(--glass); border: 1px solid var(--border); color: var(--text);
+  padding: 8px 14px; border-radius: 12px; font-size: 14px; cursor: pointer;
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  display: flex; align-items: center; gap: 6px; font-weight: 500;
+}
+.back-btn:active { transform: scale(0.96); }
+.screen { display: none; }
+.screen.active { display: block; }
+
+.tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 24px;
+  background: var(--glass); padding: 6px; border-radius: 16px;
+  border: 1px solid var(--border); backdrop-filter: blur(20px);
+}
+.tab {
+  padding: 12px; text-align: center; border-radius: 12px;
+  font-size: 14px; font-weight: 600; color: var(--text-dim);
+  cursor: pointer; border: none; background: transparent;
+  font-family: inherit; transition: all 0.2s;
+}
+.tab.active { background: var(--gradient); color: white; }
+
+.welcome { text-align: center; margin: 0 0 24px; padding: 16px 8px; }
+.welcome h1 { font-size: 28px; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.5px; }
+.welcome p { color: var(--text-dim); font-size: 15px; }
+
+.stats-bar { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 28px; }
+.stat-card {
+  background: var(--glass); border: 1px solid var(--border); border-radius: 16px;
+  padding: 14px 8px; text-align: center;
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+}
+.stat-value {
+  font-size: 22px; font-weight: 700;
+  background: var(--gradient);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.stat-label { font-size: 11px; color: var(--text-dim); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+.section-title {
+  font-size: 13px; font-weight: 600; color: var(--text-dim);
+  text-transform: uppercase; letter-spacing: 1px; margin: 4px 8px 14px;
+}
+
+.modules-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+@media (max-width: 480px) { .modules-grid { grid-template-columns: 1fr; } }
+.module-card {
+  background: var(--glass); border: 1px solid var(--border); border-radius: 18px;
+  padding: 18px; cursor: pointer;
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  transition: all 0.2s ease; position: relative; overflow: hidden;
+  font-family: inherit; color: var(--text); text-align: left; width: 100%;
+}
+.module-card::before {
+  content: ''; position: absolute; inset: 0;
+  background: var(--gradient-soft); opacity: 0; transition: opacity 0.2s; pointer-events: none;
+}
+.module-card:active::before { opacity: 1; }
+.module-card:active { transform: scale(0.98); }
+.module-icon { font-size: 28px; margin-bottom: 10px; }
+.module-name { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+.module-desc { font-size: 12px; color: var(--text-dim); margin-bottom: 10px; line-height: 1.4; }
+.module-stats { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-muted); }
+.module-progress { height: 3px; background: rgba(255,255,255,0.05); border-radius: 2px; flex: 1; overflow: hidden; }
+.module-progress-bar { height: 100%; background: var(--gradient); width: 0%; transition: width 0.3s; }
+
+.week-section { margin-bottom: 28px; }
+.week-header { display: flex; justify-content: space-between; align-items: baseline; padding: 0 8px 12px; }
+.week-title { font-size: 16px; font-weight: 600; }
+.week-dates { font-size: 12px; color: var(--text-dim); }
+.week-progress-text { font-size: 12px; color: var(--text-dim); margin-left: auto; }
+.lessons-list { display: grid; gap: 10px; }
+.lesson-card {
+  background: var(--glass); border: 1px solid var(--border); border-radius: 16px;
+  padding: 14px 16px; cursor: pointer;
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  display: flex; align-items: center; gap: 12px;
+  font-family: inherit; color: var(--text); text-align: left; width: 100%;
+}
+.lesson-card:active { transform: scale(0.98); }
+.lesson-icon { font-size: 24px; flex-shrink: 0; width: 40px; text-align: center; }
+.lesson-content { flex: 1; min-width: 0; }
+.lesson-title { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.lesson-meta { font-size: 11px; color: var(--text-dim); display: flex; gap: 8px; }
+.lesson-meta .duration { color: var(--accent); }
+.lesson-status { flex-shrink: 0; font-size: 18px; }
+.lesson-card.completed { border-color: rgba(0, 230, 118, 0.3); background: rgba(0, 230, 118, 0.04); }
+.lesson-card.completed .lesson-status { color: var(--success); }
+.lesson-card.in-progress .lesson-status { color: var(--warning); }
+
+.lesson-detail {
+  background: var(--glass); border: 1px solid var(--border); border-radius: 20px;
+  padding: 20px; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  margin-bottom: 20px;
+}
+.lesson-detail h1 { font-size: 24px; margin-bottom: 8px; letter-spacing: -0.5px; }
+.lesson-detail h2 { font-size: 18px; margin: 24px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.lesson-detail h3 { font-size: 16px; margin: 20px 0 8px; color: var(--accent); }
+.lesson-detail h4 { font-size: 14px; margin: 16px 0 8px; font-weight: 600; }
+.lesson-detail p { margin: 10px 0; line-height: 1.7; }
+.lesson-detail ul, .lesson-detail ol { margin: 10px 0 10px 24px; }
+.lesson-detail li { margin: 6px 0; line-height: 1.6; }
+.lesson-detail strong { color: var(--text); font-weight: 700; }
+.lesson-detail em { color: var(--accent); font-style: normal; font-weight: 500; }
+.lesson-detail blockquote {
+  border-left: 3px solid var(--accent); padding: 8px 14px;
+  margin: 14px 0; background: rgba(0, 212, 255, 0.05); color: var(--text-dim);
+  font-size: 13px; border-radius: 8px;
+}
+.lesson-detail code {
+  background: rgba(0,0,0,0.4); padding: 2px 6px; border-radius: 6px;
+  font-family: "SF Mono", Menlo, monospace; font-size: 0.9em; color: var(--accent);
+}
+.lesson-detail pre {
+  background: rgba(0,0,0,0.5); padding: 14px; border-radius: 10px;
+  overflow-x: auto; margin: 12px 0; border: 1px solid var(--border);
+}
+.lesson-detail pre code { background: none; padding: 0; color: var(--text); font-size: 12px; line-height: 1.5; }
+.lesson-detail table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+.lesson-detail table th, .lesson-detail table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+.lesson-detail table th { background: var(--glass-strong); color: var(--accent); font-weight: 600; }
+.lesson-detail hr { border: none; height: 1px; background: var(--border); margin: 20px 0; }
+.lesson-detail details {
+  background: rgba(0, 212, 255, 0.06); border: 1px solid rgba(0, 212, 255, 0.2);
+  border-radius: 12px; padding: 12px 16px; margin: 14px 0;
+}
+.lesson-detail summary { cursor: pointer; font-weight: 600; color: var(--accent); font-size: 13px; padding: 4px 0; }
+
+.lesson-detail .task-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin: 8px 0; padding: 10px 12px;
+  background: var(--glass); border: 1px solid var(--border);
+  border-radius: 10px; cursor: pointer; transition: all 0.15s;
+  font-size: 14px; line-height: 1.5;
+}
+.lesson-detail .task-item:hover { background: var(--glass-strong); }
+.lesson-detail .task-item.checked { background: rgba(0, 230, 118, 0.08); border-color: rgba(0, 230, 118, 0.3); }
+.lesson-detail .task-item.checked .task-text { text-decoration: line-through; color: var(--text-dim); }
+.lesson-detail .task-checkbox {
+  flex-shrink: 0; width: 20px; height: 20px;
+  border: 2px solid var(--text-dim); border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; color: white;
+}
+.lesson-detail .task-item.checked .task-checkbox { background: var(--success); border-color: var(--success); }
+.lesson-detail .task-item.checked .task-checkbox::before { content: '✓'; }
+.lesson-detail .task-text { flex: 1; }
+
+.lesson-toolbar { display: flex; gap: 10px; margin-bottom: 16px; align-items: center; }
+.lesson-progress-pill {
+  background: var(--glass); border: 1px solid var(--border-strong);
+  padding: 8px 14px; border-radius: 12px; font-size: 13px;
+  font-weight: 600; backdrop-filter: blur(20px);
+}
+.lesson-progress-pill .num {
+  background: var(--gradient);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+
+.menu-actions { display: grid; gap: 10px; margin-top: 28px; margin-bottom: 20px; }
+.menu-btn {
+  background: var(--glass); border: 1px solid var(--border); color: var(--text);
+  padding: 16px 18px; border-radius: 16px; font-size: 15px; cursor: pointer;
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  display: flex; align-items: center; justify-content: space-between;
+  font-weight: 500; font-family: inherit; text-align: left; width: 100%;
+}
+.menu-btn:active { transform: scale(0.98); }
+.menu-btn .icon { font-size: 20px; margin-right: 10px; }
+.menu-btn .label { flex: 1; }
+.menu-btn .badge {
+  background: var(--gradient); color: white; font-size: 11px;
+  padding: 3px 8px; border-radius: 8px; font-weight: 600;
+}
+.menu-btn .chev { color: var(--text-dim); font-size: 18px; }
+
+.mode-screen { text-align: center; padding: 20px 8px; }
+.mode-icon { font-size: 56px; margin-bottom: 12px; }
+.mode-title { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+.mode-desc { color: var(--text-dim); font-size: 14px; margin-bottom: 28px; }
+.mode-cards { display: grid; gap: 12px; max-width: 480px; margin: 0 auto; }
+.mode-card {
+  background: var(--glass); border: 1px solid var(--border); border-radius: 18px;
+  padding: 20px; cursor: pointer;
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  text-align: left; font-family: inherit; color: var(--text); width: 100%;
+}
+.mode-card:active { transform: scale(0.98); }
+.mode-card-title { font-size: 16px; font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+.mode-card-desc { font-size: 13px; color: var(--text-dim); }
+
+.quiz-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 0 20px; font-size: 13px; }
+.quiz-progress { flex: 1; margin: 0 12px; height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
+.quiz-progress-bar { height: 100%; background: var(--gradient); width: 0%; transition: width 0.3s ease; }
+.quiz-count { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.timer {
+  background: var(--glass); border: 1px solid var(--border);
+  padding: 6px 12px; border-radius: 12px;
+  font-variant-numeric: tabular-nums; font-weight: 600; font-size: 13px;
+  backdrop-filter: blur(20px);
+}
+.timer.urgent { color: var(--error); border-color: var(--error); }
+.question-card {
+  background: var(--glass); border: 1px solid var(--border); border-radius: 24px;
+  padding: 28px 22px; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  margin-bottom: 20px; min-height: 140px;
+  display: flex; align-items: center; justify-content: center;
+}
+.question-text { font-size: 20px; font-weight: 600; text-align: center; line-height: 1.4; letter-spacing: -0.3px; }
+.choices { display: grid; gap: 10px; }
+.choice {
+  background: var(--glass); border: 1.5px solid var(--border); color: var(--text);
+  padding: 16px 18px; border-radius: 14px; font-size: 15px; cursor: pointer;
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  font-family: inherit; text-align: left; width: 100%;
+  transition: all 0.15s ease; font-weight: 500;
+}
+.choice:active { transform: scale(0.98); }
+.choice.correct { background: rgba(0, 230, 118, 0.15); border-color: var(--success); }
+.choice.wrong { background: rgba(255, 61, 110, 0.15); border-color: var(--error); }
+.choice.disabled { pointer-events: none; opacity: 0.5; }
+.choice.disabled.correct { opacity: 1; }
+.feedback { text-align: center; margin-top: 18px; font-size: 15px; font-weight: 600; min-height: 24px; }
+.feedback.success { color: var(--success); }
+.feedback.error { color: var(--error); }
+.next-btn {
+  background: var(--gradient); color: white; border: none;
+  padding: 16px; border-radius: 16px; font-size: 16px; font-weight: 600;
+  cursor: pointer; width: 100%; margin-top: 16px; font-family: inherit; display: none;
+}
+.next-btn.show { display: block; }
+.next-btn:active { transform: scale(0.98); }
+
+.result-screen { text-align: center; padding: 20px 8px; }
+.result-icon { font-size: 72px; margin-bottom: 16px; }
+.result-title { font-size: 28px; font-weight: 700; margin-bottom: 6px; }
+.result-sub { color: var(--text-dim); margin-bottom: 28px; }
+.result-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 28px; }
+.result-stat { background: var(--glass); border: 1px solid var(--border); border-radius: 16px; padding: 16px 8px; backdrop-filter: blur(20px); }
+.result-stat-value { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+.result-stat-value.success { color: var(--success); }
+.result-stat-value.error { color: var(--error); }
+.result-stat-value.accent {
+  background: var(--gradient);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.result-stat-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+.result-actions { display: grid; gap: 10px; max-width: 360px; margin: 0 auto; }
+.btn-primary {
+  background: var(--gradient); color: white; border: none;
+  padding: 16px; border-radius: 16px; font-size: 15px; font-weight: 600;
+  cursor: pointer; font-family: inherit;
+}
+.btn-secondary {
+  background: var(--glass); border: 1px solid var(--border); color: var(--text);
+  padding: 16px; border-radius: 16px; font-size: 15px; font-weight: 500;
+  cursor: pointer; backdrop-filter: blur(20px); font-family: inherit;
+}
+.btn-primary:active, .btn-secondary:active { transform: scale(0.98); }
+
+.mistake-card {
+  background: var(--glass); border: 1px solid var(--border);
+  border-left: 3px solid var(--error); border-radius: 16px;
+  padding: 18px; margin-bottom: 12px; backdrop-filter: blur(20px);
+}
+.mistake-module { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+.mistake-q { font-size: 15px; font-weight: 600; margin-bottom: 10px; line-height: 1.4; }
+.mistake-row { font-size: 13px; margin-top: 4px; }
+.mistake-row.wrong { color: var(--error); }
+.mistake-row.correct { color: var(--success); }
+.mistake-label { color: var(--text-dim); }
+.mistake-actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+.mistake-btn {
+  background: var(--gradient-soft); border: 1px solid var(--border-strong); color: var(--text);
+  padding: 8px 14px; border-radius: 10px; font-size: 12px; cursor: pointer;
+  font-family: inherit; font-weight: 500;
+}
+.mistake-btn:active { transform: scale(0.96); }
+.mistake-btn.remove { background: rgba(255, 61, 110, 0.10); }
+.explanation {
+  margin-top: 12px; padding: 14px;
+  background: rgba(0, 212, 255, 0.06); border: 1px solid rgba(0, 212, 255, 0.2);
+  border-radius: 12px; font-size: 13px; line-height: 1.6; color: var(--text);
+  white-space: pre-wrap;
+}
+.loading-dots { display: inline-block; }
+.loading-dots::after { content: '...'; animation: dots 1.5s steps(4, end) infinite; }
+@keyframes dots { 0%, 20% { content: ''; } 40% { content: '.'; } 60% { content: '..'; } 80%, 100% { content: '...'; } }
+.empty-state { text-align: center; padding: 60px 20px; color: var(--text-dim); }
+.empty-state-icon { font-size: 56px; margin-bottom: 12px; }
+.empty-state-text { font-size: 14px; line-height: 1.6; }
+.toast {
+  position: fixed; bottom: 24px; left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: var(--bg-2); border: 1px solid var(--border-strong); color: var(--text);
+  padding: 14px 22px; border-radius: 14px;
+  backdrop-filter: blur(20px); font-size: 14px; font-weight: 500;
+  transition: transform 0.3s ease; z-index: 100;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+footer { text-align: center; margin-top: 40px; padding: 20px 0; color: var(--text-muted); font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+<div id="screen-home" class="screen active">
+  <header><div class="logo">AyNetwork <span class="logo-sub">apprentissage réseau & sysadmin</span></div></header>
+  <div class="welcome">
+    <h1>Salut Jed 👋</h1>
+    <p>Roadmap N1 → Admin Sys & Réseau · Juin 2026 → Mars 2027</p>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-tab="lessons" onclick="switchTab('lessons')">📚 Leçons</button>
+    <button class="tab" data-tab="quiz" onclick="switchTab('quiz')">🎯 Quiz drill</button>
+  </div>
+  <div id="tab-lessons" class="tab-content">
+    <div class="stats-bar">
+      <div class="stat-card"><div class="stat-value" id="lessons-completed">0</div><div class="stat-label">Terminées</div></div>
+      <div class="stat-card"><div class="stat-value" id="lessons-progress">0%</div><div class="stat-label">Progression</div></div>
+      <div class="stat-card"><div class="stat-value" id="tasks-checked">0</div><div class="stat-label">Checks ✓</div></div>
+    </div>
+    <div id="weeks-container"></div>
+  </div>
+  <div id="tab-quiz" class="tab-content" style="display:none;">
+    <div class="stats-bar">
+      <div class="stat-card"><div class="stat-value" id="stat-total">0</div><div class="stat-label">Questions</div></div>
+      <div class="stat-card"><div class="stat-value" id="stat-accuracy">—</div><div class="stat-label">Précision</div></div>
+      <div class="stat-card"><div class="stat-value" id="stat-streak">0</div><div class="stat-label">Streak</div></div>
+    </div>
+    <div class="section-title">10 modules de drill</div>
+    <div class="modules-grid" id="modules-grid"></div>
+    <div class="menu-actions">
+      <button class="menu-btn" onclick="showMistakes()">
+        <span class="icon">🎯</span><span class="label">Réviser mes erreurs</span><span class="badge" id="mistakes-count">0</span><span class="chev">›</span>
+      </button>
+      <button class="menu-btn" onclick="showSettings()">
+        <span class="icon">⚙️</span><span class="label">Réglages</span><span class="chev">›</span>
+      </button>
+    </div>
+  </div>
+  <footer><div>AyNetwork v2.0 · 28 leçons + 257 questions · Made for Jed</div></footer>
+</div>
+
+<div id="screen-lesson" class="screen">
+  <header>
+    <button class="back-btn" onclick="goHome()">‹ Retour</button>
+    <div id="lesson-id-label" style="font-size:12px;color:var(--text-dim);"></div>
+  </header>
+  <div class="lesson-toolbar">
+    <div class="lesson-progress-pill">
+      <span class="num"><span id="lesson-tasks-done">0</span> / <span id="lesson-tasks-total">0</span></span> tâches
+    </div>
+    <button class="btn-secondary" style="padding:8px 14px;font-size:13px;" onclick="resetLessonTasks()">↻ Reset</button>
+  </div>
+  <div id="lesson-content" class="lesson-detail"></div>
+  <div style="margin-top: 20px; text-align: center;">
+    <button class="btn-primary" id="mark-complete-btn" style="max-width:300px;" onclick="toggleLessonComplete()">Marquer comme terminée</button>
+  </div>
+</div>
+
+<div id="screen-mode" class="screen">
+  <header>
+    <button class="back-btn" onclick="goHome()">‹ Retour</button>
+    <div class="logo" style="font-size:16px;">AyNetwork</div>
+  </header>
+  <div class="mode-screen">
+    <div class="mode-icon" id="mode-icon">🔢</div>
+    <div class="mode-title" id="mode-title">Module</div>
+    <div class="mode-desc" id="mode-desc">Choisis ton mode</div>
+    <div class="mode-cards">
+      <button class="mode-card" onclick="startQuiz('drill')">
+        <div class="mode-card-title">📖 Drill</div>
+        <div class="mode-card-desc">Toutes les questions, sans chrono</div>
+      </button>
+      <button class="mode-card" onclick="startQuiz('challenge')">
+        <div class="mode-card-title">⚡ Challenge</div>
+        <div class="mode-card-desc">10 questions chrono 30s</div>
+      </button>
+      <button class="mode-card" onclick="startQuiz('quick')">
+        <div class="mode-card-title">🚀 Quick</div>
+        <div class="mode-card-desc">5 questions pour les pauses</div>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="screen-quiz" class="screen">
+  <header>
+    <button class="back-btn" onclick="quitQuiz()">‹ Quitter</button>
+    <div id="quiz-module-name" style="font-size:14px;color:var(--text-dim);"></div>
+  </header>
+  <div class="quiz-header">
+    <span class="quiz-count" id="quiz-count">1 / 10</span>
+    <div class="quiz-progress"><div class="quiz-progress-bar" id="quiz-progress"></div></div>
+    <span id="quiz-timer-wrap"><span class="timer" id="quiz-timer">00:30</span></span>
+  </div>
+  <div class="question-card"><div class="question-text" id="quiz-question"></div></div>
+  <div class="choices" id="quiz-choices"></div>
+  <div class="feedback" id="quiz-feedback"></div>
+  <button class="next-btn" id="quiz-next" onclick="nextQuestion()">Suivant ›</button>
+</div>
+
+<div id="screen-results" class="screen">
+  <header><button class="back-btn" onclick="goHome()">‹ Accueil</button></header>
+  <div class="result-screen">
+    <div class="result-icon" id="result-icon">🎉</div>
+    <div class="result-title" id="result-title">Bien joué !</div>
+    <div class="result-sub" id="result-sub"></div>
+    <div class="result-stats">
+      <div class="result-stat"><div class="result-stat-value success" id="result-correct">0</div><div class="result-stat-label">Correctes</div></div>
+      <div class="result-stat"><div class="result-stat-value error" id="result-wrong">0</div><div class="result-stat-label">Erreurs</div></div>
+      <div class="result-stat"><div class="result-stat-value accent" id="result-percent">0%</div><div class="result-stat-label">Score</div></div>
+    </div>
+    <div class="result-actions">
+      <button class="btn-primary" onclick="restartQuiz()">Recommencer</button>
+      <button class="btn-secondary" onclick="goHome()">Retour à l'accueil</button>
+    </div>
+  </div>
+</div>
+
+<div id="screen-mistakes" class="screen">
+  <header>
+    <button class="back-btn" onclick="goHome()">‹ Retour</button>
+    <div class="logo" style="font-size:16px;">Mes erreurs</div>
+  </header>
+  <div id="mistakes-list"></div>
+</div>
+
+<div id="screen-settings" class="screen">
+  <header>
+    <button class="back-btn" onclick="goHome()">‹ Retour</button>
+    <div class="logo" style="font-size:16px;">Réglages</div>
+  </header>
+  <div style="padding:20px 8px;">
+    <div class="section-title">Données</div>
+    <button class="menu-btn" onclick="exportData()" style="margin-bottom:10px;">
+      <span class="icon">📤</span><span class="label">Exporter mes données (JSON)</span><span class="chev">›</span>
+    </button>
+    <button class="menu-btn" onclick="resetData()" style="margin-bottom:30px;">
+      <span class="icon">🗑️</span><span class="label">Réinitialiser toutes les données</span><span class="chev">›</span>
+    </button>
+    <div class="section-title">À propos</div>
+    <div style="padding:18px;background:var(--glass);border:1px solid var(--border);border-radius:16px;font-size:13px;line-height:1.7;color:var(--text-dim);backdrop-filter:blur(20px);">
+      <strong style="color:var(--text);">AyNetwork v2.0</strong><br>
+      28 leçons (Juin) + 257 questions drill<br>
+      Plateforme d'apprentissage complète : théorie + labs + quiz<br><br>
+      <strong style="color:var(--text);">Stack</strong> : Vanilla JS · Glassmorphism · Groq llama-3.3-70b<br>
+      <strong style="color:var(--text);">Deploy</strong> : Netlify · <strong style="color:var(--text);">PWA</strong> : installable
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+</div>
+
+<script src="questions.js"></script>
+<script src="lessons/manifest.js"></script>
+<script>
+const STORAGE_KEY = 'aynetwork_v2';
+let state = loadState();
+let currentModule = null;
+let currentQuiz = null;
+let currentQuestionIndex = 0;
+let currentLesson = null;
+let timerInterval = null;
+let timeLeft = 30;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (!s.lessons) s.lessons = {};
+      return s;
+    }
+  } catch(e) {}
+  return { totalAnswered: 0, totalCorrect: 0, streak: 0, moduleStats: {}, mistakes: [], lessons: {} };
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch(e) { console.warn('Storage error', e); }
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function goHome() {
+  clearInterval(timerInterval);
+  currentQuiz = null; currentLesson = null;
+  showScreen('home');
+  renderHome();
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.getElementById('tab-lessons').style.display = tab === 'lessons' ? '' : 'none';
+  document.getElementById('tab-quiz').style.display = tab === 'quiz' ? '' : 'none';
+}
+
+function renderHome() {
+  renderLessonsTab();
+  renderQuizTab();
+}
+
+function renderLessonsTab() {
+  let totalLessons = 0, completedLessons = 0, totalChecks = 0;
+  const container = document.getElementById('weeks-container');
+  container.innerHTML = '';
+  LESSONS_MANIFEST.weeks.forEach(week => {
+    const weekEl = document.createElement('div');
+    weekEl.className = 'week-section';
+    let weekCompleted = 0;
+    const lessonsHtml = week.lessons.map(lesson => {
+      totalLessons++;
+      const lstate = state.lessons[lesson.id] || { completed: false, tasks: {} };
+      const isCompleted = lstate.completed;
+      if (isCompleted) { completedLessons++; weekCompleted++; }
+      totalChecks += Object.values(lstate.tasks || {}).filter(Boolean).length;
+      const tasksCount = Object.values(lstate.tasks || {}).filter(Boolean).length;
+      const statusIcon = isCompleted ? '✓' : (tasksCount > 0 ? '◐' : '○');
+      const statusClass = isCompleted ? 'completed' : (tasksCount > 0 ? 'in-progress' : '');
+      return `
+        <button class="lesson-card ${statusClass}" onclick="openLesson('${lesson.id}')">
+          <div class="lesson-icon">${lesson.icon}</div>
+          <div class="lesson-content">
+            <div class="lesson-title">${lesson.title}</div>
+            <div class="lesson-meta">
+              <span class="duration">${lesson.duration}</span>
+              <span>· ${lesson.track}</span>
+              ${tasksCount > 0 ? `<span>· ${tasksCount} checks</span>` : ''}
+            </div>
+          </div>
+          <div class="lesson-status">${statusIcon}</div>
+        </button>`;
+    }).join('');
+    weekEl.innerHTML = `
+      <div class="week-header">
+        <div>
+          <div class="week-title">${week.name} — ${week.title}</div>
+          <div class="week-dates">${week.dates}</div>
+        </div>
+        <div class="week-progress-text">${weekCompleted} / ${week.lessons.length}</div>
+      </div>
+      <div class="lessons-list">${lessonsHtml}</div>`;
+    container.appendChild(weekEl);
+  });
+  document.getElementById('lessons-completed').textContent = completedLessons;
+  document.getElementById('lessons-progress').textContent = totalLessons > 0
+    ? Math.round((completedLessons / totalLessons) * 100) + '%' : '0%';
+  document.getElementById('tasks-checked').textContent = totalChecks;
+}
+
+function renderQuizTab() {
+  document.getElementById('stat-total').textContent = state.totalAnswered;
+  const acc = state.totalAnswered > 0 ? Math.round((state.totalCorrect / state.totalAnswered) * 100) : 0;
+  document.getElementById('stat-accuracy').textContent = state.totalAnswered > 0 ? acc + '%' : '—';
+  document.getElementById('stat-streak').textContent = state.streak;
+  document.getElementById('mistakes-count').textContent = state.mistakes.length;
+  const grid = document.getElementById('modules-grid');
+  grid.innerHTML = '';
+  Object.keys(QUESTIONS).forEach(modKey => {
+    const mod = QUESTIONS[modKey];
+    const ms = state.moduleStats[modKey] || { answered: 0, correct: 0 };
+    const total = mod.questions.length;
+    const progressPct = ms.answered > 0 ? Math.min(100, (ms.answered / total) * 100) : 0;
+    const accPct = ms.answered > 0 ? Math.round((ms.correct / ms.answered) * 100) : 0;
+    const card = document.createElement('button');
+    card.className = 'module-card';
+    card.onclick = () => openModule(modKey);
+    card.innerHTML = `
+      <div class="module-icon">${mod.icon}</div>
+      <div class="module-name">${mod.name}</div>
+      <div class="module-desc">${mod.desc}</div>
+      <div class="module-stats">
+        <div class="module-progress"><div class="module-progress-bar" style="width:${progressPct}%"></div></div>
+        <span>${ms.answered > 0 ? accPct + '%' : total + ' Q'}</span>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+async function openLesson(lessonId) {
+  currentLesson = lessonId;
+  document.getElementById('lesson-id-label').textContent = lessonId.toUpperCase();
+  document.getElementById('lesson-content').innerHTML = '<div style="text-align:center;padding:60px 0;"><span class="loading-dots">Chargement</span></div>';
+  showScreen('lesson');
+  try {
+    const res = await fetch(`/lessons/${lessonId}.md`);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const md = await res.text();
+    const html = parseMarkdown(md);
+    document.getElementById('lesson-content').innerHTML = html;
+    setupTaskInteractions(lessonId);
+    updateLessonProgressBar(lessonId);
+    updateMarkCompleteBtn(lessonId);
+  } catch (e) {
+    document.getElementById('lesson-content').innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">📝</div>
+        <div class="empty-state-text">
+          Cette leçon arrive bientôt.<br>
+          <span style="opacity:.7;font-size:12px;">${e.message}</span>
+        </div>
+      </div>`;
+  }
+}
+
+function setupTaskInteractions(lessonId) {
+  const lstate = state.lessons[lessonId] = state.lessons[lessonId] || { completed: false, tasks: {} };
+  const items = document.querySelectorAll('#lesson-content .task-item');
+  items.forEach((item, idx) => {
+    const taskKey = 'task-' + idx;
+    if (lstate.tasks[taskKey]) item.classList.add('checked');
+    item.addEventListener('click', () => {
+      item.classList.toggle('checked');
+      lstate.tasks[taskKey] = item.classList.contains('checked');
+      saveState();
+      updateLessonProgressBar(lessonId);
+    });
+  });
+}
+
+function updateLessonProgressBar(lessonId) {
+  const lstate = state.lessons[lessonId] || { tasks: {} };
+  const total = document.querySelectorAll('#lesson-content .task-item').length;
+  const done = Object.values(lstate.tasks || {}).filter(Boolean).length;
+  document.getElementById('lesson-tasks-done').textContent = done;
+  document.getElementById('lesson-tasks-total').textContent = total;
+}
+
+function updateMarkCompleteBtn(lessonId) {
+  const lstate = state.lessons[lessonId] || { completed: false };
+  const btn = document.getElementById('mark-complete-btn');
+  btn.textContent = lstate.completed ? '✓ Terminée — Annuler' : 'Marquer comme terminée';
+  btn.style.background = lstate.completed ? 'var(--glass)' : 'var(--gradient)';
+  btn.style.color = lstate.completed ? 'var(--text)' : 'white';
+}
+
+function toggleLessonComplete() {
+  if (!currentLesson) return;
+  const lstate = state.lessons[currentLesson] = state.lessons[currentLesson] || { completed: false, tasks: {} };
+  lstate.completed = !lstate.completed;
+  saveState();
+  updateMarkCompleteBtn(currentLesson);
+  toast(lstate.completed ? '✓ Leçon marquée terminée' : 'Leçon réouverte');
+}
+
+function resetLessonTasks() {
+  if (!currentLesson) return;
+  if (!confirm('Réinitialiser toutes les cases cochées de cette leçon ?')) return;
+  state.lessons[currentLesson] = { completed: false, tasks: {} };
+  saveState();
+  document.querySelectorAll('#lesson-content .task-item').forEach(item => item.classList.remove('checked'));
+  updateLessonProgressBar(currentLesson);
+  updateMarkCompleteBtn(currentLesson);
+  toast('Tâches réinitialisées');
+}
+
+function parseMarkdown(md) {
+  const codeBlocks = [];
+  md = md.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    codeBlocks.push({ lang, code });
+    return `\n@@CODE${codeBlocks.length - 1}@@\n`;
+  });
+  const inlineCodes = [];
+  md = md.replace(/`([^`\n]+)`/g, (_, c) => {
+    inlineCodes.push(c);
+    return `@@IC${inlineCodes.length - 1}@@`;
+  });
+  // Details/summary (preserve before HTML parsing)
+  const details = [];
+  md = md.replace(/<details>\s*<summary>([^<]+)<\/summary>([\s\S]*?)<\/details>/g, (_, summary, content) => {
+    details.push({ summary, content });
+    return `@@DETAILS${details.length - 1}@@`;
+  });
+  // Tables
+  md = md.replace(/((?:^\|[^\n]+\|\n)+)/gm, (match) => {
+    const rows = match.trim().split('\n').filter(r => r.trim());
+    if (rows.length < 2) return match;
+    const headerCells = rows[0].split('|').slice(1, -1).map(c => c.trim());
+    const isSeparator = /^\s*\|[\s\-:|]+\|\s*$/.test(rows[1]);
+    const startData = isSeparator ? 2 : 1;
+    let html = '<table><thead><tr>';
+    headerCells.forEach(h => { html += `<th>${h}</th>`; });
+    html += '</tr></thead><tbody>';
+    for (let i = startData; i < rows.length; i++) {
+      const cells = rows[i].split('|').slice(1, -1).map(c => c.trim());
+      html += '<tr>' + cells.map(c => `<td>${c}</td>`).join('') + '</tr>';
+    }
+    html += '</tbody></table>';
+    return html;
+  });
+  md = md.replace(/^#### (.+)$/gm, '<h4>$1</h4>');
+  md = md.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+  md = md.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+  md = md.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+  md = md.replace(/^---+$/gm, '<hr>');
+  md = md.replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>');
+  md = md.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  md = md.replace(/(?<!\w)\*([^*\n]+)\*(?!\w)/g, '<em>$1</em>');
+  md = md.replace(/^- \[ \] (.+)$/gm, '<div class="task-item"><div class="task-checkbox"></div><div class="task-text">$1</div></div>');
+  md = md.replace(/^- \[x\] (.+)$/gmi, '<div class="task-item checked"><div class="task-checkbox"></div><div class="task-text">$1</div></div>');
+  md = md.replace(/((?:^[\-*] (?!\[).+\n?)+)/gm, (match) => {
+    const items = match.trim().split('\n').map(l => l.replace(/^[\-*] /, '').trim()).filter(Boolean);
+    return '<ul>' + items.map(i => `<li>${i}</li>`).join('') + '</ul>';
+  });
+  md = md.replace(/((?:^\d+\. .+\n?)+)/gm, (match) => {
+    const items = match.trim().split('\n').map(l => l.replace(/^\d+\. /, '').trim()).filter(Boolean);
+    return '<ol>' + items.map(i => `<li>${i}</li>`).join('') + '</ol>';
+  });
+  md = md.split(/\n\n+/).map(block => {
+    block = block.trim();
+    if (!block) return '';
+    if (block.match(/^<(h[1-6]|ul|ol|table|hr|blockquote|details|div|pre)/)) return block;
+    if (block.match(/^@@(CODE|DETAILS)/)) return block;
+    return `<p>${block.replace(/\n/g, ' ')}</p>`;
+  }).join('\n');
+  md = md.replace(/@@DETAILS(\d+)@@/g, (_, i) => {
+    const { summary, content } = details[+i];
+    return `<details><summary>${summary}</summary>${parseMarkdown(content)}</details>`;
+  });
+  md = md.replace(/@@IC(\d+)@@/g, (_, i) => `<code>${escapeHtml(inlineCodes[+i])}</code>`);
+  md = md.replace(/@@CODE(\d+)@@/g, (_, i) => {
+    const { code } = codeBlocks[+i];
+    return `<pre><code>${escapeHtml(code)}</code></pre>`;
+  });
+  return md;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function openModule(modKey) {
+  currentModule = modKey;
+  const mod = QUESTIONS[modKey];
+  document.getElementById('mode-icon').textContent = mod.icon;
+  document.getElementById('mode-title').textContent = mod.name;
+  document.getElementById('mode-desc').textContent = `${mod.questions.length} questions disponibles`;
+  showScreen('mode');
+}
+
+function startQuiz(mode) {
+  const mod = QUESTIONS[currentModule];
+  let pool = [...mod.questions];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  let questions;
+  if (mode === 'drill') questions = pool;
+  else if (mode === 'challenge') questions = pool.slice(0, 10);
+  else questions = pool.slice(0, 5);
+  currentQuiz = { mode, questions, answers: [], moduleKey: currentModule, moduleName: mod.name };
+  currentQuestionIndex = 0;
+  document.getElementById('quiz-module-name').textContent = mod.icon + ' ' + mod.name;
+  showScreen('quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = currentQuiz.questions[currentQuestionIndex];
+  document.getElementById('quiz-count').textContent = `${currentQuestionIndex + 1} / ${currentQuiz.questions.length}`;
+  const progressPct = ((currentQuestionIndex) / currentQuiz.questions.length) * 100;
+  document.getElementById('quiz-progress').style.width = progressPct + '%';
+  document.getElementById('quiz-question').textContent = q.q;
+  document.getElementById('quiz-feedback').textContent = '';
+  document.getElementById('quiz-feedback').className = 'feedback';
+  document.getElementById('quiz-next').classList.remove('show');
+  const choices = [...q.choices];
+  for (let i = choices.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [choices[i], choices[j]] = [choices[j], choices[i]];
+  }
+  const choicesEl = document.getElementById('quiz-choices');
+  choicesEl.innerHTML = '';
+  choices.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.textContent = c;
+    btn.onclick = () => selectAnswer(c, btn);
+    choicesEl.appendChild(btn);
+  });
+  clearInterval(timerInterval);
+  if (currentQuiz.mode === 'challenge') {
+    document.getElementById('quiz-timer-wrap').style.display = '';
+    timeLeft = 30;
+    updateTimer();
+    timerInterval = setInterval(() => {
+      timeLeft--; updateTimer();
+      if (timeLeft <= 0) { clearInterval(timerInterval); selectAnswer(null, null); }
+    }, 1000);
+  } else {
+    document.getElementById('quiz-timer-wrap').style.display = 'none';
+  }
+}
+
+function updateTimer() {
+  const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+  const s = String(timeLeft % 60).padStart(2, '0');
+  const t = document.getElementById('quiz-timer');
+  t.textContent = `${m}:${s}`;
+  t.classList.toggle('urgent', timeLeft <= 5);
+}
+
+function selectAnswer(answer, btnEl) {
+  clearInterval(timerInterval);
+  const q = currentQuiz.questions[currentQuestionIndex];
+  const correct = answer === q.a;
+  document.querySelectorAll('.choice').forEach(b => {
+    b.classList.add('disabled');
+    if (b.textContent === q.a) b.classList.add('correct');
+    else if (b === btnEl && !correct) b.classList.add('wrong');
+  });
+  const fb = document.getElementById('quiz-feedback');
+  if (answer === null) { fb.textContent = '⏱ Temps écoulé — Réponse : ' + q.a; fb.className = 'feedback error'; }
+  else if (correct) { fb.textContent = '✓ Correct !'; fb.className = 'feedback success'; }
+  else { fb.textContent = '✗ Incorrect — Réponse : ' + q.a; fb.className = 'feedback error'; }
+  currentQuiz.answers.push({ q: q.q, given: answer, correct: q.a, isCorrect: correct });
+  state.totalAnswered++;
+  if (correct) { state.totalCorrect++; state.streak++; }
+  else {
+    state.streak = 0;
+    const existsAt = state.mistakes.findIndex(m => m.q === q.q && m.module === currentQuiz.moduleKey);
+    if (existsAt >= 0) state.mistakes.splice(existsAt, 1);
+    state.mistakes.unshift({
+      q: q.q, given: answer || '(temps écoulé)', correct: q.a,
+      module: currentQuiz.moduleKey, moduleName: currentQuiz.moduleName, timestamp: Date.now()
+    });
+    if (state.mistakes.length > 100) state.mistakes = state.mistakes.slice(0, 100);
+  }
+  if (!state.moduleStats[currentQuiz.moduleKey]) state.moduleStats[currentQuiz.moduleKey] = { answered: 0, correct: 0 };
+  state.moduleStats[currentQuiz.moduleKey].answered++;
+  if (correct) state.moduleStats[currentQuiz.moduleKey].correct++;
+  saveState();
+  document.getElementById('quiz-next').classList.add('show');
+}
+
+function nextQuestion() {
+  currentQuestionIndex++;
+  if (currentQuestionIndex >= currentQuiz.questions.length) showResults();
+  else renderQuestion();
+}
+
+function quitQuiz() {
+  if (confirm('Quitter le quiz ? Ta progression sera sauvegardée.')) goHome();
+}
+
+function showResults() {
+  const total = currentQuiz.answers.length;
+  const correct = currentQuiz.answers.filter(a => a.isCorrect).length;
+  const wrong = total - correct;
+  const pct = Math.round((correct / total) * 100);
+  document.getElementById('result-correct').textContent = correct;
+  document.getElementById('result-wrong').textContent = wrong;
+  document.getElementById('result-percent').textContent = pct + '%';
+  let icon, title, sub;
+  if (pct === 100) { icon = '🏆'; title = 'Parfait !'; sub = 'Sans-faute sur ' + total + ' questions'; }
+  else if (pct >= 80) { icon = '🎉'; title = 'Excellent !'; sub = 'Tu maîtrises ce sujet'; }
+  else if (pct >= 60) { icon = '👍'; title = 'Bien joué'; sub = 'Encore quelques révisions'; }
+  else if (pct >= 40) { icon = '📚'; title = 'À retravailler'; sub = 'Continue, ça va venir'; }
+  else { icon = '💪'; title = 'Mode apprentissage'; sub = 'Recommence pour ancrer les bases'; }
+  document.getElementById('result-icon').textContent = icon;
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-sub').textContent = sub;
+  showScreen('results');
+}
+
+function restartQuiz() { startQuiz(currentQuiz.mode); }
+
+function showMistakes() {
+  const list = document.getElementById('mistakes-list');
+  if (state.mistakes.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-state-icon">✨</div><div class="empty-state-text">Aucune erreur enregistrée pour l'instant.<br>Lance un quiz pour commencer !</div></div>`;
+  } else {
+    list.innerHTML = '';
+    state.mistakes.forEach((m, idx) => {
+      const card = document.createElement('div');
+      card.className = 'mistake-card';
+      card.innerHTML = `
+        <div class="mistake-module">${m.moduleName}</div>
+        <div class="mistake-q">${escapeHtml(m.q)}</div>
+        <div class="mistake-row wrong"><span class="mistake-label">Ta réponse :</span> ${escapeHtml(m.given)}</div>
+        <div class="mistake-row correct"><span class="mistake-label">Bonne réponse :</span> ${escapeHtml(m.correct)}</div>
+        <div class="mistake-actions">
+          <button class="mistake-btn" onclick="explainMistake(${idx}, this)">✨ Explique-moi</button>
+          <button class="mistake-btn remove" onclick="removeMistake(${idx})">✓ J'ai compris</button>
+        </div>
+        <div class="explanation" id="exp-${idx}" style="display:none;"></div>`;
+      list.appendChild(card);
+    });
+  }
+  showScreen('mistakes');
+}
+
+async function explainMistake(idx, btnEl) {
+  const m = state.mistakes[idx];
+  const expEl = document.getElementById('exp-' + idx);
+  if (expEl.style.display !== 'none' && expEl.dataset.loaded === '1') {
+    expEl.style.display = 'none'; expEl.dataset.loaded = ''; return;
+  }
+  expEl.style.display = 'block';
+  expEl.innerHTML = '<span class="loading-dots">Explication en cours</span>';
+  btnEl.disabled = true;
+  try {
+    const res = await fetch('/os/apps/aynetwork/api/explain', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: m.q, userAnswer: m.given, correctAnswer: m.correct, module: m.moduleName })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    expEl.textContent = data.explanation || 'Pas d\'explication disponible.';
+    expEl.dataset.loaded = '1';
+  } catch (e) {
+    expEl.innerHTML = '⚠️ Erreur lors du chargement de l\'explication.<br><span style="opacity:.7;font-size:12px;">' + escapeHtml(e.message) + '</span>';
+  } finally { btnEl.disabled = false; }
+}
+
+function removeMistake(idx) {
+  state.mistakes.splice(idx, 1);
+  saveState(); showMistakes(); renderHome();
+  toast('Erreur retirée de la liste');
+}
+
+function showSettings() { showScreen('settings'); }
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'aynetwork-data-' + new Date().toISOString().split('T')[0] + '.json'; a.click();
+  URL.revokeObjectURL(url);
+  toast('Données exportées');
+}
+
+function resetData() {
+  if (confirm('Réinitialiser toutes tes données ? Cette action est irréversible.')) {
+    state = { totalAnswered: 0, totalCorrect: 0, streak: 0, moduleStats: {}, mistakes: [], lessons: {} };
+    saveState(); renderHome(); goHome();
+    toast('Données réinitialisées');
+  }
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+renderHome();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "name": "Apex — Course en circuit",
+  "short_name": "Apex",
+  "description": "Course top-down 2D, esthétique Apple. Multi-pistes, multi-voitures, nitro, fantôme.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#0071e3",
+  "categories": ["games", "entertainment"],
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

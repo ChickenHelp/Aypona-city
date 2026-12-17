@@ -1,0 +1,46 @@
+{
+  "name": "MATRIX OS — Architect Console",
+  "short_name": "Matrix OS",
+  "description": "Total reality control interface. Architect-clearance terminal.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#000503",
+  "theme_color": "#00ff41",
+  "categories": ["productivity", "utilities", "entertainment"],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Open Terminal",
+      "short_name": "Terminal",
+      "url": "./?focus=terminal",
+      "description": "Jump straight into the architect console"
+    },
+    {
+      "name": "Deploy Agent",
+      "short_name": "Deploy",
+      "url": "./?focus=deploy",
+      "description": "Open the agent deployment panel"
+    }
+  ]
+}

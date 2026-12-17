@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ableton AI — Live Producer Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+  <!-- =================== TOP BAR (style Ableton) =================== -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="logo-block">
+        <span class="logo-dot"></span>
+        <span class="logo-text">Ableton<span class="logo-accent"> AI</span></span>
+      </div>
+      <div class="transport">
+        <div class="transport-cell"><span class="cell-label">BPM</span><span class="cell-value">128.00</span></div>
+        <div class="transport-cell"><span class="cell-label">SIG</span><span class="cell-value">4 / 4</span></div>
+        <div class="transport-cell"><span class="cell-label">KEY</span><span class="cell-value">A min</span></div>
+      </div>
+    </div>
+    <div class="topbar-center">
+      <span class="project-name" id="project-name">Untitled Project.als</span>
+    </div>
+    <div class="topbar-right">
+      <button class="icon-btn" id="reset-btn" title="Nouvelle session">⟲ NEW</button>
+      <div class="status-led">
+        <span class="led-dot"></span>
+        <span class="led-label">ONLINE</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- =================== MAIN LAYOUT =================== -->
+  <main class="layout">
+
+    <!-- =========== BROWSER (sidebar gauche) =========== -->
+    <aside class="browser">
+      <div class="browser-header">Categories</div>
+      <ul class="browser-list" id="steps-list">
+        <li class="browser-item" data-step="setup"><span class="item-ic">▸</span><span>Setup</span></li>
+        <li class="browser-item" data-step="kick-bass"><span class="item-ic">▸</span><span>Kick & Bass</span></li>
+        <li class="browser-item" data-step="drums"><span class="item-ic">▸</span><span>Drums</span></li>
+        <li class="browser-item" data-step="sound-design"><span class="item-ic">▸</span><span>Sound Design</span></li>
+        <li class="browser-item" data-step="arrangement"><span class="item-ic">▸</span><span>Arrangement</span></li>
+        <li class="browser-item" data-step="mixing"><span class="item-ic">▸</span><span>Mixing</span></li>
+        <li class="browser-item" data-step="mastering"><span class="item-ic">▸</span><span>Mastering</span></li>
+      </ul>
+
+      <div class="browser-header" style="margin-top:14px;">Quick Prompts</div>
+      <ul class="browser-list">
+        <li class="browser-item quick" data-prompt="Je veux faire de la techno mélodique à 128 BPM. Niveau intermédiaire. Par où on commence ?"><span class="item-ic">♪</span><span>Techno mélodique 128</span></li>
+        <li class="browser-item quick" data-prompt="Comment programmer un kick punchy en sidechain dans Ableton ?"><span class="item-ic">♪</span><span>Kick + sidechain</span></li>
+        <li class="browser-item quick" data-prompt="Explique-moi comment utiliser Operator pour faire une basse FM."><span class="item-ic">♪</span><span>Bass FM (Operator)</span></li>
+        <li class="browser-item quick" data-prompt="Quels Return Tracks dois-je créer pour une track house ?"><span class="item-ic">♪</span><span>Return Tracks house</span></li>
+        <li class="browser-item quick" data-prompt="Comment automatiser un filtre LP sur la macro d'un Rack ?"><span class="item-ic">♪</span><span>Automation Macros</span></li>
+      </ul>
+    </aside>
+
+    <!-- =========== INFO VIEW / CHAT =========== -->
+    <section class="info-view">
+      <div class="info-header">
+        <div class="info-title"><span class="info-tag">CHAT</span> Producer Assistant</div>
+        <div class="info-meta" id="model-meta">groq · llama-3.3-70b-versatile</div>
+      </div>
+
+      <div class="chat-scroll" id="chat-scroll">
+        <div class="msg msg-ai">
+          <div class="msg-author">Ableton AI</div>
+          <div class="msg-body">
+            <p>Bienvenue. Je suis ton coach de production sur Ableton Live.</p>
+            <p>Avant de commencer, dis-moi&nbsp;:</p>
+            <ul>
+              <li>Ton <strong>niveau</strong> (débutant, intermédiaire, avancé)</li>
+              <li>Le <strong>genre</strong> visé (techno, house, ambient, DnB, hyperpop…)</li>
+              <li>Ton <strong>BPM</strong> et ta <strong>tonalité</strong> si tu les as déjà en tête</li>
+            </ul>
+            <p>On avancera <strong>étape par étape</strong>.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========== INPUT RACK =========== -->
+      <div class="input-rack">
+        <div class="rack-header">
+          <span class="rack-title">▼ User Input</span>
+          <span class="rack-info" id="token-info">ready</span>
+        </div>
+        <div class="rack-body">
+          <textarea
+            id="user-input"
+            class="user-input"
+            rows="2"
+            placeholder="Décris ton projet ou pose ta question… (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)"
+          ></textarea>
+          <button class="send-btn" id="send-btn">
+            <span class="send-arrow">▶</span>
+            <span class="send-label">SEND</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========== DEVICE RACK (panneau droit décoratif) =========== -->
+    <aside class="device-rack">
+      <div class="device">
+        <div class="device-header">EQ Eight</div>
+        <div class="device-body">
+          <svg viewBox="0 0 200 70" class="eq-curve">
+            <path d="M0 50 Q 30 50 50 35 T 100 25 T 150 40 T 200 45" stroke="#FF7B00" stroke-width="1.2" fill="none"/>
+            <line x1="0" y1="50" x2="200" y2="50" stroke="#444" stroke-width="0.5" stroke-dasharray="2,2"/>
+          </svg>
+          <div class="device-knobs">
+            <div class="knob"><div class="knob-disc" style="--rot:-110deg;"></div><span>Freq</span></div>
+            <div class="knob"><div class="knob-disc" style="--rot:30deg;"></div><span>Gain</span></div>
+            <div class="knob"><div class="knob-disc" style="--rot:-40deg;"></div><span>Q</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="device">
+        <div class="device-header">Compressor</div>
+        <div class="device-body">
+          <div class="vu-meter"><div class="vu-bar" style="height:55%"></div></div>
+          <div class="device-knobs">
+            <div class="knob"><div class="knob-disc" style="--rot:-60deg;"></div><span>Thresh</span></div>
+            <div class="knob"><div class="knob-disc" style="--rot:80deg;"></div><span>Ratio</span></div>
+            <div class="knob"><div class="knob-disc" style="--rot:0deg;"></div><span>Attack</span></div>
+            <div class="knob"><div class="knob-disc" style="--rot:40deg;"></div><span>Release</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="device">
+        <div class="device-header">Reverb</div>
+        <div class="device-body">
+          <div class="device-knobs">
+            <div class="knob"><div class="knob-disc" style="--rot:-90deg;"></div><span>Dry/Wet</span></div>
+            <div class="knob"><div class="knob-disc" style="--rot:20deg;"></div><span>Decay</span></div>
+            <div class="knob"><div class="knob-disc" style="--rot:-30deg;"></div><span>Size</span></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- =================== STATUS BAR =================== -->
+  <footer class="statusbar">
+    <span id="status-text">Idle</span>
+    <span class="status-sep">·</span>
+    <span>Powered by Groq</span>
+    <span class="status-sep">·</span>
+    <span id="msg-count">0 messages</span>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

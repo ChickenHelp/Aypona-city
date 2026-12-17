@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Apex" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="description" content="Apex — course top-down 2D, esthétique Apple. Multi-pistes, multi-voitures, nitro, fantôme." />
+
+  <title>Apex — Course en circuit</title>
+
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ====== Splash ====== -->
+  <div id="splash" class="splash">
+    <div class="splash-mark">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M20 4 L34 32 L26 32 L20 20 L14 32 L6 32 Z" fill="currentColor"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ====== Game Canvas (always rendered) ====== -->
+  <canvas id="game"></canvas>
+
+  <!-- ====== HUD (in-race only) ====== -->
+  <div id="hud" class="hud" hidden>
+    <div class="hud-row top">
+      <div class="hud-card">
+        <span class="hud-label">Tour</span>
+        <span class="hud-value"><span id="hud-lap">1</span><span class="hud-sub">/<span id="hud-total-laps">3</span></span></span>
+      </div>
+      <div class="hud-card center-card">
+        <span class="hud-label">Temps</span>
+        <span class="hud-value" id="hud-time">00:00.00</span>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Meilleur</span>
+        <span class="hud-value" id="hud-best">—</span>
+      </div>
+    </div>
+
+    <div class="hud-row bottom">
+      <div class="boost-card" id="boost-card">
+        <div class="boost-card-header">
+          <span class="hud-label">Nitro</span>
+          <span class="hud-label" id="boost-pct">0%</span>
+        </div>
+        <div class="boost-meter">
+          <div class="boost-fill" id="boost-fill"></div>
+        </div>
+      </div>
+      <div class="hud-card speed-card">
+        <span class="hud-label">Vitesse</span>
+        <span class="hud-value"><span id="hud-speed">0</span><span class="hud-unit"> km/h</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== Touch controls (in-race only, mobile) ====== -->
+  <div id="touch-controls" class="touch-controls" hidden>
+    <div class="touch-pad left">
+      <button class="touch-btn" data-key="ArrowLeft" aria-label="Gauche">
+        <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="touch-btn" data-key="ArrowRight" aria-label="Droite">
+        <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="touch-pad right">
+      <button class="touch-btn brake" data-key="ArrowDown" aria-label="Frein">
+        <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>
+      </button>
+      <button class="touch-btn boost" id="touch-boost" data-key="x" aria-label="Nitro" disabled>
+        <svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="currentColor" stroke="currentColor" stroke-width="0.5" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="touch-btn gas" data-key="ArrowUp" aria-label="Accélérateur">
+        <svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ====== Countdown overlay ====== -->
+  <div id="countdown" class="countdown" hidden>
+    <span id="countdown-text">3</span>
+  </div>
+
+  <!-- ====== Achievement toast ====== -->
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <div class="toast-icon">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M12 2l2.4 6.5L21 9l-5 4.4L17.5 20 12 16.7 6.5 20 8 13.4 3 9l6.6-.5L12 2z" fill="currentColor"/>
+      </svg>
+    </div>
+    <div class="toast-text">
+      <span class="toast-eyebrow">Succès débloqué</span>
+      <span class="toast-name" id="toast-name">—</span>
+    </div>
+  </div>
+
+  <!-- ====== MENU OVERLAY (with tabs) ====== -->
+  <div id="menu" class="overlay" hidden>
+    <div class="menu-stack">
+
+      <!-- ============ RACE TAB ============ -->
+      <section class="tab-pane" data-tab="race">
+        <h1 class="large-title with-mark">
+          <span class="large-title-mark">
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <path d="M20 4 L34 32 L26 32 L20 20 L14 32 L6 32 Z" fill="currentColor"/>
+            </svg>
+          </span>
+          Apex
+        </h1>
+        <p class="subtitle">Course top-down. Trace la trajectoire parfaite.</p>
+
+        <div>
+          <div class="section-title">Circuits</div>
+          <div id="track-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+
+        <div class="cta-bar">
+          <button id="btn-start" class="btn-primary">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <span>Démarrer la course</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ============ GARAGE TAB ============ -->
+      <section class="tab-pane" data-tab="garage" hidden>
+        <h1 class="large-title">Garage</h1>
+        <p class="subtitle">Choisis ta machine. Chaque voiture a son tempérament.</p>
+
+        <div>
+          <div class="section-title">Voitures</div>
+          <div id="car-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+      </section>
+
+      <!-- ============ STATS TAB ============ -->
+      <section class="tab-pane" data-tab="stats" hidden>
+        <h1 class="large-title">Statistiques</h1>
+        <p class="subtitle">Ton parcours sur l'asphalte.</p>
+
+        <div>
+          <div class="section-title">Carrière</div>
+          <div class="stat-grid" id="stat-grid"></div>
+        </div>
+
+        <div>
+          <div class="section-title">Records par circuit</div>
+          <div class="records-list" id="records-list"></div>
+        </div>
+
+        <div>
+          <div class="section-title">Succès</div>
+          <div class="achievements-grid" id="achievements-grid"></div>
+        </div>
+      </section>
+
+      <!-- ============ SETTINGS TAB ============ -->
+      <section class="tab-pane" data-tab="settings" hidden>
+        <h1 class="large-title">Réglages</h1>
+        <p class="subtitle">Ajuste l'expérience à ton goût.</p>
+
+        <div>
+          <div class="section-title">Course</div>
+          <div class="settings-list">
+            <div class="settings-row">
+              <div class="settings-row-icon bg-orange">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M12 6v12M6 12h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </div>
+              <span class="settings-row-label">Tours par course</span>
+              <div class="segmented" id="seg-laps">
+                <button data-val="3" aria-pressed="true">3</button>
+                <button data-val="5" aria-pressed="false">5</button>
+                <button data-val="7" aria-pressed="false">7</button>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-icon bg-purple">
+                <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M9 11c0-1.7 1.3-3 3-3s3 1.3 3 3-3 2-3 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </div>
+              <span class="settings-row-label">Difficulté</span>
+              <div class="segmented" id="seg-difficulty">
+                <button data-val="casual">Cool</button>
+                <button data-val="normal" aria-pressed="true">Normal</button>
+                <button data-val="pro">Pro</button>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-icon bg-teal">
+                <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
+              </div>
+              <span class="settings-row-label">Voiture fantôme</span>
+              <div class="ios-switch on" id="sw-ghost" role="switch" aria-checked="true" tabindex="0"></div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-title">Accessibilité</div>
+          <div class="settings-list">
+            <div class="settings-row">
+              <div class="settings-row-icon bg-blue">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M16 9c1.5 1.5 1.5 4.5 0 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+              </div>
+              <span class="settings-row-label">Sons</span>
+              <div class="ios-switch on" id="sw-sound" role="switch" aria-checked="true" tabindex="0"></div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-icon bg-green">
+                <svg viewBox="0 0 24 24" fill="none"><rect x="6" y="2" width="12" height="20" rx="3" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="18" r="1" fill="currentColor"/></svg>
+              </div>
+              <span class="settings-row-label">Vibrations</span>
+              <div class="ios-switch on" id="sw-haptic" role="switch" aria-checked="true" tabindex="0"></div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-title">Données</div>
+          <div class="settings-list">
+            <div class="settings-row">
+              <div class="settings-row-icon bg-red">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+              </div>
+              <span class="settings-row-label">Réinitialiser la progression</span>
+              <button class="btn-secondary btn-danger" id="btn-reset" style="height:32px; min-width:80px; width:auto; padding:0 14px; font-size:13px; font-weight:600;">Effacer</button>
+            </div>
+          </div>
+          <p style="font-size:12px; color:var(--label-secondary); padding:8px 16px 0; line-height:1.4;">
+            Toutes les données (voitures, records, succès) sont stockées localement sur cet appareil.
+          </p>
+        </div>
+
+        <div style="height:8px;"></div>
+      </section>
+
+    </div>
+
+    <!-- ====== iOS Tab Bar ====== -->
+    <nav class="tab-bar" id="tab-bar" role="tablist" aria-label="Sections">
+      <button class="tab-btn" data-tab="race" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M5 17l3-9 4 4 4-6 3 11" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+        <span>Course</span>
+      </button>
+      <button class="tab-btn" data-tab="garage">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M3 11l9-7 9 7v9H3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/><rect x="7" y="13" width="10" height="6" rx="1.5" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+        <span>Garage</span>
+      </button>
+      <button class="tab-btn" data-tab="stats">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M5 19V11M10 19V5M15 19V14M20 19V8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <span>Stats</span>
+      </button>
+      <button class="tab-btn" data-tab="settings">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/><path d="M12 3v2M12 19v2M21 12h-2M5 12H3M18.36 5.64l-1.41 1.41M7.05 16.95l-1.41 1.41M18.36 18.36l-1.41-1.41M7.05 7.05L5.64 5.64" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>Réglages</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ====== FINISH OVERLAY ====== -->
+  <div id="finish" class="overlay finish-overlay" hidden>
+    <div class="finish-content">
+      <div class="finish-header">
+        <span class="finish-eyebrow" id="finish-eyebrow">Course terminée</span>
+        <h2 class="finish-title">Drapeau à damiers</h2>
+        <p class="finish-subtitle" id="finish-subtitle">—</p>
+      </div>
+
+      <div class="result-grid">
+        <div class="result-card">
+          <span class="result-label">Temps total</span>
+          <span class="result-value" id="finish-total">00:00.00</span>
+        </div>
+        <div class="result-card highlight" id="finish-best-card">
+          <span class="result-label">Meilleur tour</span>
+          <span class="result-value" id="finish-best">00:00.00</span>
+          <span class="record-badge" id="finish-record-badge" hidden>
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 6.5L21 9l-5 4.4L17.5 20 12 16.7 6.5 20 8 13.4 3 9l6.6-.5L12 2z"/></svg>
+            Nouveau record
+          </span>
+        </div>
+      </div>
+
+      <div class="lap-list" id="finish-laps"></div>
+
+      <div class="btn-row">
+        <button id="btn-restart" class="btn-primary"><span>Rejouer</span></button>
+      </div>
+      <button id="btn-finish-menu" class="btn-secondary"><span>Retour au menu</span></button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

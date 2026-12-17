@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="F1 Ultimate Quiz - Testez vos connaissances sur la Formule 1">
+    <meta name="theme-color" content="#15151e">
+    <title>F1 Ultimate Quiz</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="grid-overlay" aria-hidden="true"></div>
+
+    <main class="container">
+
+        <!-- ============ ÉCRAN D'ACCUEIL ============ -->
+        <section id="welcome-screen" class="screen active" aria-labelledby="welcome-title">
+            <div class="brand">
+                <span class="brand-bar"></span>
+                <span class="brand-text">FORMULA 1</span>
+                <span class="brand-bar"></span>
+            </div>
+
+            <h1 id="welcome-title" class="title">
+                <span class="title-line">F1 ULTIMATE</span>
+                <span class="title-line accent">QUIZ</span>
+            </h1>
+
+            <p class="tagline">50 questions au menu, 10 par course. Êtes-vous prêt à monter sur le podium ?</p>
+
+            <div class="info-grid">
+                <div class="info-card">
+                    <span class="info-num">50+</span>
+                    <span class="info-label">Questions</span>
+                </div>
+                <div class="info-card">
+                    <span class="info-num">6</span>
+                    <span class="info-label">Catégories</span>
+                </div>
+                <div class="info-card">
+                    <span class="info-num">4</span>
+                    <span class="info-label">Difficultés</span>
+                </div>
+            </div>
+
+            <div class="mode-section">
+                <span class="section-label">CHOISISSEZ VOTRE FORMAT</span>
+                <div class="mode-selector" role="radiogroup" aria-label="Mode de jeu">
+                    <button type="button" class="mode-card selected" data-mode="free" role="radio" aria-checked="true">
+                        <span class="mode-icon" aria-hidden="true">▶</span>
+                        <span class="mode-name">COURSE LIBRE</span>
+                        <span class="mode-desc">Sans chrono · À votre rythme</span>
+                        <span class="mode-record" data-record-for="free" hidden></span>
+                    </button>
+                    <button type="button" class="mode-card" data-mode="grandprix" role="radio" aria-checked="false">
+                        <span class="mode-icon" aria-hidden="true">⏱</span>
+                        <span class="mode-name">GRAND PRIX</span>
+                        <span class="mode-desc">Q1 · Q2 · Q3 · Course · Sous pression</span>
+                        <span class="mode-record" data-record-for="grandprix" hidden></span>
+                    </button>
+                </div>
+            </div>
+
+            <button id="start-btn" class="btn btn-primary" type="button">
+                <span class="btn-text">DÉMARRER LA COURSE</span>
+                <span class="btn-arrow" aria-hidden="true">→</span>
+            </button>
+        </section>
+
+        <!-- ============ ÉCRAN DE QUESTION ============ -->
+        <section id="quiz-screen" class="screen" aria-labelledby="question-text">
+            <header class="quiz-header">
+                <div class="quiz-meta">
+                    <span class="meta-label">QUESTION</span>
+                    <span class="meta-value">
+                        <span id="current-q">1</span><span class="meta-sep">/</span><span id="total-q">10</span>
+                    </span>
+                </div>
+                <div id="streak-meta" class="quiz-meta streak-meta" hidden>
+                    <span class="meta-label">COMBO</span>
+                    <span class="meta-value">
+                        <span class="streak-icon" aria-hidden="true">🔥</span>
+                        <span id="current-streak">0</span>
+                    </span>
+                </div>
+                <div class="quiz-meta score-meta">
+                    <span class="meta-label">SCORE</span>
+                    <span class="meta-value"><span id="current-score">0</span></span>
+                </div>
+            </header>
+
+            <div class="progress-bar" role="progressbar" aria-label="Progression du quiz" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div id="progress-fill" class="progress-fill"></div>
+            </div>
+
+            <div id="session-strip" class="session-strip" hidden>
+                <div class="session-pill">
+                    <span id="session-name" class="session-name">Q1</span>
+                    <span id="session-label" class="session-label">QUALIFICATIONS</span>
+                </div>
+                <div id="chrono" class="chrono">
+                    <div class="chrono-bar-wrapper">
+                        <div id="chrono-bar" class="chrono-bar"></div>
+                    </div>
+                    <span id="chrono-time" class="chrono-time">20.0</span>
+                </div>
+            </div>
+
+            <div class="question-card">
+                <div class="question-tags">
+                    <span id="category-badge" class="category-badge">PILOTES</span>
+                    <span id="difficulty-stars" class="difficulty-stars" aria-label="Difficulté">★</span>
+                </div>
+                <h2 id="question-text" class="question-text">Question</h2>
+                <div id="explanation" class="explanation" hidden>
+                    <span class="explanation-icon" aria-hidden="true">ⓘ</span>
+                    <span id="explanation-text"></span>
+                </div>
+            </div>
+
+            <div id="answers-container" class="answers-grid" role="radiogroup" aria-label="Réponses">
+                <!-- Les réponses sont injectées par JS -->
+            </div>
+
+            <div id="point-popup" class="point-popup" aria-hidden="true"></div>
+        </section>
+
+        <!-- ============ ÉCRAN DE FIN ============ -->
+        <section id="end-screen" class="screen" aria-labelledby="end-title">
+            <div class="checkered-banner" aria-hidden="true"></div>
+
+            <div id="record-banner" class="record-banner" hidden>
+                <span class="record-icon" aria-hidden="true">🏆</span>
+                NOUVEAU RECORD
+            </div>
+
+            <h2 id="end-title" class="end-title">DRAPEAU À DAMIER</h2>
+
+            <div class="final-score">
+                <div class="score-circle">
+                    <span id="final-score" class="score-value">0</span>
+                    <span class="score-total">/10</span>
+                </div>
+            </div>
+
+            <div id="end-stats" class="end-stats" hidden>
+                <div class="stat-card">
+                    <span id="stat-points" class="stat-value">0</span>
+                    <span class="stat-label">POINTS</span>
+                </div>
+                <div class="stat-card">
+                    <span id="stat-bestlap" class="stat-value">--</span>
+                    <span class="stat-label">MEILLEUR TOUR</span>
+                </div>
+                <div class="stat-card">
+                    <span id="stat-streak" class="stat-value">0</span>
+                    <span class="stat-label">COMBO MAX</span>
+                </div>
+            </div>
+
+            <p id="end-message" class="end-message">Message</p>
+            <p id="end-sub" class="end-sub"></p>
+
+            <button id="restart-btn" class="btn btn-primary" type="button">
+                <span class="btn-text">REJOUER</span>
+                <span class="btn-arrow" aria-hidden="true">↻</span>
+            </button>
+
+            <div class="checkered-banner" aria-hidden="true"></div>
+        </section>
+
+    </main>
+
+    <footer class="footer">
+        <span>F1 ULTIMATE QUIZ</span>
+        <span class="footer-dot"></span>
+        <span>POWERED BY PASSION</span>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>

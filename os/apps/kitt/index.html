@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="K.I.T.T.">
+  <title>K.I.T.T. — Knight Industries Two Thousand</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --kitt-red:#FF1414;
+      --kitt-red-glow:#FF3333;
+      --kitt-red-dim:#3A0808;
+      --kitt-amber:#F5C518;
+      --kitt-green:#2ED573;
+      --bg:#000;
+      --seg-off:rgba(255,20,20,.06);
+    }
+    *{margin:0;padding:0;box-sizing:border-box}
+    html,body{height:100%;background:var(--bg);color:var(--kitt-red);font-family:'Share Tech Mono',monospace;overflow:hidden;user-select:none;-webkit-tap-highlight-color:transparent}
+    body{display:grid;grid-template-rows:auto 1fr auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+
+    /* CRT scanlines */
+    body::before{
+      content:'';position:fixed;inset:0;pointer-events:none;z-index:1000;
+      background:repeating-linear-gradient(0deg,transparent 0,transparent 2px,rgba(0,0,0,.18) 3px,transparent 4px);
+      mix-blend-mode:multiply;
+    }
+    /* Vignette */
+    body::after{
+      content:'';position:fixed;inset:0;pointer-events:none;z-index:999;
+      background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.85) 100%);
+    }
+
+    /* ===== TOPBAR ===== */
+    .topbar{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid rgba(255,20,20,.15);gap:24px}
+    .brand{font-family:'Orbitron',sans-serif;font-weight:900;font-size:20px;letter-spacing:.6em;color:var(--kitt-red);text-shadow:0 0 12px var(--kitt-red-glow);padding-right:.6em}
+    .topbar-info{display:flex;gap:24px;font-size:11px;letter-spacing:.2em;color:var(--kitt-amber)}
+    .topbar-info .label{opacity:.5;margin-right:6px}
+    .topbar-info .value{text-shadow:0 0 6px var(--kitt-amber)}
+
+    /* ===== MAIN ===== */
+    main{display:grid;grid-template-columns:200px 1fr 200px;align-items:center;padding:20px 24px;gap:24px;overflow:hidden;min-height:0}
+    @media (max-width:880px){
+      main{grid-template-columns:1fr;padding:16px}
+      .side-panel{display:none}
+    }
+
+    .side-panel{display:flex;flex-direction:column;gap:8px;font-size:10px;letter-spacing:.15em}
+    .status-pill{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border:1px solid rgba(255,20,20,.3);border-radius:14px;background:rgba(255,20,20,.04)}
+    .status-pill.amber{border-color:rgba(245,197,24,.4);color:var(--kitt-amber)}
+    .status-pill.green{border-color:rgba(46,213,115,.4);color:var(--kitt-green)}
+    .status-pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 6px currentColor;animation:pulseDot 2.2s ease-in-out infinite}
+    @keyframes pulseDot{0%,100%{opacity:1}50%{opacity:.25}}
+
+    /* ===== VOICEBOX ===== */
+    .voicebox-wrap{display:flex;flex-direction:column;align-items:center;gap:16px;min-width:0}
+    .voicebox-status{font-size:12px;letter-spacing:.4em;color:var(--kitt-amber);text-shadow:0 0 8px var(--kitt-amber);height:16px;text-align:center}
+    .voicebox{
+      display:flex;gap:22px;align-items:center;padding:24px 36px;
+      border:1px solid rgba(255,20,20,.2);border-radius:6px;
+      background:radial-gradient(ellipse at center,rgba(255,20,20,.05) 0%,transparent 70%) #000;
+      position:relative;
+    }
+    .voicebox::before,.voicebox::after{content:'';position:absolute;width:14px;height:14px;border:1px solid var(--kitt-red);opacity:.7}
+    .voicebox::before{top:-1px;left:-1px;border-right:none;border-bottom:none}
+    .voicebox::after{bottom:-1px;right:-1px;border-left:none;border-top:none}
+
+    .vb-column{display:flex;flex-direction:column;gap:3px;width:28px}
+    .vb-segment{height:10px;background:var(--seg-off);border-radius:1px;transition:background 50ms linear,box-shadow 50ms linear}
+    .vb-segment.on{
+      background:var(--kitt-red);
+      box-shadow:0 0 6px var(--kitt-red-glow),0 0 14px rgba(255,20,20,.55),inset 0 0 2px rgba(255,255,255,.4);
+    }
+
+    .transcript{
+      max-width:640px;min-height:54px;
+      font-family:'VT323',monospace;font-size:22px;line-height:1.3;letter-spacing:.04em;
+      color:var(--kitt-red-glow);text-shadow:0 0 4px var(--kitt-red);
+      text-align:center;padding:0 20px;
+    }
+    .transcript .you{
+      color:var(--kitt-amber);text-shadow:0 0 4px var(--kitt-amber);opacity:.75;
+      display:block;font-size:14px;margin-bottom:4px;letter-spacing:.2em;
+      font-family:'Share Tech Mono',monospace;
+    }
+
+    /* Cursor blink for empty transcript */
+    .cursor{display:inline-block;width:10px;height:18px;background:var(--kitt-red);vertical-align:middle;margin-left:2px;animation:blink 1s steps(2) infinite}
+    @keyframes blink{50%{opacity:0}}
+
+    /* ===== FOOTER ===== */
+    footer{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;padding:14px 32px 22px;gap:24px;border-top:1px solid rgba(255,20,20,.15)}
+    .gauge{display:flex;flex-direction:column;gap:2px}
+    .gauge.right{align-items:flex-end}
+    .gauge-label{font-size:10px;letter-spacing:.3em;color:var(--kitt-amber);opacity:.6}
+    .gauge-value{font-family:'VT323',monospace;font-size:46px;line-height:1;color:var(--kitt-red);text-shadow:0 0 10px var(--kitt-red-glow);letter-spacing:.04em}
+    .gauge-unit{font-size:11px;color:var(--kitt-amber);letter-spacing:.2em;margin-left:6px}
+
+    /* ===== PUSH TO TALK ===== */
+    .ptt{
+      width:96px;height:96px;border-radius:50%;
+      background:radial-gradient(circle at 35% 30%,rgba(255,80,80,.4),transparent 60%),radial-gradient(circle at center,#B40808,#4A0202);
+      border:2px solid var(--kitt-red);color:var(--kitt-amber);
+      font-family:'Orbitron',sans-serif;font-weight:900;font-size:11px;letter-spacing:.3em;
+      cursor:pointer;touch-action:manipulation;
+      box-shadow:0 0 18px rgba(255,20,20,.4),inset 0 -8px 16px rgba(0,0,0,.5),inset 0 4px 8px rgba(255,80,80,.3);
+      transition:transform 80ms ease,box-shadow 80ms ease;
+    }
+    .ptt:active,.ptt.active{
+      transform:scale(.94);
+      box-shadow:0 0 36px rgba(255,20,20,.85),inset 0 -4px 8px rgba(0,0,0,.5),inset 0 8px 16px rgba(255,80,80,.55);
+    }
+    .ptt:disabled{opacity:.4;cursor:not-allowed}
+
+    .ptt-hint{font-size:9px;letter-spacing:.3em;color:var(--kitt-amber);opacity:.6;margin-top:6px;text-align:center}
+
+    /* ===== TYPE FALLBACK ===== */
+    .type-toggle{
+      position:absolute;bottom:18px;right:18px;
+      background:transparent;border:1px solid rgba(245,197,24,.4);color:var(--kitt-amber);
+      width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:14px;
+    }
+    .type-bar{
+      position:fixed;bottom:0;left:0;right:0;
+      background:rgba(0,0,0,.95);border-top:1px solid var(--kitt-red);
+      padding:12px;display:none;gap:8px;z-index:50;
+    }
+    .type-bar.open{display:flex}
+    .type-bar input{
+      flex:1;background:#000;border:1px solid var(--kitt-red-dim);color:var(--kitt-amber);
+      font-family:'Share Tech Mono',monospace;font-size:14px;padding:10px 12px;outline:none;
+    }
+    .type-bar input:focus{border-color:var(--kitt-red);box-shadow:0 0 8px rgba(255,20,20,.4)}
+    .type-bar button{
+      background:var(--kitt-red);color:#000;border:none;padding:10px 18px;
+      font-family:'Orbitron',sans-serif;font-weight:700;font-size:11px;letter-spacing:.2em;cursor:pointer;
+    }
+
+    /* ===== INTRO / BOOT ===== */
+    .intro{
+      position:fixed;inset:0;background:var(--bg);z-index:100;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;text-align:center;
+    }
+    .intro h1{
+      font-family:'Orbitron',sans-serif;font-weight:900;font-size:clamp(28px,8vw,52px);
+      letter-spacing:.5em;color:var(--kitt-red);text-shadow:0 0 24px var(--kitt-red-glow);
+      padding-right:.5em;
+    }
+    .intro p{font-size:13px;letter-spacing:.15em;color:var(--kitt-amber);max-width:520px;line-height:1.7;opacity:.8}
+    .intro button{
+      padding:16px 44px;background:transparent;border:1px solid var(--kitt-red);color:var(--kitt-red);
+      font-family:'Orbitron',sans-serif;font-weight:700;font-size:12px;letter-spacing:.4em;cursor:pointer;
+      transition:all 200ms ease;
+    }
+    .intro button:hover{background:var(--kitt-red);color:#000;box-shadow:0 0 30px var(--kitt-red-glow)}
+    .intro.hidden{display:none}
+    .warn{font-size:11px;color:var(--kitt-amber);opacity:.6;max-width:440px;border:1px dashed rgba(245,197,24,.3);padding:12px;line-height:1.5;letter-spacing:.05em}
+    .warn.hidden{display:none}
+
+    /* ===== BOOT TYPEWRITER ===== */
+    .boot-log{
+      font-size:11px;color:var(--kitt-green);opacity:.7;letter-spacing:.1em;
+      max-width:420px;text-align:left;min-height:80px;
+    }
+    .boot-log div{margin:2px 0}
+  </style>
+</head>
+<body data-state="standby">
+
+  <!-- ===== INTRO ===== -->
+  <div class="intro" id="intro">
+    <h1>K.I.T.T.</h1>
+    <p>KNIGHT INDUSTRIES TWO THOUSAND<br>SYSTÈME D'INTELLIGENCE ARTIFICIELLE EMBARQUÉE</p>
+    <div class="boot-log" id="bootLog"></div>
+    <button id="bootBtn">⏵ INITIALISER LE SYSTÈME</button>
+    <div class="warn hidden" id="compatWarn"></div>
+  </div>
+
+  <!-- ===== TOPBAR ===== -->
+  <header class="topbar">
+    <div class="brand">K.I.T.T.</div>
+    <div class="topbar-info">
+      <span><span class="label">SYS</span><span class="value" id="sysStatus">EN LIGNE</span></span>
+      <span><span class="label">GPS</span><span class="value" id="gpsStatus">---</span></span>
+      <span><span class="label">HRE</span><span class="value" id="clock">--:--:--</span></span>
+    </div>
+  </header>
+
+  <!-- ===== MAIN ===== -->
+  <main>
+    <aside class="side-panel">
+      <div class="status-pill green"><span>PRIMARY</span><span class="dot"></span></div>
+      <div class="status-pill amber"><span>NORMAL CRUISE</span><span class="dot"></span></div>
+      <div class="status-pill"><span>SCANNER</span><span class="dot"></span></div>
+      <div class="status-pill amber"><span>VOICE SYNTH</span><span class="dot"></span></div>
+    </aside>
+
+    <div class="voicebox-wrap">
+      <div class="voicebox-status" id="vbStatus">SYSTÈME EN ATTENTE</div>
+      <div class="voicebox">
+        <div class="vb-column" data-col="0"></div>
+        <div class="vb-column" data-col="1"></div>
+        <div class="vb-column" data-col="2"></div>
+      </div>
+      <div class="transcript" id="transcript">Maintenez le bouton pour parler, Michael.<span class="cursor"></span></div>
+    </div>
+
+    <aside class="side-panel">
+      <div class="status-pill"><span class="dot"></span><span>AUTO CRUISE</span></div>
+      <div class="status-pill amber"><span class="dot"></span><span>PURSUIT</span></div>
+      <div class="status-pill green"><span class="dot"></span><span>SURVEILLANCE</span></div>
+      <div class="status-pill"><span class="dot"></span><span>TURBO BOOST</span></div>
+    </aside>
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <div class="gauge">
+      <div class="gauge-label">VITESSE</div>
+      <div><span class="gauge-value" id="speedVal">000</span><span class="gauge-unit">KM/H</span></div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;align-items:center">
+      <button class="ptt" id="pttBtn" disabled aria-label="Maintenir pour parler">PARLER</button>
+      <div class="ptt-hint">MAINTENIR</div>
+    </div>
+
+    <div class="gauge right">
+      <div class="gauge-label">CAP</div>
+      <div><span class="gauge-value" id="headingVal">---</span><span class="gauge-unit">°</span></div>
+    </div>
+
+    <button class="type-toggle" id="typeToggle" title="Saisie clavier" aria-label="Saisie clavier">⌨</button>
+  </footer>
+
+  <!-- ===== TYPE FALLBACK ===== -->
+  <div class="type-bar" id="typeBar">
+    <input id="typeInput" type="text" placeholder="Saisir une requête pour KITT…" autocomplete="off">
+    <button id="typeSend">TRANSMETTRE</button>
+    <button id="typeClose" style="background:transparent;color:var(--kitt-amber);border:1px solid var(--kitt-amber)">✕</button>
+  </div>
+
+<script>
+'use strict';
+/* =========================================================
+   K.I.T.T. — Web Edition
+   Vanilla JS, Web Speech API, Netlify Function for Gemini
+   ========================================================= */
+
+// ---------- Config
+const SEGMENTS_PER_COLUMN = 15;
+const CENTER = Math.floor(SEGMENTS_PER_COLUMN / 2);
+const USER_NAME = 'Michael';   // change ici si tu préfères "Jed"
+
+// ---------- Build voicebox segments
+document.querySelectorAll('.vb-column').forEach(col => {
+  for (let i = 0; i < SEGMENTS_PER_COLUMN; i++) {
+    const seg = document.createElement('div');
+    seg.className = 'vb-segment';
+    col.appendChild(seg);
+  }
+});
+const columns = Array.from(document.querySelectorAll('.vb-column'))
+  .map(c => Array.from(c.children));
+
+function setColumnLevel(colIdx, level) {
+  // level: 0 = only center segment, CENTER = full column
+  const segs = columns[colIdx];
+  const lvl = Math.max(-1, Math.min(CENTER, Math.round(level)));
+  for (let i = 0; i < segs.length; i++) {
+    const dist = Math.abs(i - CENTER);
+    if (lvl >= 0 && dist <= lvl) segs[i].classList.add('on');
+    else segs[i].classList.remove('on');
+  }
+}
+function clearVoicebox() { for (let i = 0; i < 3; i++) setColumnLevel(i, -1); }
+
+// ---------- State machine + animation loop
+let state = 'standby';
+let animFrame = null;
+let animStart = 0;
+let speechAmp = 0;       // 0..1, alimenté par boundary events TTS
+const vbStatus = document.getElementById('vbStatus');
+
+function setState(s) {
+  state = s;
+  document.body.dataset.state = s;
+  vbStatus.textContent = ({
+    standby:    'SYSTÈME EN ATTENTE',
+    listening:  'À L\'ÉCOUTE…',
+    processing: 'ANALYSE EN COURS',
+    speaking:   'TRANSMISSION',
+  })[s] || s.toUpperCase();
+
+  if (animFrame) cancelAnimationFrame(animFrame);
+  animStart = performance.now();
+  if (s === 'standby') { clearVoicebox(); return; }
+
+  const loop = (now) => {
+    const t = (now - animStart) / 1000;
+    if (state === 'listening') {
+      // Scanner sweep style K2000
+      const phase = (Math.sin(t * 2.4) + 1) / 2;
+      const active = Math.min(2, Math.floor(phase * 3));
+      for (let i = 0; i < 3; i++) setColumnLevel(i, i === active ? 2 : -1);
+    }
+    else if (state === 'processing') {
+      const pulse = (Math.sin(t * 6.5) + 1) / 2;
+      const lvl = pulse * 4;
+      for (let i = 0; i < 3; i++) setColumnLevel(i, lvl);
+    }
+    else if (state === 'speaking') {
+      // Decay continu de l'amplitude (relâchement après chaque mot)
+      speechAmp = Math.max(0, speechAmp - 0.045);
+      for (let i = 0; i < 3; i++) {
+        const base = (Math.sin(t * (5 + i * 1.7) + i * 1.3) + 1) / 2;
+        const wob  = (Math.sin(t * 23 + i * 7) + Math.sin(t * 41 + i)) / 2;
+        const lvl  = base * 2.2 + wob * 1.4 + speechAmp * 4.2;
+        setColumnLevel(i, lvl);
+      }
+    }
+    animFrame = requestAnimationFrame(loop);
+  };
+  animFrame = requestAnimationFrame(loop);
+}
+
+// ---------- DOM refs
+const intro       = document.getElementById('intro');
+const bootBtn     = document.getElementById('bootBtn');
+const bootLog     = document.getElementById('bootLog');
+const compatWarn  = document.getElementById('compatWarn');
+const pttBtn      = document.getElementById('pttBtn');
+const transcript  = document.getElementById('transcript');
+const clockEl     = document.getElementById('clock');
+const speedVal    = document.getElementById('speedVal');
+const headingVal  = document.getElementById('headingVal');
+const gpsStatus   = document.getElementById('gpsStatus');
+const typeBar     = document.getElementById('typeBar');
+const typeInput   = document.getElementById('typeInput');
+const typeToggle  = document.getElementById('typeToggle');
+
+// ---------- Compatibility check
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const hasSTT = !!SR;
+const hasTTS = 'speechSynthesis' in window;
+
+if (!hasSTT) {
+  compatWarn.classList.remove('hidden');
+  compatWarn.innerHTML =
+    '⚠ La reconnaissance vocale n\'est pas disponible sur ce navigateur ' +
+    '(iOS Safari notamment). Vous pouvez toujours utiliser le clavier ' +
+    '(icône ⌨ en bas à droite). Pour le vocal complet : Chrome sur Android ou desktop.';
+}
+
+// ---------- Clock
+function tickClock() {
+  const d = new Date(); const pad = n => String(n).padStart(2, '0');
+  clockEl.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+setInterval(tickClock, 1000); tickClock();
+
+// ---------- Geolocation
+let lastPosition = null;
+function startGeo() {
+  if (!('geolocation' in navigator)) { gpsStatus.textContent = 'INDISPO'; return; }
+  gpsStatus.textContent = 'ACQUISITION';
+  navigator.geolocation.watchPosition(
+    pos => {
+      lastPosition = pos.coords;
+      gpsStatus.textContent = 'VERROUILLÉ';
+      const speedKmh = (pos.coords.speed && pos.coords.speed > 0)
+        ? Math.round(pos.coords.speed * 3.6) : 0;
+      speedVal.textContent = String(speedKmh).padStart(3, '0');
+      if (pos.coords.heading != null && !isNaN(pos.coords.heading)) {
+        headingVal.textContent = String(Math.round(pos.coords.heading)).padStart(3, '0');
+      }
+    },
+    err => { gpsStatus.textContent = 'REFUSÉ'; console.warn('Geo:', err.message); },
+    { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
+  );
+}
+
+// ---------- Conversation history
+const history = [];
+const MAX_TURNS = 6;
+
+async function askKitt(userText) {
+  setState('processing');
+  transcript.innerHTML = `<span class="you">VOUS : ${escapeHtml(userText)}</span>K.I.T.T. réfléchit…`;
+
+  const ctx = {
+    time: new Date().toLocaleTimeString('fr-FR'),
+    speedKmh: lastPosition?.speed ? Math.round(lastPosition.speed * 3.6) : null,
+    lat: lastPosition?.latitude ?? null,
+    lon: lastPosition?.longitude ?? null,
+  };
+
+  try {
+    const res = await fetch('/.netlify/functions/kitt-chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: userText, history, context: ctx, userName: USER_NAME })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const reply = (data.reply || '').trim();
+    if (!reply) throw new Error('réponse vide');
+
+    history.push({ role: 'user',  text: userText });
+    history.push({ role: 'model', text: reply });
+    while (history.length > MAX_TURNS * 2) history.shift();
+
+    transcript.innerHTML = `<span class="you">VOUS : ${escapeHtml(userText)}</span>${escapeHtml(reply)}`;
+    speak(reply);
+  } catch (e) {
+    console.error(e);
+    const fallback = `Mes communications avec le réseau central sont interrompues, ${USER_NAME}. Veuillez réessayer.`;
+    transcript.innerHTML = `<span class="you">VOUS : ${escapeHtml(userText)}</span>${escapeHtml(fallback)}`;
+    speak(fallback);
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ---------- TTS — Web Speech API
+let frenchVoice = null;
+function pickVoice() {
+  const voices = speechSynthesis.getVoices();
+  if (!voices.length) return;
+  // Préférence : FR masculine si disponible
+  const candidates = voices.filter(v => /^fr/i.test(v.lang));
+  frenchVoice =
+       candidates.find(v => /thomas|paul|daniel|henri|nicolas|male/i.test(v.name))
+    || candidates.find(v => /google.*français|microsoft.*paul|microsoft.*henri/i.test(v.name))
+    || candidates[0]
+    || voices[0];
+}
+if (hasTTS) {
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice;
+}
+
+function speak(text) {
+  if (!hasTTS) { setState('standby'); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  if (frenchVoice) u.voice = frenchVoice;
+  u.lang = 'fr-FR';
+  u.rate  = 0.95;   // posé
+  u.pitch = 0.80;   // grave, robotique-chaud
+  u.volume = 1;
+
+  setState('speaking');
+
+  // Boundary events → impulsion d'amplitude par mot
+  u.onboundary = (e) => {
+    if (e.name === 'word' || !e.name) {
+      speechAmp = Math.min(1, 0.55 + Math.random() * 0.4);
+    }
+  };
+  u.onend   = () => { speechAmp = 0; setState('standby'); };
+  u.onerror = () => { speechAmp = 0; setState('standby'); };
+
+  speechSynthesis.speak(u);
+}
+
+// ---------- STT — Push-to-talk
+let recognition = null;
+let isHolding = false;
+
+function setupSTT() {
+  if (!hasSTT) return;
+  recognition = new SR();
+  recognition.lang = 'fr-FR';
+  recognition.interimResults = false;
+  recognition.continuous = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onresult = (e) => {
+    const txt = e.results[0][0].transcript.trim();
+    if (txt) askKitt(txt);
+  };
+  recognition.onerror = (e) => {
+    console.warn('STT error', e.error);
+    setState('standby');
+    if (e.error === 'no-speech') {
+      transcript.textContent = `Je n'ai rien entendu, ${USER_NAME}.`;
+    } else if (e.error === 'not-allowed') {
+      transcript.textContent = `Accès au microphone refusé.`;
+    } else {
+      transcript.textContent = `Erreur de reconnaissance : ${e.error}`;
+    }
+  };
+  recognition.onend = () => {
+    if (state === 'listening') setState('standby');
+  };
+}
+
+function startListen() {
+  if (!recognition || isHolding) return;
+  try {
+    speechSynthesis.cancel();   // interrompt KITT s'il parle
+    speechAmp = 0;
+    isHolding = true;
+    pttBtn.classList.add('active');
+    setState('listening');
+    recognition.start();
+  } catch (e) { console.warn(e); isHolding = false; }
+}
+function stopListen() {
+  if (!recognition || !isHolding) return;
+  isHolding = false;
+  pttBtn.classList.remove('active');
+  try { recognition.stop(); } catch(e) {}
+}
+
+// Mouse + touch
+pttBtn.addEventListener('mousedown',  startListen);
+pttBtn.addEventListener('mouseup',    stopListen);
+pttBtn.addEventListener('mouseleave', stopListen);
+pttBtn.addEventListener('touchstart', e => { e.preventDefault(); startListen(); }, { passive: false });
+pttBtn.addEventListener('touchend',   e => { e.preventDefault(); stopListen();  }, { passive: false });
+
+// Spacebar push-to-talk (desktop, only after boot, not when typing)
+document.addEventListener('keydown', (e) => {
+  if (e.code !== 'Space' || e.repeat) return;
+  if (document.activeElement === typeInput) return;
+  if (!intro.classList.contains('hidden')) return;
+  e.preventDefault(); startListen();
+});
+document.addEventListener('keyup', (e) => {
+  if (e.code !== 'Space') return;
+  if (document.activeElement === typeInput) return;
+  e.preventDefault(); stopListen();
+});
+
+// ---------- Type fallback
+typeToggle.addEventListener('click', () => {
+  typeBar.classList.toggle('open');
+  if (typeBar.classList.contains('open')) typeInput.focus();
+});
+document.getElementById('typeClose').addEventListener('click', () => typeBar.classList.remove('open'));
+document.getElementById('typeSend').addEventListener('click', sendTyped);
+typeInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendTyped(); });
+function sendTyped() {
+  const v = typeInput.value.trim();
+  if (!v) return;
+  typeInput.value = '';
+  askKitt(v);
+}
+
+// ---------- Boot sequence
+const bootLines = [
+  '> AMORÇAGE NOYAU CPU…',
+  '> CHARGEMENT MATRICE NEURALE…',
+  '> CALIBRAGE CAPTEURS PRIMAIRES…',
+  '> SYNCHRONISATION RÉSEAU SATELLITE…',
+  '> SYSTÈMES OPÉRATIONNELS.',
+];
+let bootIdx = 0;
+function bootTick() {
+  if (bootIdx >= bootLines.length) return;
+  const div = document.createElement('div');
+  div.textContent = bootLines[bootIdx++];
+  bootLog.appendChild(div);
+  setTimeout(bootTick, 280);
+}
+bootTick();
+
+bootBtn.addEventListener('click', () => {
+  intro.classList.add('hidden');
+  setupSTT();
+  startGeo();
+  pttBtn.disabled = false;
+
+  const hour = new Date().getHours();
+  const greeting = (hour < 5 || hour >= 22) ? 'Bonsoir'
+                 : (hour < 12) ? 'Bonjour'
+                 : (hour < 18) ? 'Bon après-midi' : 'Bonsoir';
+  const hello = `${greeting} ${USER_NAME}. Tous les systèmes sont en ligne. Je suis à votre disposition.`;
+  transcript.innerHTML = escapeHtml(hello);
+  // Petit délai pour laisser le navigateur charger les voix
+  setTimeout(() => speak(hello), 350);
+});
+
+// ---------- Service worker (PWA)
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

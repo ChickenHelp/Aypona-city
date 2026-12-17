@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Full bleed for maskable -->
+  <rect width="512" height="512" fill="#0A0A0A"/>
+  <!-- Safe zone is inner 80% (centered 410x410) — keep content there -->
+  <!-- Blood accent background band in safe zone -->
+  <rect x="51" y="170" width="410" height="172" fill="#660000" opacity="0.35"/>
+  <!-- BLOODSPORT text in safe zone -->
+  <text x="256" y="230" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-size="34" font-weight="900" fill="#990000" letter-spacing="3">BLOODSPORT</text>
+  <!-- GR86 central -->
+  <text x="256" y="310" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-size="96" font-weight="900" fill="#E5E5E5">GR86</text>
+</svg>

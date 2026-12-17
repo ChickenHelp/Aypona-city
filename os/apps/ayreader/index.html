@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="Aypona Reader — Lecteur PDF & EPUB minimaliste inspiré d'Apple Books" />
+  <title>Aypona Reader</title>
+
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png" />
+
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/library.css" />
+  <link rel="stylesheet" href="css/reader.css" />
+
+  <!-- ePub.js (and its JSZip dependency). PDF.js is loaded dynamically as
+       an ES module inside js/library.js to avoid a duplicate fetch. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/epubjs/dist/epub.min.js"></script>
+</head>
+<body data-theme="auto">
+
+  <!-- ============================================ -->
+  <!-- LIBRARY VIEW                                  -->
+  <!-- ============================================ -->
+  <main id="view-library" class="view view--active" role="main" aria-label="Bibliothèque">
+
+    <!-- Large iOS-style title that collapses on scroll -->
+    <header class="lib-header">
+      <div class="lib-header__top">
+        <h1 class="lib-header__title" id="lib-title">Bibliothèque</h1>
+        <button class="icon-btn icon-btn--accent" id="btn-import" aria-label="Importer un fichier">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Search bar (iOS pull-to-reveal style) -->
+      <div class="lib-search">
+        <svg class="lib-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input type="search" id="search-input" class="lib-search__input" placeholder="Rechercher" autocomplete="off" />
+      </div>
+
+      <!-- Segmented control for filters -->
+      <div class="segmented" role="tablist" aria-label="Filtre de la bibliothèque">
+        <button class="segmented__item segmented__item--active" data-filter="all" role="tab">Tous</button>
+        <button class="segmented__item" data-filter="recent" role="tab">Récents</button>
+        <button class="segmented__item" data-filter="favorites" role="tab">Favoris</button>
+      </div>
+    </header>
+
+    <!-- Drop zone overlay (shown when dragging files over the window) -->
+    <div class="dropzone" id="dropzone">
+      <div class="dropzone__pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+        </svg>
+        <span>Déposez vos livres ici</span>
+      </div>
+    </div>
+
+    <!-- Empty state placeholder -->
+    <section class="empty" id="empty-state" hidden>
+      <div class="empty__art" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="10" y="8" width="44" height="48" rx="4"/>
+          <path d="M22 8v48M16 16h2M16 24h2M16 32h2"/>
+        </svg>
+      </div>
+      <h2 class="empty__title">Votre bibliothèque est vide</h2>
+      <p class="empty__sub">Importez un PDF ou un EPUB pour commencer</p>
+      <button class="btn btn--primary" id="empty-import-btn">Importer un livre</button>
+    </section>
+
+    <!-- The actual book grid -->
+    <section class="grid" id="book-grid" aria-live="polite"></section>
+  </main>
+
+  <!-- ============================================ -->
+  <!-- SETTINGS VIEW                                 -->
+  <!-- ============================================ -->
+  <main id="view-settings" class="view" role="main" aria-label="Paramètres">
+    <header class="lib-header">
+      <div class="lib-header__top">
+        <h1 class="lib-header__title">Paramètres</h1>
+      </div>
+    </header>
+
+    <section class="settings">
+      <!-- Apparence -->
+      <h3 class="settings__section">Apparence</h3>
+      <div class="settings__group">
+        <div class="settings__row">
+          <span class="settings__label">Thème de l'application</span>
+        </div>
+        <div class="settings__row">
+          <div class="segmented segmented--full" id="theme-picker" role="radiogroup" aria-label="Thème">
+            <button class="segmented__item" data-theme="light">Clair</button>
+            <button class="segmented__item" data-theme="dark">Sombre</button>
+            <button class="segmented__item segmented__item--active" data-theme="auto">Auto</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- EPUB Reading -->
+      <h3 class="settings__section">Lecture EPUB</h3>
+      <div class="settings__group">
+        <div class="settings__row">
+          <span class="settings__label">Taille du texte</span>
+          <span class="settings__value" id="font-size-value">100%</span>
+        </div>
+        <div class="settings__row">
+          <input type="range" min="70" max="160" step="5" value="100" id="font-size-slider" class="ios-slider" aria-label="Taille du texte EPUB" />
+        </div>
+        <div class="settings__row">
+          <span class="settings__label">Police</span>
+          <select id="font-family-select" class="ios-select" aria-label="Police EPUB">
+            <option value="serif">Serif (par défaut)</option>
+            <option value="sans">Sans-serif</option>
+            <option value="mono">Monospace</option>
+            <option value="georgia">Georgia</option>
+            <option value="palatino">Palatino</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Données -->
+      <h3 class="settings__section">Données</h3>
+      <div class="settings__group">
+        <button class="settings__row settings__row--danger" id="btn-reset-library">
+          Réinitialiser la bibliothèque
+        </button>
+      </div>
+
+      <p class="settings__footer">Aypona Reader · v1.0<br/>Toutes vos données restent sur votre appareil.</p>
+    </section>
+  </main>
+
+  <!-- ============================================ -->
+  <!-- READER VIEW (PDF & EPUB)                      -->
+  <!-- ============================================ -->
+  <section id="view-reader" class="reader" aria-label="Lecteur" hidden>
+    <!-- Auto-hiding top bar -->
+    <header class="reader__top">
+      <button class="reader__btn" id="reader-back" aria-label="Retour">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6"/>
+        </svg>
+        <span>Bibliothèque</span>
+      </button>
+      <h2 class="reader__title" id="reader-title">…</h2>
+      <div class="reader__actions">
+        <button class="reader__btn reader__btn--icon" id="btn-favorite" aria-label="Marquer comme favori">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+          </svg>
+        </button>
+        <button class="reader__btn reader__btn--icon" id="btn-bookmark" aria-label="Marque-page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" id="bookmark-icon-path"/>
+          </svg>
+        </button>
+        <!-- EPUB-specific text appearance trigger -->
+        <button class="reader__btn reader__btn--icon" id="btn-appearance" aria-label="Apparence du texte" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2M9 20h6M12 4v16"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- The reading surface — only one is shown at a time -->
+    <div class="reader__surface" id="reader-surface">
+      <!-- PDF: a vertically-scrolling stack of canvas pages -->
+      <div class="pdf-container" id="pdf-container" hidden></div>
+      <!-- EPUB: epub.js mounts here -->
+      <div class="epub-container" id="epub-container" hidden>
+        <button class="epub-tap epub-tap--prev" id="epub-prev" aria-label="Page précédente"></button>
+        <div class="epub-viewer" id="epub-viewer"></div>
+        <button class="epub-tap epub-tap--next" id="epub-next" aria-label="Page suivante"></button>
+      </div>
+    </div>
+
+    <!-- Bottom progress bar -->
+    <footer class="reader__bottom">
+      <div class="reader__progress">
+        <span class="reader__page" id="reader-page-info">—</span>
+        <input type="range" min="0" max="100" step="0.1" value="0" class="reader__slider" id="reader-slider" aria-label="Position dans le livre" />
+        <span class="reader__percent" id="reader-percent">0%</span>
+      </div>
+    </footer>
+
+    <!-- EPUB appearance sheet (slides up from bottom) -->
+    <div class="sheet" id="appearance-sheet" hidden>
+      <div class="sheet__backdrop"></div>
+      <div class="sheet__panel">
+        <div class="sheet__handle"></div>
+        <h3 class="sheet__title">Apparence</h3>
+
+        <div class="sheet__row">
+          <span class="sheet__label">Taille du texte</span>
+        </div>
+        <div class="sheet__row">
+          <button class="font-step" id="font-decrease" aria-label="Diminuer la taille">A−</button>
+          <input type="range" min="70" max="160" step="5" value="100" id="reader-font-slider" class="ios-slider" aria-label="Taille texte" />
+          <button class="font-step" id="font-increase" aria-label="Augmenter la taille">A+</button>
+        </div>
+
+        <div class="sheet__row">
+          <span class="sheet__label">Thème de lecture</span>
+        </div>
+        <div class="sheet__row">
+          <div class="theme-swatches" id="reader-theme-picker" role="radiogroup" aria-label="Thème de lecture">
+            <button class="swatch swatch--light swatch--active" data-rtheme="light" aria-label="Thème clair"></button>
+            <button class="swatch swatch--sepia" data-rtheme="sepia" aria-label="Thème sépia"></button>
+            <button class="swatch swatch--dark" data-rtheme="dark" aria-label="Thème sombre"></button>
+          </div>
+        </div>
+
+        <button class="btn btn--ghost sheet__close" id="sheet-close">OK</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================ -->
+  <!-- BOTTOM TAB BAR (iOS style, glass-blur)        -->
+  <!-- ============================================ -->
+  <nav class="tabbar" id="tabbar" role="tablist" aria-label="Navigation principale">
+    <button class="tabbar__item tabbar__item--active" data-tab="library" role="tab" aria-label="Bibliothèque">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>
+      </svg>
+      <span>Bibliothèque</span>
+    </button>
+    <button class="tabbar__item" data-tab="favorites" role="tab" aria-label="Favoris">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+      </svg>
+      <span>Favoris</span>
+    </button>
+    <button class="tabbar__item" data-tab="settings" role="tab" aria-label="Paramètres">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+      <span>Paramètres</span>
+    </button>
+  </nav>
+
+  <!-- Hidden file input used for both button click & dropzone -->
+  <input type="file" id="file-input" accept=".pdf,.epub,application/pdf,application/epub+zip" multiple hidden />
+
+  <!-- iOS-style toast container -->
+  <div id="toast" class="toast" hidden></div>
+
+  <!-- Long-press context menu for book actions -->
+  <div id="ctx-menu" class="ctx-menu" hidden>
+    <div class="ctx-menu__backdrop"></div>
+    <div class="ctx-menu__panel">
+      <button class="ctx-menu__item" data-action="favorite">
+        <span class="ctx-menu__label">Ajouter aux favoris</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+      </button>
+      <button class="ctx-menu__item ctx-menu__item--danger" data-action="delete">
+        <span class="ctx-menu__label">Supprimer</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- App scripts (loaded in dependency order) -->
+  <script src="js/storage.js"></script>
+  <script src="js/library.js"></script>
+  <script src="js/reader-pdf.js"></script>
+  <script src="js/reader-epub.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

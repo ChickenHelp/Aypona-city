@@ -1,0 +1,6 @@
+# Autoriser l'embed iframe depuis Aypona OS
+# Ce fichier sert de backup au cas où netlify.toml ne serait pas appliqué.
+# Si les deux sont définis, netlify.toml a priorité.
+
+/*
+  Content-Security-Policy: frame-ancestors 'self' https://ayponaphone.netlify.app

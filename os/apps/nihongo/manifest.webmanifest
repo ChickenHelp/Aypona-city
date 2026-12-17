@@ -1,0 +1,21 @@
+{
+  "name": "NIHONGO QUEST",
+  "short_name": "Nihongo",
+  "description": "Apprends le japonais en explorant. Mémorise hiragana, katakana et vocabulaire au fil d'un RPG minimaliste inspiré de Pokémon Silver.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#F5F5F7",
+  "background_color": "#F5F5F7",
+  "categories": ["education", "games"],
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any maskable"
+    }
+  ]
+}

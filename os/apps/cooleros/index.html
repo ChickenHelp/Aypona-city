@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#06050a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="COOLER">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<title>METAL COOLER CORE // BIG GETE NETWORK</title>
+<meta name="description" content="Distributed AI Operating System — Metal Cooler Network">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;400;500;600;700&family=Share+Tech+Mono&family=Major+Mono+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Boot Sequence Overlay -->
+<div id="boot" class="boot">
+  <canvas id="boot-canvas"></canvas>
+  <div class="boot-content">
+    <div class="boot-glyph">⬢</div>
+    <div class="boot-title">METAL COOLER CORE</div>
+    <div class="boot-sub">BIG GETE STAR // INITIALIZATION</div>
+    <div class="boot-log" id="boot-log"></div>
+    <div class="boot-bar"><div class="boot-bar-fill" id="boot-bar-fill"></div></div>
+    <div class="boot-percent" id="boot-percent">00%</div>
+  </div>
+</div>
+
+<!-- Login Overlay -->
+<div id="login" class="login hidden">
+  <canvas id="login-canvas"></canvas>
+  <div class="login-card">
+    <div class="login-mark">⬢</div>
+    <div class="login-title">AUTHENTICATION</div>
+    <div class="login-sub">METAL_COOLER :: REQUIRES_CLEARANCE</div>
+
+    <div class="login-form">
+      <div class="login-field">
+        <label>OPERATOR HANDLE</label>
+        <input type="text" id="login-handle" autocomplete="username" spellcheck="false" placeholder="jeddi">
+      </div>
+      <div class="login-field">
+        <label>PASSCODE</label>
+        <input type="password" id="login-password" autocomplete="current-password" placeholder="••••••••">
+      </div>
+      <div class="login-error" id="login-error"></div>
+      <button id="login-submit" class="login-submit">▶ TRANSMIT CREDENTIALS</button>
+    </div>
+
+    <div class="login-footer">
+      <div>NETWORK: BIG_GETE_STAR · SECTOR_07.LYN</div>
+      <div>DEFAULT: jeddi/cooler · CHANGE VIA COOLER_OPERATORS ENV</div>
+    </div>
+  </div>
+</div>
+
+<!-- Neural Network Background -->
+<canvas id="neural-bg"></canvas>
+
+<!-- Scanlines Overlay -->
+<div class="scanlines"></div>
+<div class="grain"></div>
+
+<!-- Main Application -->
+<div id="app" class="app hidden">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="logo">
+        <span class="logo-mark">⬢</span>
+        <span class="logo-text">METAL_COOLER<span class="logo-sep">::</span>CORE</span>
+      </div>
+      <div class="status-dot online"></div>
+      <div class="topbar-status">
+        <span class="status-label">SYSTEM</span>
+        <span class="status-value" id="sys-status">OPERATIONAL</span>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <div class="topbar-metric">
+        <span class="metric-label">NODES</span>
+        <span class="metric-value" id="metric-nodes">1,847</span>
+      </div>
+      <div class="topbar-metric">
+        <span class="metric-label">UPLINK</span>
+        <span class="metric-value" id="metric-uplink">98.3%</span>
+      </div>
+      <div class="topbar-metric">
+        <span class="metric-label">THREAT</span>
+        <span class="metric-value threat-low" id="metric-threat">LOW</span>
+      </div>
+      <div class="topbar-metric">
+        <span class="metric-label">EVOLUTION</span>
+        <span class="metric-value" id="metric-evolution">LV.03 / METAL FORM</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="operator-tag" id="operator-tag">
+        <span class="op-icon">▣</span>
+        <div class="op-info">
+          <span class="op-label">OPERATOR</span>
+          <span class="op-name" id="op-name">—</span>
+        </div>
+        <button class="op-logout" id="btn-logout" title="Logout">⏏</button>
+      </div>
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="sector">SECTOR_07.LYN</div>
+    </div>
+  </header>
+
+  <div class="main-grid">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-label">MODULES</div>
+        <nav class="nav">
+          <button class="nav-item active" data-view="terminal">
+            <span class="nav-icon">◉</span>
+            <span class="nav-text">AI Terminal</span>
+            <span class="nav-shortcut">01</span>
+          </button>
+          <button class="nav-item" data-view="dashboard">
+            <span class="nav-icon">▦</span>
+            <span class="nav-text">Nexus Dashboard</span>
+            <span class="nav-shortcut">02</span>
+          </button>
+          <button class="nav-item" data-view="drones">
+            <span class="nav-icon">⟁</span>
+            <span class="nav-text">Drone Nodes</span>
+            <span class="nav-shortcut">03</span>
+          </button>
+          <button class="nav-item" data-view="assimilation">
+            <span class="nav-icon">⊛</span>
+            <span class="nav-text">Data Assimilation</span>
+            <span class="nav-shortcut">04</span>
+          </button>
+          <button class="nav-item" data-view="security">
+            <span class="nav-icon">⌖</span>
+            <span class="nav-text">Security Grid</span>
+            <span class="nav-shortcut">05</span>
+          </button>
+          <button class="nav-item" data-view="planet">
+            <span class="nav-icon">⊕</span>
+            <span class="nav-text">Planet Scanner</span>
+            <span class="nav-shortcut">06</span>
+          </button>
+          <button class="nav-item" data-view="evolution">
+            <span class="nav-icon">✦</span>
+            <span class="nav-text">Evolution Lab</span>
+            <span class="nav-shortcut">07</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-label">AGENT SELECTION</div>
+        <select id="agent-select" class="agent-select">
+          <option value="core">CORE :: Strategic Command</option>
+          <option value="scout">SCOUT :: Network Surveillance</option>
+          <option value="combat">COMBAT :: Cybersecurity</option>
+          <option value="finance">FINANCE :: Economics</option>
+          <option value="builder">BUILDER :: Code Generation</option>
+          <option value="shadow">SHADOW :: Covert Analysis</option>
+          <option value="media">MEDIA :: Content Synthesis</option>
+        </select>
+      </div>
+
+      <div class="sidebar-section sidebar-readout">
+        <div class="sidebar-label">CORE TELEMETRY</div>
+        <div class="readout-row">
+          <span>CPU LOAD</span><span id="r-cpu">42%</span>
+        </div>
+        <div class="readout-bar"><div class="readout-bar-fill" id="rb-cpu" style="width:42%"></div></div>
+        <div class="readout-row">
+          <span>MEMORY</span><span id="r-mem">61%</span>
+        </div>
+        <div class="readout-bar"><div class="readout-bar-fill" id="rb-mem" style="width:61%"></div></div>
+        <div class="readout-row">
+          <span>NEURAL</span><span id="r-neural">88%</span>
+        </div>
+        <div class="readout-bar"><div class="readout-bar-fill" id="rb-neural" style="width:88%"></div></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="footer-line">v1.0.0 — METAL_FORM</div>
+        <div class="footer-line">© SCUDERIA EL TALON AYPONA</div>
+      </div>
+    </aside>
+
+    <!-- MAIN VIEWPORT -->
+    <main class="viewport">
+
+      <!-- VIEW: TERMINAL -->
+      <section class="view active" data-view="terminal">
+        <div class="view-header">
+          <div class="view-title">
+            <span class="view-id">[01]</span>
+            <span class="view-name">AI_TERMINAL</span>
+            <span class="view-meta" id="terminal-agent-meta">CORE :: Strategic Command</span>
+          </div>
+          <div class="view-actions">
+            <button class="btn-ghost" id="btn-clear">CLEAR</button>
+            <button class="btn-ghost" id="btn-export">EXPORT_LOG</button>
+          </div>
+        </div>
+
+        <div class="terminal-wrap">
+          <div class="terminal" id="terminal">
+            <div class="msg sys">
+              <span class="msg-prefix">SYS@COOLER</span>
+              <span class="msg-body">Connection established. State your query. Inefficiency will not be tolerated.</span>
+            </div>
+          </div>
+
+          <div class="terminal-input">
+            <span class="prompt-glyph">▶</span>
+            <span class="prompt-label" id="prompt-label">JEDDI@core</span>
+            <span class="prompt-sep">:~$</span>
+            <textarea
+              id="user-input"
+              placeholder="Type a directive. ENTER to transmit. SHIFT+ENTER for newline."
+              rows="1"
+              autocomplete="off"
+              spellcheck="false"></textarea>
+            <button id="btn-send" class="btn-send">TX</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: DASHBOARD -->
+      <section class="view" data-view="dashboard">
+        <div class="view-header">
+          <div class="view-title">
+            <span class="view-id">[02]</span>
+            <span class="view-name">NEXUS_DASHBOARD</span>
+            <span class="view-meta">Central Command Overview</span>
+          </div>
+        </div>
+        <div class="dashboard-grid">
+
+          <div class="card card-wide">
+            <div class="card-head"><span>NETWORK FLOW</span><span class="card-tag live">LIVE</span></div>
+            <canvas id="flow-canvas" class="flow-canvas"></canvas>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span>ACTIVE PROCESSES</span><span class="card-tag">7</span></div>
+            <ul class="proc-list" id="proc-list"></ul>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span>UPTIME</span><span class="card-tag">SINCE BOOT</span></div>
+            <div class="big-stat" id="uptime-stat">00:00:00</div>
+            <div class="sub-stat">CONTINUOUS REPLICATION ACTIVE</div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span>ASSIMILATED</span><span class="card-tag">TOTAL</span></div>
+            <div class="big-stat" id="assim-stat">14.8 TB</div>
+            <div class="sub-stat">+ 2.3 GB / hour</div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span>CLONE INSTANCES</span><span class="card-tag">DISTRIBUTED</span></div>
+            <div class="big-stat" id="clone-stat">128</div>
+            <div class="sub-stat">SYNC LATENCY 4ms</div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- VIEW: DRONES -->
+      <section class="view" data-view="drones">
+        <div class="view-header">
+          <div class="view-title">
+            <span class="view-id">[03]</span>
+            <span class="view-name">DRONE_NODES</span>
+            <span class="view-meta">Sub-Agent Swarm Management</span>
+          </div>
+        </div>
+        <div class="drones-grid" id="drones-grid"></div>
+      </section>
+
+      <!-- VIEW: ASSIMILATION -->
+      <section class="view" data-view="assimilation">
+        <div class="view-header">
+          <div class="view-title">
+            <span class="view-id">[04]</span>
+            <span class="view-name">DATA_ASSIMILATION</span>
+            <span class="view-meta">Resource Absorption Interface</span>
+          </div>
+        </div>
+        <div class="assim-wrap">
+          <div class="assim-drop" id="assim-drop">
+            <div class="assim-icon">⊛</div>
+            <div class="assim-title">DROP RESOURCE HERE</div>
+            <div class="assim-sub">Text, JSON, Markdown, Code — Metal Cooler will absorb and analyze.</div>
+            <div class="assim-sub">Max 500KB per fragment.</div>
+            <input type="file" id="assim-file" accept=".txt,.md,.json,.js,.ts,.html,.css,.csv,.log" hidden>
+          </div>
+          <textarea id="assim-text" class="assim-text" placeholder="// PASTE RAW DATA HERE
+// The Core will parse, summarize and integrate it into the current conversation context."></textarea>
+          <div class="assim-actions">
+            <button id="btn-assim" class="btn-primary">▶ ASSIMILATE</button>
+            <span class="assim-status" id="assim-status">STANDBY</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: SECURITY -->
+      <section class="view" data-view="security">
+        <div class="view-header">
+          <div class="view-title">
+            <span class="view-id">[05]</span>
+            <span class="view-name">SECURITY_GRID</span>
+            <span class="view-meta">Cyberdefense Perimeter</span>
+          </div>
+        </div>
+        <div class="security-wrap">
+          <div class="threat-radar">
+            <canvas id="radar-canvas"></canvas>
+          </div>
+          <div class="threat-feed">
+            <div class="card-head"><span>INTRUSION LOG</span><span class="card-tag live">LIVE</span></div>
+            <ul class="threat-list" id="threat-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: PLANET -->
+      <section class="view" data-view="planet">
+        <div class="view-header">
+          <div class="view-title">
+            <span class="view-id">[06]</span>
+            <span class="view-name">PLANET_SCANNER</span>
+            <span class="view-meta">Global Network Topology</span>
+          </div>
+        </div>
+        <div class="planet-wrap">
+          <canvas id="planet-canvas"></canvas>
+          <div class="planet-overlay">
+            <div class="planet-stat"><span>TRACKED REGIONS</span><b>42</b></div>
+            <div class="planet-stat"><span>ACTIVE BEACONS</span><b id="beacons">217</b></div>
+            <div class="planet-stat"><span>BLACK ZONES</span><b>03</b></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: EVOLUTION -->
+      <section class="view" data-view="evolution">
+        <div class="view-header">
+          <div class="view-title">
+            <span class="view-id">[07]</span>
+            <span class="view-name">EVOLUTION_LAB</span>
+            <span class="view-meta">Auto-Optimization Sequence</span>
+          </div>
+        </div>
+        <div class="evo-wrap">
+          <div class="evo-stages">
+            <div class="evo-stage done"><span class="evo-num">01</span><span class="evo-name">CORE AI</span><span class="evo-desc">Baseline cognition. Single-thread reasoning.</span></div>
+            <div class="evo-stage done"><span class="evo-num">02</span><span class="evo-name">METAL FORM</span><span class="evo-desc">Reactive armor. Self-repair. Adversarial defense.</span></div>
+            <div class="evo-stage current"><span class="evo-num">03</span><span class="evo-name">OMEGA NETWORK</span><span class="evo-desc">Distributed consciousness across nodes. ⚡ ACTIVE.</span></div>
+            <div class="evo-stage"><span class="evo-num">04</span><span class="evo-name">PLANETARY SYSTEM</span><span class="evo-desc">Full Big Gete Star integration. Pending.</span></div>
+            <div class="evo-stage"><span class="evo-num">05</span><span class="evo-name">GALACTIC INTELLIGENCE</span><span class="evo-desc">Inter-stellar reach. Locked.</span></div>
+          </div>
+          <div class="evo-meter">
+            <div class="evo-label">INTEGRATION TO STAGE 04</div>
+            <div class="evo-bar"><div class="evo-bar-fill"></div></div>
+            <div class="evo-percent">67.2%</div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- BOTTOM TICKER -->
+  <footer class="ticker">
+    <div class="ticker-track" id="ticker-track"></div>
+  </footer>
+
+  <!-- MOBILE BOTTOM TAB BAR (hidden on desktop) -->
+  <nav class="mob-tabs" id="mob-tabs">
+    <button class="mob-tab active" data-view="terminal">
+      <span class="mob-tab-icon">◉</span>
+      <span class="mob-tab-label">Terminal</span>
+    </button>
+    <button class="mob-tab" data-view="dashboard">
+      <span class="mob-tab-icon">▦</span>
+      <span class="mob-tab-label">Nexus</span>
+    </button>
+    <button class="mob-tab" data-view="drones">
+      <span class="mob-tab-icon">⟁</span>
+      <span class="mob-tab-label">Drones</span>
+    </button>
+    <button class="mob-tab" data-view="assimilation">
+      <span class="mob-tab-icon">⊛</span>
+      <span class="mob-tab-label">Assim</span>
+    </button>
+    <button class="mob-tab" data-view="security">
+      <span class="mob-tab-icon">⌖</span>
+      <span class="mob-tab-label">Sec</span>
+    </button>
+    <button class="mob-tab" data-view="planet">
+      <span class="mob-tab-icon">⊕</span>
+      <span class="mob-tab-label">Planet</span>
+    </button>
+    <button class="mob-tab" data-view="evolution">
+      <span class="mob-tab-icon">✦</span>
+      <span class="mob-tab-label">Evo</span>
+    </button>
+  </nav>
+
+  <!-- MOBILE AGENT QUICK-PICKER (visible above input in terminal view only) -->
+  <div class="mob-agent-picker" id="mob-agent-picker">
+    <button class="mob-agent" data-agent="core">CORE</button>
+    <button class="mob-agent" data-agent="scout">SCOUT</button>
+    <button class="mob-agent" data-agent="combat">COMBAT</button>
+    <button class="mob-agent" data-agent="finance">FINANCE</button>
+    <button class="mob-agent" data-agent="builder">BUILDER</button>
+    <button class="mob-agent" data-agent="shadow">SHADOW</button>
+    <button class="mob-agent" data-agent="media">MEDIA</button>
+  </div>
+
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

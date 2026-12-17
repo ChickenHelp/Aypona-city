@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Versa — Gestion de pages Facebook</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --ink:#070b16; --ink2:#0b1222; --panel:rgba(255,255,255,.045);
+  --panel2:rgba(255,255,255,.07); --bd:rgba(255,255,255,.09);
+  --bd2:rgba(255,255,255,.16);
+  --tx:#eaf0fa; --mut:#8794ad; --mut2:#5d6a85;
+  --blue:#1877f2; --blue2:#4a9eff; --violet:#7b6cf0;
+  --green:#00d68f; --amber:#ffb547; --red:#ff5e6c;
+  --r:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif;
+  background:
+    radial-gradient(1100px 700px at 12% -8%,rgba(24,119,242,.16),transparent 60%),
+    radial-gradient(1000px 650px at 105% 0%,rgba(123,108,240,.14),transparent 55%),
+    linear-gradient(180deg,var(--ink2),var(--ink));
+  color:var(--tx);min-height:100vh;-webkit-font-smoothing:antialiased;
+  font-feature-settings:"tnum" 1;letter-spacing:-.01em;
+}
+.tnum{font-variant-numeric:tabular-nums}
+button{font-family:inherit;cursor:pointer;color:inherit;border:none;background:none}
+input,select{font-family:inherit}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:8px}
+
+.glass{background:var(--panel);border:1px solid var(--bd);
+  backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
+  border-radius:var(--r)}
+
+.wrap{max-width:1240px;margin:0 auto;padding:22px 20px 80px}
+
+/* Topbar */
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:13px}
+.logo{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--blue),var(--violet));
+  box-shadow:0 8px 28px rgba(24,119,242,.45),inset 0 1px 0 rgba(255,255,255,.35);
+  font-weight:800;font-size:24px;color:#fff;letter-spacing:-.04em}
+.brand h1{font-size:21px;font-weight:750;letter-spacing:-.03em}
+.brand p{font-size:12.5px;color:var(--mut);margin-top:1px}
+.spacer{flex:1}
+.tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.btn{padding:10px 15px;border-radius:12px;font-size:13.5px;font-weight:600;
+  border:1px solid var(--bd);background:var(--panel);transition:.15s;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{background:var(--panel2);border-color:var(--bd2)}
+.btn.primary{background:linear-gradient(135deg,var(--blue),var(--blue2));border:none;
+  box-shadow:0 6px 20px rgba(24,119,242,.4)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ghost{background:transparent}
+.icn{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Nav + period */
+.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--panel);border:1px solid var(--bd)}
+.tab{padding:8px 16px;border-radius:10px;font-size:13.5px;font-weight:600;color:var(--mut);transition:.15s}
+.tab.on{background:var(--panel2);color:var(--tx);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.seg{display:flex;gap:3px;padding:4px;border-radius:13px;background:var(--panel);border:1px solid var(--bd);margin-left:auto}
+.seg button{padding:7px 13px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--mut)}
+.seg button.on{background:linear-gradient(135deg,rgba(24,119,242,.9),rgba(74,158,255,.9));color:#fff}
+
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.kpi{padding:18px 18px 16px;position:relative;overflow:hidden}
+.kpi .lab{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:12.5px;font-weight:600}
+.kpi .dot{width:9px;height:9px;border-radius:50%}
+.kpi .val{font-size:30px;font-weight:780;letter-spacing:-.04em;margin-top:11px;line-height:1}
+.kpi .sub{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:12px;color:var(--mut)}
+.trend{display:inline-flex;align-items:center;gap:3px;font-weight:700;padding:2px 7px;border-radius:7px;font-size:11.5px}
+.trend.up{color:var(--green);background:rgba(0,214,143,.13)}
+.trend.dn{color:var(--red);background:rgba(255,94,108,.13)}
+.trend.flat{color:var(--mut);background:rgba(255,255,255,.06)}
+.kpi .glow{position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;filter:blur(34px);opacity:.5}
+
+/* Cards / layout */
+.grid2{display:grid;grid-template-columns:1fr 360px;gap:14px;margin-bottom:18px}
+.card{padding:18px}
+.card h3{font-size:14.5px;font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;gap:9px}
+.card .csub{font-size:12px;color:var(--mut);margin-top:2px}
+.chead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.metricsel{display:flex;gap:3px;padding:3px;border-radius:10px;background:rgba(0,0,0,.25);border:1px solid var(--bd)}
+.metricsel button{padding:5px 10px;border-radius:8px;font-size:11.5px;font-weight:600;color:var(--mut)}
+.metricsel button.on{color:#fff}
+.chartbox{height:280px;position:relative}
+
+/* Top pages list */
+.tplist{display:flex;flex-direction:column;gap:9px;margin-top:4px}
+.tprow{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:13px;background:rgba(255,255,255,.025);border:1px solid var(--bd);transition:.15s;cursor:pointer}
+.tprow:hover{background:var(--panel2);transform:translateX(2px)}
+.pin{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:15px;color:#fff;flex-shrink:0}
+.tprow .nm{flex:1;min-width:0}
+.tprow .nm b{font-size:13.5px;font-weight:650;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tprow .nm span{font-size:11.5px;color:var(--mut)}
+.tprow .mx{text-align:right}
+.tprow .mx b{font-size:14px;font-weight:720}
+.tprow .mx span{font-size:11px;color:var(--mut);display:block}
+
+/* Pages grid */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.pcard{padding:18px;cursor:pointer;transition:.18s;position:relative;overflow:hidden}
+.pcard:hover{transform:translateY(-3px);border-color:var(--bd2);background:var(--panel2)}
+.pcard .ph{display:flex;align-items:center;gap:12px}
+.pcard .ph .pin{width:42px;height:42px;border-radius:12px;font-size:18px}
+.pcard .ph b{font-size:15px;font-weight:700;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard .ph span{font-size:12px;color:var(--mut)}
+.spark{height:46px;margin:14px 0 12px}
+.pstats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pstat{background:rgba(0,0,0,.22);border:1px solid var(--bd);border-radius:11px;padding:9px 11px}
+.pstat span{font-size:10.5px;color:var(--mut);font-weight:600;letter-spacing:.02em}
+.pstat b{font-size:15px;font-weight:740;display:block;margin-top:3px}
+
+/* Detail */
+.back{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:14px;padding:7px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--panel)}
+.back:hover{color:var(--tx);background:var(--panel2)}
+.dhead{display:flex;align-items:center;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.dhead .pin{width:54px;height:54px;border-radius:15px;font-size:23px}
+.dhead h2{font-size:23px;font-weight:760;letter-spacing:-.03em}
+.dhead .h{font-size:13px;color:var(--mut)}
+
+/* Table */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;padding:11px 12px;color:var(--mut);font-weight:650;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--bd)}
+.tbl td{padding:12px;border-bottom:1px solid rgba(255,255,255,.05)}
+.tbl tr:hover td{background:rgba(255,255,255,.025)}
+.tbl .num{font-variant-numeric:tabular-nums;font-weight:600}
+.iconbtn{width:30px;height:30px;border-radius:9px;display:inline-grid;place-items:center;border:1px solid var(--bd);background:var(--panel);color:var(--mut)}
+.iconbtn:hover{color:var(--tx);background:var(--panel2)}
+.iconbtn.del:hover{color:var(--red);border-color:rgba(255,94,108,.4)}
+
+/* Empty */
+.empty{text-align:center;padding:64px 24px}
+.empty .ic{width:74px;height:74px;border-radius:22px;display:grid;place-items:center;margin:0 auto 18px;
+  background:linear-gradient(135deg,rgba(24,119,242,.25),rgba(123,108,240,.25));border:1px solid var(--bd2)}
+.empty h3{font-size:19px;font-weight:720;margin-bottom:7px}
+.empty p{color:var(--mut);font-size:13.5px;max-width:380px;margin:0 auto 20px;line-height:1.5}
+.empty .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* Modal */
+.ovl{position:fixed;inset:0;background:rgba(4,7,14,.66);backdrop-filter:blur(7px);
+  display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.ovl.on{display:flex}
+.modal{width:100%;max-width:440px;padding:24px;background:linear-gradient(180deg,rgba(20,28,46,.96),rgba(12,18,32,.97));
+  border:1px solid var(--bd2);border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:pop .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.modal h3{font-size:18px;font-weight:740;margin-bottom:4px}
+.modal .ms{font-size:12.5px;color:var(--mut);margin-bottom:18px}
+.fg{margin-bottom:14px}
+.fg label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-bottom:6px}
+.fg input,.fg select{width:100%;padding:11px 13px;border-radius:11px;background:rgba(0,0,0,.3);
+  border:1px solid var(--bd);color:var(--tx);font-size:14px;transition:.15s}
+.fg input:focus,.fg select:focus{outline:none;border-color:var(--blue2);background:rgba(0,0,0,.42)}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:30px;height:30px;border-radius:9px;border:2px solid transparent;transition:.12s}
+.sw.on{border-color:#fff;transform:scale(1.12)}
+.mfoot{display:flex;gap:10px;margin-top:20px}
+.mfoot .btn{flex:1;justify-content:center;padding:12px}
+
+.hide{display:none!important}
+@media(max-width:880px){
+  .kpis{grid-template-columns:1fr 1fr}
+  .grid2{grid-template-columns:1fr}
+}
+@media(max-width:520px){
+  .kpis{grid-template-columns:1fr 1fr;gap:10px}
+  .kpi .val{font-size:25px}
+  .frow{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Assistant IA */
+.fab{position:fixed;right:22px;bottom:22px;z-index:45;display:inline-flex;align-items:center;gap:9px;
+  padding:14px 18px;border-radius:16px;font-weight:700;font-size:14px;color:#fff;transition:.18s;
+  background:linear-gradient(135deg,var(--violet),var(--blue));
+  box-shadow:0 10px 34px rgba(123,108,240,.5),inset 0 1px 0 rgba(255,255,255,.3)}
+.fab:hover{filter:brightness(1.08);transform:translateY(-2px)}
+.fab svg{width:18px;height:18px}
+.dwrap{position:fixed;inset:0;z-index:55;background:rgba(4,7,14,.45);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:.22s}
+.dwrap.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(440px,100%);z-index:60;display:flex;flex-direction:column;
+  background:linear-gradient(180deg,rgba(16,23,40,.98),rgba(9,14,26,.99));
+  border-left:1px solid var(--bd2);box-shadow:-22px 0 64px rgba(0,0,0,.55);
+  transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.85,.25,1)}
+.drawer.on{transform:none}
+.dhd{display:flex;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid var(--bd)}
+.dhd .ai{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(135deg,var(--violet),var(--blue));box-shadow:0 6px 18px rgba(123,108,240,.45)}
+.dhd b{font-size:16px;font-weight:740;line-height:1.1}
+.dhd small{font-size:11px;color:var(--mut)}
+.dhd .x{margin-left:auto;width:34px;height:34px;border-radius:10px;border:1px solid var(--bd);background:var(--panel);color:var(--mut);display:grid;place-items:center;font-size:15px}
+.dhd .x:hover{color:var(--tx);background:var(--panel2)}
+.dtabs{display:flex;gap:5px;padding:14px 16px 8px}
+.dtabs button{flex:1;padding:9px;border-radius:11px;font-size:13px;font-weight:650;color:var(--mut);border:1px solid var(--bd);background:var(--panel)}
+.dtabs button.on{color:#fff;border-color:transparent;background:linear-gradient(135deg,rgba(123,108,240,.9),rgba(24,119,242,.9))}
+.dbody{flex:1;overflow-y:auto;padding:6px 16px 22px}
+.ta{width:100%;min-height:94px;resize:vertical;padding:13px;border-radius:13px;background:rgba(0,0,0,.3);border:1px solid var(--bd);color:var(--tx);font-size:14px;line-height:1.45;font-family:inherit}
+.ta:focus{outline:none;border-color:var(--violet);background:rgba(0,0,0,.42)}
+.hint{font-size:12px;color:var(--mut);margin:9px 2px 12px;line-height:1.5}
+.aibtn{width:100%;padding:13px;border-radius:13px;font-weight:700;font-size:14px;color:#fff;
+  background:linear-gradient(135deg,var(--violet),var(--blue));display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:.15s}
+.aibtn:hover{filter:brightness(1.07)}
+.aibtn:disabled{opacity:.55;cursor:default}
+.aibtn.alt{background:var(--panel);border:1px solid var(--bd);color:var(--tx)}
+.prev{margin-top:14px;display:flex;flex-direction:column;gap:9px}
+.pvc{padding:12px 13px;border-radius:13px;background:rgba(255,255,255,.03);border:1px solid var(--bd)}
+.pvc .ph{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.pvc .tag{font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:6px;letter-spacing:.04em}
+.pvc .tag.new{background:rgba(0,214,143,.16);color:var(--green)}
+.pvc .tag.upd{background:rgba(24,119,242,.18);color:var(--blue2)}
+.pvc .g{display:grid;grid-template-columns:1fr 1fr;gap:7px 10px;font-size:12.5px}
+.pvc .g div{color:var(--mut);display:flex;justify-content:space-between}
+.pvc .g b{color:var(--tx);font-variant-numeric:tabular-nums}
+.bubble{padding:12px 14px;border-radius:13px;background:rgba(123,108,240,.08);border:1px solid rgba(123,108,240,.22);margin-top:12px;font-size:13px;line-height:1.5;color:#d4ddec}
+.analysis{font-size:13.5px;line-height:1.6;color:#d4ddec;margin-top:14px}
+.analysis strong{color:#fff;font-weight:700}
+.analysis ul{margin:4px 0 12px;padding:0;list-style:none}
+.analysis li{padding:4px 0 4px 18px;position:relative}
+.analysis li:before{content:'';position:absolute;left:2px;top:11px;width:6px;height:6px;border-radius:50%;background:var(--violet)}
+.analysis h4{font-size:14px;margin:14px 0 4px;color:#fff;font-weight:720}
+.analysis p{margin:6px 0}
+.spin{width:15px;height:15px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;display:inline-block;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(max-width:520px){.fab span{display:none}.fab{padding:15px;border-radius:50%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- TOP -->
+  <div class="top">
+    <div class="brand">
+      <div class="logo">V</div>
+      <div>
+        <h1>Versa</h1>
+        <p>Gestion de tes pages Facebook</p>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="tools">
+      <button class="btn ghost" onclick="exportData()" title="Sauvegarde JSON">
+        <svg class="icn" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>Exporter
+      </button>
+      <button class="btn ghost" onclick="document.getElementById('imp').click()">
+        <svg class="icn" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>Importer
+      </button>
+      <input type="file" id="imp" accept=".json" class="hide" onchange="importData(event)">
+      <button class="btn primary" onclick="openPage()">
+        <svg class="icn" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nouvelle page
+      </button>
+    </div>
+  </div>
+
+  <!-- BAR -->
+  <div class="bar">
+    <div class="tabs">
+      <button class="tab on" id="tab-dash" onclick="go('dash')">Tableau de bord</button>
+      <button class="tab" id="tab-pages" onclick="go('pages')">Pages</button>
+    </div>
+    <div class="seg" id="seg">
+      <button data-p="month" class="on">Ce mois</button>
+      <button data-p="30">30 j</button>
+      <button data-p="90">90 j</button>
+      <button data-p="all">Tout</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="view-dash">
+    <div class="kpis" id="kpis"></div>
+    <div class="grid2">
+      <div class="card glass">
+        <div class="chead">
+          <div>
+            <h3>Évolution</h3>
+            <div class="csub" id="chart-sub">Performances par page sur la période</div>
+          </div>
+          <div class="metricsel" id="metricsel">
+            <button data-m="views" class="on">Vues</button>
+            <button data-m="earnings">Revenus</button>
+            <button data-m="engagement">Engag.</button>
+            <button data-m="followers">Followers</button>
+          </div>
+        </div>
+        <div class="chartbox"><canvas id="mainChart"></canvas></div>
+      </div>
+      <div class="card glass">
+        <div class="chead"><div><h3>Classement</h3><div class="csub" id="rank-sub">Meilleures pages — vues</div></div></div>
+        <div class="tplist" id="toplist"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGES -->
+  <div id="view-pages" class="hide">
+    <div class="pgrid" id="pgrid"></div>
+  </div>
+
+  <!-- DETAIL -->
+  <div id="view-detail" class="hide"></div>
+
+</div>
+
+<!-- ASSISTANT IA -->
+<button class="fab" onclick="openAI()">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.4l-4.7 1.8L12 16l-1.8-4.8L5.5 9.4l4.7-1.8z"/><path d="M19 13l.7 1.8L21.5 15.5l-1.8.7L19 18l-.7-1.8L16.5 15.5l1.8-.7z"/></svg>
+  <span>Assistant IA</span>
+</button>
+<div class="dwrap" id="dwrap" onclick="closeAI()"></div>
+<div class="drawer" id="drawer">
+  <div class="dhd">
+    <div class="ai"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.4l-4.7 1.8L12 16l-1.8-4.8L5.5 9.4l4.7-1.8z"/></svg></div>
+    <div><b>Assistant IA</b><br><small>Groq · llama-3.3-70b</small></div>
+    <button class="x" onclick="closeAI()">✕</button>
+  </div>
+  <div class="dtabs">
+    <button id="ai-t-saisie" class="on" onclick="aiTab('saisie')">Saisie</button>
+    <button id="ai-t-analyse" onclick="aiTab('analyse')">Analyse</button>
+  </div>
+  <div class="dbody">
+    <div id="ai-saisie">
+      <textarea class="ta" id="ai-input" placeholder="Ex. Aujourd'hui JEDDI a fait 12 000 vues, 48€, 900 engagements et +130 followers. Aypona OS : 5 400 vues, 12€, 300 engag, +40 abonnés."></textarea>
+      <div class="hint">Décris une ou plusieurs pages en langage naturel. L'IA extrait les chiffres — tu valides avant la mise à jour des stats.</div>
+      <button class="aibtn" id="ai-parse" onclick="aiParse()">Interpréter</button>
+      <div class="prev" id="ai-prev"></div>
+    </div>
+    <div id="ai-analyse" class="hide">
+      <button class="aibtn" id="ai-an" onclick="aiAnalyse()">Analyser mes performances</button>
+      <div class="hint" id="ai-period-hint">Analyse de la période sélectionnée. Ou pose une question précise :</div>
+      <textarea class="ta" id="ai-q" style="min-height:62px" placeholder="Ex. Quelle page progresse le plus ? Où concentrer mes efforts pour les revenus ?"></textarea>
+      <button class="aibtn alt" id="ai-ask" onclick="aiAsk()" style="margin-top:10px">Poser la question</button>
+      <div id="ai-out"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: PAGE -->
+<div class="ovl" id="m-page">
+  <div class="modal">
+    <h3 id="mp-title">Nouvelle page</h3>
+    <div class="ms">Ajoute une page Facebook à suivre.</div>
+    <div class="fg"><label>Nom de la page</label><input id="mp-name" placeholder="Ex. JEDDI Music" maxlength="48"></div>
+    <div class="fg"><label>Identifiant / @handle <span style="opacity:.6">(facultatif)</span></label><input id="mp-handle" placeholder="@jeddi.music"></div>
+    <div class="fg"><label>Couleur</label><div class="swatches" id="mp-sw"></div></div>
+    <div class="mfoot">
+      <button class="btn ghost" onclick="closeM('m-page')">Annuler</button>
+      <button class="btn primary" onclick="savePage()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ENTRY -->
+<div class="ovl" id="m-entry">
+  <div class="modal">
+    <h3 id="me-title">Saisir des performances</h3>
+    <div class="ms" id="me-sub">Ajoute un relevé pour cette page.</div>
+    <div class="fg"><label>Date du relevé</label><input type="date" id="me-date"></div>
+    <div class="frow">
+      <div class="fg"><label>Vues</label><input type="number" id="me-views" placeholder="0" min="0"></div>
+      <div class="fg"><label>Revenus (€)</label><input type="number" id="me-earn" placeholder="0" min="0" step="0.01"></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label>Engagement</label><input type="number" id="me-eng" placeholder="0" min="0"></div>
+      <div class="fg"><label>Followers gagnés</label><input type="number" id="me-fol" placeholder="0"></div>
+    </div>
+    <div class="mfoot">
+      <button class="btn ghost" onclick="closeM('m-entry')">Annuler</button>
+      <button class="btn primary" onclick="saveEntry()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- store (localStorage + fallback mémoire) ---------- */
+const DB='versa.db';
+let mem=null;
+function load(){try{const s=localStorage.getItem(DB);return s?JSON.parse(s):null}catch(e){return mem}}
+function save(){try{localStorage.setItem(DB,JSON.stringify(state))}catch(e){mem=state}}
+
+const COLORS=['#1877f2','#7b6cf0','#00d68f','#ffb547','#ff5e6c','#22d3ee','#f472b6','#a78bfa','#34d399','#fb923c'];
+const uid=()=>Math.random().toString(36).slice(2,9);
+const todayISO=()=>new Date().toISOString().slice(0,10);
+
+let state=load()||{pages:[],entries:[]};
+let period='month', metric='views', view='dash', curPage=null, editEntry=null, pickColor=COLORS[0];
+let chart=null;
+
+/* ---------- format ---------- */
+const fmt=n=>{n=+n||0;if(Math.abs(n)>=1e6)return(n/1e6).toFixed(n%1e6?1:0)+'M';if(Math.abs(n)>=1e3)return(n/1e3).toFixed(Math.abs(n)>=1e4?0:1)+'k';return n.toLocaleString('fr-FR')};
+const eur=n=>(+n||0).toLocaleString('fr-FR',{minimumFractionDigits:0,maximumFractionDigits:(+n%1?2:0)})+' €';
+const full=n=>(+n||0).toLocaleString('fr-FR');
+
+/* ---------- période ---------- */
+function inPeriod(d){
+  if(period==='all')return true;
+  const dt=new Date(d), now=new Date();
+  if(period==='month')return dt.getFullYear()===now.getFullYear()&&dt.getMonth()===now.getMonth();
+  const days=+period, cut=new Date();cut.setDate(now.getDate()-days);
+  return dt>=cut;
+}
+function prevPeriod(d){
+  const dt=new Date(d),now=new Date();
+  if(period==='all')return false;
+  if(period==='month'){const p=new Date(now.getFullYear(),now.getMonth()-1,1);return dt.getFullYear()===p.getFullYear()&&dt.getMonth()===p.getMonth()}
+  const days=+period,hi=new Date();hi.setDate(now.getDate()-days);const lo=new Date();lo.setDate(now.getDate()-2*days);
+  return dt>=lo&&dt<hi;
+}
+const entriesIn=fn=>state.entries.filter(e=>fn(e.date));
+const sumBy=(arr,k)=>arr.reduce((s,e)=>s+(+e[k]||0),0);
+
+/* ---------- nav ---------- */
+function go(v){
+  view=v;curPage=null;
+  document.getElementById('tab-dash').classList.toggle('on',v==='dash');
+  document.getElementById('tab-pages').classList.toggle('on',v==='pages');
+  document.getElementById('view-dash').classList.toggle('hide',v!=='dash');
+  document.getElementById('view-pages').classList.toggle('hide',v!=='pages');
+  document.getElementById('view-detail').classList.add('hide');
+  render();
+}
+
+/* ---------- render router ---------- */
+function render(){
+  if(curPage){renderDetail();return}
+  if(view==='dash')renderDash();else renderPages();
+}
+
+/* ---------- KPI ---------- */
+const METRICS=[
+  {k:'views',l:'Vues',c:'var(--blue)',f:fmt},
+  {k:'earnings',l:'Revenus',c:'var(--green)',f:eur},
+  {k:'engagement',l:'Engagement',c:'var(--violet)',f:fmt},
+  {k:'followers',l:'Followers gagnés',c:'var(--amber)',f:n=>(n>=0?'+':'')+fmt(n)},
+];
+function renderDash(){
+  const cur=entriesIn(inPeriod), prev=entriesIn(prevPeriod);
+  const box=document.getElementById('kpis');box.innerHTML='';
+  METRICS.forEach(m=>{
+    const v=sumBy(cur,m.k), pv=sumBy(prev,m.k);
+    let t='flat',ar='',pct='—';
+    if(period!=='all'&&pv!==0){const d=(v-pv)/Math.abs(pv)*100;t=d>0.5?'up':d<-0.5?'dn':'flat';ar=d>0.5?'↑':d<-0.5?'↓':'→';pct=Math.abs(d).toFixed(0)+'%'}
+    else if(period!=='all'&&pv===0&&v>0){t='up';ar='↑';pct='nouv.'}
+    box.insertAdjacentHTML('beforeend',`
+      <div class="kpi glass">
+        <div class="glow" style="background:${m.c}"></div>
+        <div class="lab"><span class="dot" style="background:${m.c}"></span>${m.l}</div>
+        <div class="val tnum" data-target="${v}">${m.f(0)}</div>
+        <div class="sub">${period!=='all'?`<span class="trend ${t}">${ar} ${pct}</span> vs période préc.`:`sur ${cur.length} relevé${cur.length>1?'s':''}`}</div>
+      </div>`);
+  });
+  countUp();
+  // classement
+  const sub=document.getElementById('rank-sub');
+  sub.textContent='Meilleures pages — '+(METRICS.find(m=>m.k===metric).l).toLowerCase();
+  const rows=state.pages.map(p=>{
+    const ev=cur.filter(e=>e.pageId===p.id);
+    return{p,val:sumBy(ev,metric)};
+  }).sort((a,b)=>b.val-a.val).slice(0,6);
+  const tl=document.getElementById('toplist');
+  if(!state.pages.length){tl.innerHTML=`<div style="color:var(--mut);font-size:13px;text-align:center;padding:24px 0">Aucune page.</div>`}
+  else tl.innerHTML=rows.map((r,i)=>{
+    const mf=METRICS.find(m=>m.k===metric).f;
+    return `<div class="tprow" onclick="openDetail('${r.p.id}')">
+      <div class="pin" style="background:linear-gradient(135deg,${r.p.color},${shade(r.p.color)})">${esc(r.p.name[0]||'?')}</div>
+      <div class="nm"><b>${esc(r.p.name)}</b><span>${r.p.handle?esc(r.p.handle):'#'+(i+1)}</span></div>
+      <div class="mx"><b class="tnum">${mf(r.val)}</b><span>${METRICS.find(m=>m.k===metric).l}</span></div>
+    </div>`;
+  }).join('');
+  drawMain();
+}
+function countUp(){
+  document.querySelectorAll('.kpi .val').forEach((el,i)=>{
+    const tgt=+el.dataset.target, mf=METRICS[i].f, dur=620, t0=performance.now();
+    (function step(t){const k=Math.min(1,(t-t0)/dur);const e=1-Math.pow(1-k,3);el.textContent=mf(tgt*e);if(k<1)requestAnimationFrame(step)})(t0);
+  });
+}
+
+/* ---------- chart principal ---------- */
+function periodDates(){
+  const out=[],now=new Date();let n,start;
+  if(period==='month'){start=new Date(now.getFullYear(),now.getMonth(),1);n=now.getDate()}
+  else if(period==='all'){
+    if(!state.entries.length)return [];
+    const ds=state.entries.map(e=>e.date).sort();
+    return [...new Set(ds)];
+  } else {n=+period;start=new Date();start.setDate(now.getDate()-n+1)}
+  for(let i=0;i<n;i++){const d=new Date(start);d.setDate(start.getDate()+i);out.push(d.toISOString().slice(0,10))}
+  return out;
+}
+function drawMain(){
+  const ctx=document.getElementById('mainChart');
+  if(chart)chart.destroy();
+  if(!state.pages.length||!state.entries.length){
+    chart=null;ctx.getContext('2d').clearRect(0,0,ctx.width,ctx.height);return;
+  }
+  const labels=periodDates();
+  const lblFmt=labels.map(d=>{const x=new Date(d);return x.toLocaleDateString('fr-FR',{day:'2-digit',month:'short'})});
+  const active=state.pages.filter(p=>state.entries.some(e=>e.pageId===p.id&&inPeriod(e.date)));
+  const ds=active.map(p=>{
+    const data=labels.map(d=>{const e=state.entries.find(x=>x.pageId===p.id&&x.date===d);return e?(+e[metric]||0):null});
+    return{label:p.name,data,borderColor:p.color,backgroundColor:p.color+'22',tension:.35,borderWidth:2.4,
+      pointRadius:0,pointHoverRadius:5,pointHoverBackgroundColor:p.color,spanGaps:true,fill:active.length===1};
+  });
+  document.getElementById('chart-sub').textContent=active.length+' page'+(active.length>1?'s':'')+' • '+(METRICS.find(m=>m.k===metric).l);
+  chart=new Chart(ctx,{type:'line',data:{labels:lblFmt,datasets:ds},options:{
+    responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:active.length>1,position:'bottom',labels:{color:'#8794ad',boxWidth:8,boxHeight:8,usePointStyle:true,pointStyle:'circle',padding:14,font:{size:11.5}}},
+      tooltip:{backgroundColor:'rgba(10,15,28,.95)',borderColor:'rgba(255,255,255,.12)',borderWidth:1,padding:11,cornerRadius:10,titleColor:'#fff',bodyColor:'#cfd8e8',
+        callbacks:{label:c=>' '+c.dataset.label+': '+(metric==='earnings'?eur(c.parsed.y):full(c.parsed.y))}}},
+    scales:{x:{grid:{display:false},ticks:{color:'#5d6a85',maxRotation:0,autoSkip:true,maxTicksLimit:8,font:{size:11}}},
+      y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#5d6a85',font:{size:11},callback:v=>metric==='earnings'?fmt(v)+'€':fmt(v)}}}
+  }});
+}
+
+/* ---------- pages grid ---------- */
+function renderPages(){
+  const g=document.getElementById('pgrid');
+  if(!state.pages.length){
+    document.getElementById('view-pages').innerHTML=emptyHTML();return;
+  }
+  document.getElementById('view-pages').innerHTML='<div class="pgrid" id="pgrid"></div>';
+  const gg=document.getElementById('pgrid');
+  state.pages.forEach(p=>{
+    const ev=state.entries.filter(e=>e.pageId===p.id).sort((a,b)=>a.date<b.date?-1:1);
+    const totV=sumBy(ev,'views'),totE=sumBy(ev,'earnings'),totF=sumBy(ev,'followers'),totG=sumBy(ev,'engagement');
+    gg.insertAdjacentHTML('beforeend',`
+      <div class="pcard glass" onclick="openDetail('${p.id}')">
+        <div class="ph">
+          <div class="pin" style="background:linear-gradient(135deg,${p.color},${shade(p.color)})">${esc(p.name[0]||'?')}</div>
+          <div style="min-width:0"><b>${esc(p.name)}</b><span>${p.handle?esc(p.handle):ev.length+' relevé'+(ev.length>1?'s':'')}</span></div>
+        </div>
+        <canvas class="spark" id="sp-${p.id}"></canvas>
+        <div class="pstats">
+          <div class="pstat"><span>VUES</span><b class="tnum">${fmt(totV)}</b></div>
+          <div class="pstat"><span>REVENUS</span><b class="tnum">${eur(totE)}</b></div>
+          <div class="pstat"><span>ENGAGEMENT</span><b class="tnum">${fmt(totG)}</b></div>
+          <div class="pstat"><span>FOLLOWERS</span><b class="tnum">${(totF>=0?'+':'')+fmt(totF)}</b></div>
+        </div>
+      </div>`);
+  });
+  state.pages.forEach(p=>{
+    const ev=state.entries.filter(e=>e.pageId===p.id).sort((a,b)=>a.date<b.date?-1:1).slice(-14);
+    sparkline('sp-'+p.id,ev.map(e=>+e.views||0),p.color);
+  });
+}
+function sparkline(id,data,color){
+  const cv=document.getElementById(id);if(!cv)return;
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+  cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
+  if(data.length<2){c.fillStyle='#5d6a85';c.font='11px sans-serif';c.fillText('Pas encore de données',0,H/2);return}
+  const mn=Math.min(...data),mx=Math.max(...data),rg=mx-mn||1,pad=4;
+  const X=i=>i/(data.length-1)*(W-2)+1, Y=v=>H-pad-((v-mn)/rg)*(H-2*pad);
+  const grd=c.createLinearGradient(0,0,0,H);grd.addColorStop(0,color+'55');grd.addColorStop(1,color+'00');
+  c.beginPath();c.moveTo(X(0),Y(data[0]));data.forEach((v,i)=>c.lineTo(X(i),Y(v)));
+  c.lineTo(X(data.length-1),H);c.lineTo(X(0),H);c.closePath();c.fillStyle=grd;c.fill();
+  c.beginPath();c.moveTo(X(0),Y(data[0]));data.forEach((v,i)=>c.lineTo(X(i),Y(v)));
+  c.strokeStyle=color;c.lineWidth=2;c.lineJoin='round';c.stroke();
+  c.beginPath();c.arc(X(data.length-1),Y(data[data.length-1]),3,0,7);c.fillStyle=color;c.fill();
+}
+
+/* ---------- detail ---------- */
+function openDetail(id){curPage=id;document.getElementById('view-dash').classList.add('hide');document.getElementById('view-pages').classList.add('hide');document.getElementById('view-detail').classList.remove('hide');renderDetail()}
+function renderDetail(){
+  const p=state.pages.find(x=>x.id===curPage);if(!p){go('pages');return}
+  const ev=state.entries.filter(e=>e.pageId===p.id).sort((a,b)=>a.date>b.date?-1:1);
+  const totV=sumBy(ev,'views'),totE=sumBy(ev,'earnings'),totG=sumBy(ev,'engagement'),totF=sumBy(ev,'followers');
+  const d=document.getElementById('view-detail');
+  d.innerHTML=`
+    <button class="back" onclick="go('pages')">← Pages</button>
+    <div class="dhead">
+      <div class="pin" style="background:linear-gradient(135deg,${p.color},${shade(p.color)})">${esc(p.name[0]||'?')}</div>
+      <div style="flex:1;min-width:0">
+        <h2>${esc(p.name)}</h2>
+        <div class="h">${p.handle?esc(p.handle)+' • ':''}${ev.length} relevé${ev.length>1?'s':''}</div>
+      </div>
+      <button class="btn ghost" onclick="editPage('${p.id}')">Modifier</button>
+      <button class="btn ghost" onclick="delPage('${p.id}')" style="color:var(--red)">Supprimer</button>
+      <button class="btn primary" onclick="openEntry('${p.id}')">+ Saisir des perfs</button>
+    </div>
+    <div class="kpis">
+      <div class="kpi glass"><div class="glow" style="background:var(--blue)"></div><div class="lab"><span class="dot" style="background:var(--blue)"></span>Vues totales</div><div class="val tnum">${full(totV)}</div></div>
+      <div class="kpi glass"><div class="glow" style="background:var(--green)"></div><div class="lab"><span class="dot" style="background:var(--green)"></span>Revenus</div><div class="val tnum">${eur(totE)}</div></div>
+      <div class="kpi glass"><div class="glow" style="background:var(--violet)"></div><div class="lab"><span class="dot" style="background:var(--violet)"></span>Engagement</div><div class="val tnum">${full(totG)}</div></div>
+      <div class="kpi glass"><div class="glow" style="background:var(--amber)"></div><div class="lab"><span class="dot" style="background:var(--amber)"></span>Followers gagnés</div><div class="val tnum">${(totF>=0?'+':'')+full(totF)}</div></div>
+    </div>
+    <div class="card glass" style="margin-bottom:16px">
+      <div class="chead"><div><h3>Évolution</h3></div>
+        <div class="metricsel" id="dmsel">
+          <button data-m="views" class="on">Vues</button><button data-m="earnings">Revenus</button>
+          <button data-m="engagement">Engag.</button><button data-m="followers">Followers</button>
+        </div>
+      </div>
+      <div class="chartbox" style="height:240px"><canvas id="dChart"></canvas></div>
+    </div>
+    <div class="card glass">
+      <div class="chead"><div><h3>Historique des relevés</h3><div class="csub">Clique une ligne pour modifier</div></div></div>
+      ${ev.length?`<div style="overflow-x:auto"><table class="tbl">
+        <thead><tr><th>Date</th><th>Vues</th><th>Revenus</th><th>Engagement</th><th>Followers</th><th></th></tr></thead>
+        <tbody>${ev.map(e=>`<tr>
+          <td>${new Date(e.date).toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'})}</td>
+          <td class="num">${full(e.views)}</td>
+          <td class="num">${eur(e.earnings)}</td>
+          <td class="num">${full(e.engagement)}</td>
+          <td class="num">${(+e.followers>=0?'+':'')+full(e.followers)}</td>
+          <td style="text-align:right;white-space:nowrap">
+            <button class="iconbtn" onclick="openEntry('${p.id}','${e.id}')" title="Modifier"><svg class="icn" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+            <button class="iconbtn del" onclick="delEntry('${e.id}')" title="Supprimer"><svg class="icn" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
+          </td></tr>`).join('')}</tbody></table></div>`
+        :`<div style="color:var(--mut);font-size:13.5px;text-align:center;padding:30px 0">Aucun relevé. Clique « Saisir des perfs » pour commencer.</div>`}
+    </div>`;
+  // detail chart
+  let dm='views';
+  const drawD=()=>{
+    const c=document.getElementById('dChart');if(window._dc)window._dc.destroy();
+    const evs=[...ev].sort((a,b)=>a.date<b.date?-1:1);
+    if(!evs.length){return}
+    window._dc=new Chart(c,{type:'line',data:{labels:evs.map(e=>new Date(e.date).toLocaleDateString('fr-FR',{day:'2-digit',month:'short'})),
+      datasets:[{data:evs.map(e=>+e[dm]||0),borderColor:p.color,backgroundColor:p.color+'1f',tension:.35,fill:true,borderWidth:2.6,pointRadius:3,pointBackgroundColor:p.color,pointBorderColor:'#0b1222',pointBorderWidth:2}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
+        tooltip:{backgroundColor:'rgba(10,15,28,.95)',padding:10,cornerRadius:10,callbacks:{label:c=>' '+(dm==='earnings'?eur(c.parsed.y):full(c.parsed.y))}}},
+        scales:{x:{grid:{display:false},ticks:{color:'#5d6a85',font:{size:11},maxTicksLimit:8}},y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#5d6a85',font:{size:11},callback:v=>fmt(v)}}}}});
+  };
+  drawD();
+  d.querySelectorAll('#dmsel button').forEach(b=>b.onclick=()=>{d.querySelectorAll('#dmsel button').forEach(x=>x.classList.remove('on'));b.classList.add('on');dm=b.dataset.m;drawD()});
+}
+
+/* ---------- empty ---------- */
+function emptyHTML(){
+  return `<div class="empty glass">
+    <div class="ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#9db4e6" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></div>
+    <h3>Aucune page pour l'instant</h3>
+    <p>Crée ta première page Facebook puis saisis tes vues, revenus, engagement et gain de followers. Versa s'occupe des graphiques et des tendances.</p>
+    <div class="row">
+      <button class="btn primary" onclick="openPage()">+ Créer une page</button>
+      <button class="btn ghost" onclick="seedDemo()">Charger des données démo</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- modals: page ---------- */
+function buildSwatches(){const w=document.getElementById('mp-sw');w.innerHTML=COLORS.map(c=>`<button class="sw" style="background:${c}" data-c="${c}"></button>`).join('');
+  w.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{w.querySelectorAll('.sw').forEach(x=>x.classList.remove('on'));b.classList.add('on');pickColor=b.dataset.c});
+}
+let editPageId=null;
+function openPage(){editPageId=null;document.getElementById('mp-title').textContent='Nouvelle page';
+  document.getElementById('mp-name').value='';document.getElementById('mp-handle').value='';
+  pickColor=COLORS[state.pages.length%COLORS.length];buildSwatches();selectSw(pickColor);openM('m-page');setTimeout(()=>document.getElementById('mp-name').focus(),50)}
+function editPage(id){const p=state.pages.find(x=>x.id===id);editPageId=id;document.getElementById('mp-title').textContent='Modifier la page';
+  document.getElementById('mp-name').value=p.name;document.getElementById('mp-handle').value=p.handle||'';pickColor=p.color;buildSwatches();selectSw(pickColor);openM('m-page')}
+function selectSw(c){document.querySelectorAll('#mp-sw .sw').forEach(b=>b.classList.toggle('on',b.dataset.c===c))}
+function savePage(){const name=document.getElementById('mp-name').value.trim();if(!name){alert('Donne un nom à la page.');return}
+  const handle=document.getElementById('mp-handle').value.trim();
+  if(editPageId){const p=state.pages.find(x=>x.id===editPageId);p.name=name;p.handle=handle;p.color=pickColor}
+  else state.pages.push({id:uid(),name,handle,color:pickColor,createdAt:Date.now()});
+  save();closeM('m-page');if(curPage)renderDetail();else{go(view)}}
+
+/* ---------- modals: entry ---------- */
+function openEntry(pageId,entryId){editEntry=null;document.getElementById('me-date').value=todayISO();
+  ['me-views','me-earn','me-eng','me-fol'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('m-entry').dataset.page=pageId;
+  if(entryId){const e=state.entries.find(x=>x.id===entryId);editEntry=entryId;
+    document.getElementById('me-title').textContent='Modifier le relevé';
+    document.getElementById('me-date').value=e.date;document.getElementById('me-views').value=e.views;
+    document.getElementById('me-earn').value=e.earnings;document.getElementById('me-eng').value=e.engagement;document.getElementById('me-fol').value=e.followers;
+  }else document.getElementById('me-title').textContent='Saisir des performances';
+  const p=state.pages.find(x=>x.id===pageId);document.getElementById('me-sub').textContent='Page : '+p.name;
+  openM('m-entry');setTimeout(()=>document.getElementById('me-views').focus(),50)}
+function saveEntry(){const pageId=document.getElementById('m-entry').dataset.page;
+  const date=document.getElementById('me-date').value||todayISO();
+  const o={date,views:+document.getElementById('me-views').value||0,earnings:+document.getElementById('me-earn').value||0,
+    engagement:+document.getElementById('me-eng').value||0,followers:+document.getElementById('me-fol').value||0};
+  if(editEntry){Object.assign(state.entries.find(x=>x.id===editEntry),o)}
+  else state.entries.push({id:uid(),pageId,...o});
+  save();closeM('m-entry');renderDetail()}
+
+/* ---------- delete ---------- */
+function delEntry(id){if(!confirm('Supprimer ce relevé ?'))return;state.entries=state.entries.filter(e=>e.id!==id);save();renderDetail()}
+function delPage(id){const p=state.pages.find(x=>x.id===id);if(!confirm('Supprimer « '+p.name+' » et tous ses relevés ?'))return;
+  state.pages=state.pages.filter(x=>x.id!==id);state.entries=state.entries.filter(e=>e.pageId!==id);save();go('pages')}
+
+/* ---------- import / export ---------- */
+function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='versa-sauvegarde-'+todayISO()+'.json';a.click()}
+function importData(ev){const f=ev.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.pages||!d.entries)throw 0;state=d;save();go('dash');alert('Données importées.')}catch(e){alert('Fichier invalide.')}};r.readAsText(f);ev.target.value=''}
+
+/* ---------- démo ---------- */
+function seedDemo(){
+  const names=[['JEDDI Music','@jeddi.music',COLORS[1]],['Scuderia El Talon','@eltalon.racing',COLORS[0]],['Aypona OS','@aypona',COLORS[2]],['CS2 Lyon','@cs2lyon',COLORS[3]]];
+  state={pages:[],entries:[]};
+  names.forEach((n,pi)=>{const id=uid();state.pages.push({id,name:n[0],handle:n[1],color:n[2],createdAt:Date.now()});
+    let base=800+pi*1400, fol=0;
+    for(let i=29;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);
+      base=Math.max(200,base+(Math.random()-.42)*base*.25);
+      const views=Math.round(base*(8+Math.random()*6));
+      state.entries.push({id:uid(),pageId:id,date:d.toISOString().slice(0,10),
+        views,earnings:+(views*(0.002+Math.random()*0.004)).toFixed(2),
+        engagement:Math.round(views*(0.04+Math.random()*0.05)),
+        followers:Math.round((Math.random()-.2)*180)});
+    }});
+  save();go('dash');
+}
+
+/* ---------- utils ---------- */
+function esc(s){return(s+'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function shade(hex){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=Math.max(0,r-46);g=Math.max(0,g-30);b=Math.min(255,b+24);return`rgb(${r},${g},${b})`}
+function openM(id){document.getElementById(id).classList.add('on')}
+function closeM(id){document.getElementById(id).classList.remove('on')}
+
+/* ---------- Assistant IA (Groq) ---------- */
+const GROQ_URL='/.netlify/functions/ayversa-groq';
+async function groq(messages,{json=false,temperature=0.4}={}){
+  const r=await fetch(GROQ_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,json,temperature})});
+  let d;try{d=await r.json()}catch(e){throw new Error('Réponse serveur invalide')}
+  if(!r.ok)throw new Error(d.error||'Erreur Groq');
+  return d.content;
+}
+const PERIOD_LABEL={month:'ce mois',30:'les 30 derniers jours',90:'les 90 derniers jours',all:"tout l'historique"};
+function openAI(){document.getElementById('drawer').classList.add('on');document.getElementById('dwrap').classList.add('on');
+  document.getElementById('ai-period-hint').textContent='Analyse de '+PERIOD_LABEL[period]+'. Ou pose une question précise :'}
+function closeAI(){document.getElementById('drawer').classList.remove('on');document.getElementById('dwrap').classList.remove('on')}
+function aiTab(t){document.getElementById('ai-t-saisie').classList.toggle('on',t==='saisie');document.getElementById('ai-t-analyse').classList.toggle('on',t==='analyse');
+  document.getElementById('ai-saisie').classList.toggle('hide',t!=='saisie');document.getElementById('ai-analyse').classList.toggle('hide',t!=='analyse')}
+
+/* Saisie en langage naturel */
+let aiPending=null;
+async function aiParse(){
+  const txt=document.getElementById('ai-input').value.trim();if(!txt)return;
+  const btn=document.getElementById('ai-parse');btn.disabled=true;btn.innerHTML='<span class="spin"></span> Analyse…';
+  const prev=document.getElementById('ai-prev');prev.innerHTML='';
+  const pages=state.pages.map(p=>({id:p.id,name:p.name}));
+  const sys=`Tu es l'assistant de saisie de Versa, app de suivi de pages Facebook. Date du jour: ${todayISO()}. Pages existantes: ${JSON.stringify(pages)}.
+Extrais les relevés de performance depuis le texte de l'utilisateur. Réponds UNIQUEMENT en JSON valide, sans texte autour:
+{"entries":[{"matchedId":"<id existant ou null>","page":"<nom page>","date":"YYYY-MM-DD","views":<entier>,"earnings":<nombre>,"engagement":<entier>,"followers":<entier>,"isNew":<booleen>}],"note":"<phrase FR courte>"}
+Règles: associe au bon id si la page existe déjà (tolère fautes de frappe et casse), sinon matchedId=null et isNew=true. Convertis "12 000" en 12000, "48€" en 48. Valeurs absentes=0. Si aucune date précisée, utilise aujourd'hui. "followers gagnés/perdus" -> followers (négatif si perte).`;
+  try{
+    const out=await groq([{role:'system',content:sys},{role:'user',content:txt}],{json:true,temperature:0.15});
+    const data=JSON.parse(out);
+    aiPending=(data.entries||[]).filter(e=>e&&e.page);
+    if(!aiPending.length){prev.innerHTML='<div class="bubble">Aucune donnée détectée. Reformule avec des chiffres (vues, €, engagement, followers).</div>';return}
+    let html=data.note?`<div class="hint" style="margin:2px 2px 4px">${esc(data.note)}</div>`:'';
+    html+=aiPending.map(e=>{const isNew=e.isNew||!e.matchedId;
+      return `<div class="pvc">
+        <div class="ph"><b style="font-size:13.5px">${esc(e.page)}</b><span class="tag ${isNew?'new':'upd'}">${isNew?'NOUVELLE':'MAJ'}</span><span style="margin-left:auto;font-size:11px;color:var(--mut)">${e.date}</span></div>
+        <div class="g">
+          <div>Vues<b>${full(e.views)}</b></div><div>Revenus<b>${eur(e.earnings)}</b></div>
+          <div>Engagement<b>${full(e.engagement)}</b></div><div>Followers<b>${(+e.followers>=0?'+':'')+full(e.followers)}</b></div>
+        </div></div>`}).join('');
+    html+=`<button class="aibtn" style="margin-top:4px" onclick="aiApply()">✓ Confirmer & mettre à jour</button>`;
+    prev.innerHTML=html;
+  }catch(e){prev.innerHTML=`<div class="bubble">⚠️ ${esc(e.message)}<br><span style="color:var(--mut);font-size:12px">Vérifie que la fonction Groq est déployée et que GROQ_API_KEY est définie sur Netlify.</span></div>`}
+  finally{btn.disabled=false;btn.textContent='Interpréter'}
+}
+function aiApply(){
+  aiPending.forEach(e=>{
+    let pid=e.matchedId&&state.pages.find(p=>p.id===e.matchedId)?e.matchedId:null;
+    if(!pid){const ex=state.pages.find(p=>p.name.toLowerCase()===(e.page||'').toLowerCase());
+      if(ex)pid=ex.id;else{pid=uid();state.pages.push({id:pid,name:e.page||'Sans nom',handle:'',color:COLORS[state.pages.length%COLORS.length],createdAt:Date.now()})}}
+    const o={views:+e.views||0,earnings:+e.earnings||0,engagement:+e.engagement||0,followers:+e.followers||0};
+    const ex=state.entries.find(x=>x.pageId===pid&&x.date===e.date);
+    if(ex)Object.assign(ex,o);else state.entries.push({id:uid(),pageId:pid,date:e.date||todayISO(),...o});
+  });
+  save();aiPending=null;
+  document.getElementById('ai-input').value='';
+  document.getElementById('ai-prev').innerHTML='<div class="bubble">✅ Stats mises à jour.</div>';
+  if(curPage)renderDetail();else render();
+}
+
+/* Analyse */
+function buildSummary(){
+  const cur=entriesIn(inPeriod);
+  const per=state.pages.map(p=>{const ev=cur.filter(e=>e.pageId===p.id);
+    return{page:p.name,vues:sumBy(ev,'views'),revenus:+sumBy(ev,'earnings').toFixed(2),engagement:sumBy(ev,'engagement'),followers:sumBy(ev,'followers'),releves:ev.length}});
+  return{periode:PERIOD_LABEL[period],totaux:{vues:sumBy(cur,'views'),revenus:+sumBy(cur,'earnings').toFixed(2),engagement:sumBy(cur,'engagement'),followers:sumBy(cur,'followers')},pages:per};
+}
+function aiAnalyse(){runAnalysis('Analyse mes performances et donne des recommandations concrètes.','ai-an')}
+function aiAsk(){const q=document.getElementById('ai-q').value.trim();if(!q)return;runAnalysis(q,'ai-ask')}
+async function runAnalysis(question,btnId){
+  const out=document.getElementById('ai-out');
+  if(!state.entries.length){out.innerHTML='<div class="bubble">Ajoute d\'abord des données pour lancer une analyse.</div>';return}
+  const btn=document.getElementById(btnId);const lbl=btn.textContent;btn.disabled=true;btn.innerHTML='<span class="spin"></span> Analyse…';
+  out.innerHTML='<div class="bubble"><span class="spin"></span> Analyse en cours…</div>';
+  const sys=`Tu es analyste de croissance pour des pages Facebook francophones. Réponds en français, concis et actionnable. Utilise des puces "-", des **gras** pour les chiffres clés et des titres courts en "## ". Base-toi UNIQUEMENT sur les données fournies. Couvre: tendance générale, page la plus et la moins performante, revenus, engagement, et 2 à 3 recommandations concrètes.`;
+  const usr=`Question: ${question}\n\nDonnées sur ${PERIOD_LABEL[period]}: ${JSON.stringify(buildSummary())}`;
+  try{const txt=await groq([{role:'system',content:sys},{role:'user',content:usr}],{temperature:0.5});
+    out.innerHTML=`<div class="analysis">${mdLite(txt)}</div>`;
+  }catch(e){out.innerHTML=`<div class="bubble">⚠️ ${esc(e.message)}<br><span style="color:var(--mut);font-size:12px">Vérifie le déploiement de la fonction Groq et la clé GROQ_API_KEY.</span></div>`}
+  finally{btn.disabled=false;btn.textContent=lbl}
+}
+function mdLite(t){
+  t=esc(t);const lines=t.split('\n');let html='',inUl=false;
+  for(let ln of lines){
+    ln=ln.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+    if(/^\s*[-•*]\s+/.test(ln)){if(!inUl){html+='<ul>';inUl=true}html+='<li>'+ln.replace(/^\s*[-•*]\s+/,'')+'</li>';continue}
+    if(inUl){html+='</ul>';inUl=false}
+    if(/^#{1,4}\s+/.test(ln)){html+='<h4>'+ln.replace(/^#{1,4}\s+/,'')+'</h4>';continue}
+    if(ln.trim()==='')continue;
+    html+='<p>'+ln+'</p>';
+  }
+  if(inUl)html+='</ul>';
+  return html;
+}
+
+/* ---------- bindings ---------- */
+document.getElementById('seg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  document.getElementById('seg').querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');period=b.dataset.p;render()});
+document.getElementById('metricsel').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  document.getElementById('metricsel').querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');metric=b.dataset.m;renderDash()});
+document.querySelectorAll('.ovl').forEach(o=>o.onclick=e=>{if(e.target===o)closeM(o.id)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.ovl.on').forEach(o=>o.classList.remove('on'));closeAI()}});
+window.addEventListener('resize',()=>{if(view==='pages'&&!curPage)renderPages()});
+
+/* ---------- init ---------- */
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05060f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Hovercraft — Canyon Drift</title>
+<style>
+  :root{
+    --font-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",sans-serif;
+    --font-mono:ui-monospace,"SF Mono","Menlo",monospace;
+    --ink:#f5f5f7;
+    --ink-dim:rgba(245,245,247,.62);
+    --ink-faint:rgba(245,245,247,.38);
+    --accent:#5ac8fa;
+    --warm:#ff9f6a;
+    --danger:#ff453a;
+    --glass:rgba(20,22,34,.55);
+    --glass-stroke:rgba(255,255,255,.10);
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#05060f;font-family:var(--font-display);color:var(--ink);letter-spacing:-0.01em;-webkit-font-smoothing:antialiased}
+
+  #stage{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 110%,#1a0f24 0%,#0a0a18 45%,#05060f 100%)}
+
+  canvas{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
+
+  /* ——— Top HUD ——— */
+  .hud{position:fixed;top:0;left:0;right:0;padding:max(14px,env(safe-area-inset-top)) 22px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:10}
+
+  .badge{
+    pointer-events:auto;
+    background:var(--glass);
+    border:0.5px solid var(--glass-stroke);
+    backdrop-filter:blur(28px) saturate(180%);
+    -webkit-backdrop-filter:blur(28px) saturate(180%);
+    border-radius:18px;
+    padding:10px 14px;
+    display:flex;flex-direction:column;gap:2px;
+    box-shadow:0 1px 0 rgba(255,255,255,.06) inset, 0 8px 24px rgba(0,0,0,.35);
+  }
+  .badge .label{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--ink-faint);font-weight:600}
+  .badge .value{font-size:22px;font-weight:600;font-feature-settings:"tnum" 1;letter-spacing:-0.02em;line-height:1}
+  .badge.right{align-items:flex-end}
+  .badge .accent{color:var(--accent)}
+
+  /* ——— Modal screens ——— */
+  .screen{
+    position:fixed;inset:0;display:grid;place-items:center;
+    z-index:20;
+    padding:24px;
+    pointer-events:none;
+    opacity:0;
+    transition:opacity .45s cubic-bezier(.22,.61,.36,1);
+  }
+  .screen.show{opacity:1;pointer-events:auto}
+
+  .panel{
+    width:min(420px,92vw);
+    background:rgba(18,20,30,.72);
+    border:0.5px solid var(--glass-stroke);
+    backdrop-filter:blur(34px) saturate(180%);
+    -webkit-backdrop-filter:blur(34px) saturate(180%);
+    border-radius:28px;
+    padding:34px 30px 26px;
+    text-align:center;
+    box-shadow:
+      0 1px 0 rgba(255,255,255,.08) inset,
+      0 30px 80px rgba(0,0,0,.55),
+      0 0 0 1px rgba(0,0,0,.4);
+    transform:translateY(8px) scale(.98);
+    transition:transform .55s cubic-bezier(.22,.61,.36,1);
+  }
+  .screen.show .panel{transform:translateY(0) scale(1)}
+
+  .eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-faint);font-weight:600;margin-bottom:10px}
+  .title{font-size:44px;font-weight:700;letter-spacing:-0.035em;line-height:1.02;margin-bottom:8px;background:linear-gradient(180deg,#fff 0%,#c9c9d1 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .subtitle{font-size:15px;color:var(--ink-dim);max-width:300px;margin:0 auto 24px;line-height:1.45}
+
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 24px}
+  .stat{
+    background:rgba(255,255,255,.04);
+    border:0.5px solid rgba(255,255,255,.06);
+    border-radius:16px;padding:14px 12px;
+  }
+  .stat .l{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint);font-weight:600;margin-bottom:6px}
+  .stat .v{font-size:26px;font-weight:600;font-feature-settings:"tnum" 1;letter-spacing:-0.02em}
+  .stat.best .v{background:linear-gradient(135deg,#ff9f6a,#ff5e7a);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+  .cta{
+    appearance:none;border:none;cursor:pointer;
+    width:100%;padding:15px 22px;
+    font:inherit;font-size:16px;font-weight:600;letter-spacing:-0.01em;
+    color:#001018;
+    background:linear-gradient(180deg,#7fdbff 0%,#5ac8fa 100%);
+    border-radius:16px;
+    box-shadow:
+      0 1px 0 rgba(255,255,255,.5) inset,
+      0 -1px 0 rgba(0,0,0,.15) inset,
+      0 8px 22px rgba(90,200,250,.35);
+    transition:transform .12s ease, box-shadow .2s ease;
+  }
+  .cta:active{transform:scale(.98);box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 -1px 0 rgba(0,0,0,.15) inset,0 4px 12px rgba(90,200,250,.25)}
+
+  .hint{margin-top:14px;font-size:12px;color:var(--ink-faint);letter-spacing:.02em}
+  .kbd{
+    display:inline-block;padding:2px 7px;border-radius:6px;
+    background:rgba(255,255,255,.08);border:0.5px solid rgba(255,255,255,.12);
+    font-family:var(--font-mono);font-size:11px;color:var(--ink-dim);
+    margin:0 2px;
+  }
+
+  /* ——— Tap pulse ring ——— */
+  .ring{position:fixed;width:60px;height:60px;border:2px solid rgba(122,220,255,.7);border-radius:50%;pointer-events:none;transform:translate(-50%,-50%) scale(0);z-index:5}
+  .ring.go{animation:pop .5s cubic-bezier(.22,.61,.36,1) forwards}
+  @keyframes pop{
+    0%{transform:translate(-50%,-50%) scale(.4);opacity:1}
+    100%{transform:translate(-50%,-50%) scale(2.2);opacity:0}
+  }
+
+  /* ——— Vignette ——— */
+  .vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 80% at 50% 50%,transparent 55%,rgba(0,0,0,.55) 100%);z-index:3}
+
+  /* ——— Crash flash ——— */
+  .flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6;mix-blend-mode:screen}
+  .flash.go{animation:fl .5s ease-out forwards}
+  @keyframes fl{0%{opacity:.85}100%{opacity:0}}
+
+  /* ——— Footer signature ——— */
+  .sig{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:var(--ink-faint);font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:500;z-index:4;pointer-events:none}
+
+  @media (max-width:380px){
+    .title{font-size:36px}
+    .badge .value{font-size:18px}
+  }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <canvas id="game"></canvas>
+</div>
+
+<div class="vignette"></div>
+
+<!-- HUD -->
+<div class="hud">
+  <div class="badge">
+    <span class="label">Score</span>
+    <span class="value" id="score">0</span>
+  </div>
+  <div class="badge right">
+    <span class="label">Record</span>
+    <span class="value accent" id="best">0</span>
+  </div>
+</div>
+
+<!-- Start screen -->
+<div class="screen show" id="start">
+  <div class="panel">
+    <div class="eyebrow">Hovercraft</div>
+    <h1 class="title">Canyon&nbsp;Drift</h1>
+    <p class="subtitle">Pilotez votre vaisseau à travers les parois mouvantes du canyon. Une seule règle : ne touchez rien.</p>
+    <button class="cta" id="startBtn">Commencer la dérive</button>
+    <div class="hint">Touchez l'écran ou appuyez sur <span class="kbd">Espace</span></div>
+  </div>
+</div>
+
+<!-- Game over screen -->
+<div class="screen" id="over">
+  <div class="panel">
+    <div class="eyebrow" id="overTag">Impact détecté</div>
+    <h1 class="title">Reprends-toi.</h1>
+    <p class="subtitle">Le canyon ne pardonne rien. Recommence et trouve ton rythme.</p>
+    <div class="stats">
+      <div class="stat">
+        <div class="l">Score</div>
+        <div class="v" id="finalScore">0</div>
+      </div>
+      <div class="stat best">
+        <div class="l">Record</div>
+        <div class="v" id="finalBest">0</div>
+      </div>
+    </div>
+    <button class="cta" id="retryBtn">Nouvelle tentative</button>
+    <div class="hint">Espace ou tap pour rejouer</div>
+  </div>
+</div>
+
+<div class="flash" id="flash"></div>
+<div class="sig">Pilotage par tap · Conçu pour la précision</div>
+
+<script>
+(() => {
+  // ——————————————————————————————————————————
+  // SETUP
+  // ——————————————————————————————————————————
+  const cvs = document.getElementById('game');
+  const ctx = cvs.getContext('2d', { alpha: true });
+  const $ = id => document.getElementById(id);
+  const startScreen = $('start');
+  const overScreen  = $('over');
+
+  let DPR = Math.min(window.devicePixelRatio || 1, 2);
+  let W = 0, H = 0;
+
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    cvs.width  = Math.floor(W * DPR);
+    cvs.height = Math.floor(H * DPR);
+    cvs.style.width  = W + 'px';
+    cvs.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // ——————————————————————————————————————————
+  // STATE
+  // ——————————————————————————————————————————
+  const STATE = { MENU:0, PLAY:1, OVER:2 };
+  let state = STATE.MENU;
+
+  const craft = {
+    x: 0, y: 0,
+    vy: 0,
+    angle: 0,
+    radius: 14,
+    trail: [],
+  };
+
+  const physics = {
+    gravity: 1500,        // px / s^2
+    thrust:  -480,        // instant velocity on tap
+    maxFall: 900,
+    maxRise: -700,
+  };
+
+  let scrollSpeed = 220;        // px / s, increases with score
+  let scrollX = 0;              // total distance traveled
+  let canyon = [];              // sampled top/bottom y values along x
+  const SAMPLE_DX = 8;          // distance between samples in world space
+  let canyonSeed = Math.random()*1000;
+
+  const stars = [];
+  const particles = [];
+  const dust = [];
+
+  let score = 0;
+  let best = parseInt(localStorage.getItem('hovercraft.best') || '0', 10) || 0;
+  $('best').textContent = best;
+
+  let shake = 0;
+  let lastT = performance.now();
+
+  // ——————————————————————————————————————————
+  // CANYON GENERATION
+  // ——————————————————————————————————————————
+  // Pseudo-noise: layered sines with seed
+  function noise(x, seed){
+    const s1 = Math.sin(x*0.011 + seed)*0.55;
+    const s2 = Math.sin(x*0.027 + seed*1.7)*0.30;
+    const s3 = Math.sin(x*0.061 + seed*0.3)*0.15;
+    return s1 + s2 + s3; // ~ -1..1
+  }
+
+  function canyonAt(worldX){
+    // Center line oscillates, gap shrinks as score grows
+    const center = H*0.5 + noise(worldX, canyonSeed) * H*0.18;
+    const baseGap = Math.max(170, 260 - score*1.6);
+    const gap = baseGap + Math.sin(worldX*0.004) * 18;
+    return {
+      top: center - gap/2,
+      bot: center + gap/2,
+    };
+  }
+
+  function rebuildCanyon(){
+    canyon = [];
+    const samples = Math.ceil(W / SAMPLE_DX) + 6;
+    for (let i = 0; i < samples; i++){
+      const wx = scrollX + i*SAMPLE_DX;
+      canyon.push({ wx, ...canyonAt(wx) });
+    }
+  }
+
+  // ——————————————————————————————————————————
+  // STARS (parallax background)
+  // ——————————————————————————————————————————
+  function seedStars(){
+    stars.length = 0;
+    const N = 110;
+    for (let i = 0; i < N; i++){
+      stars.push({
+        x: Math.random()*W,
+        y: Math.random()*H,
+        r: Math.random()*1.4 + 0.2,
+        a: Math.random()*0.7 + 0.2,
+        tw: Math.random()*Math.PI*2,
+        depth: Math.random()*0.6 + 0.15, // parallax factor
+      });
+    }
+  }
+  seedStars();
+  window.addEventListener('resize', seedStars);
+
+  // ——————————————————————————————————————————
+  // CONTROL
+  // ——————————————————————————————————————————
+  function thrust(clientX, clientY){
+    if (state === STATE.MENU){ startGame(); return; }
+    if (state === STATE.OVER){ /* ignore: button used */ return; }
+    if (state !== STATE.PLAY) return;
+
+    craft.vy = physics.thrust;
+    spawnThrust();
+    pulseRing(clientX, clientY);
+  }
+
+  function pulseRing(x, y){
+    if (x == null) return;
+    const r = document.createElement('div');
+    r.className = 'ring go';
+    r.style.left = x + 'px';
+    r.style.top  = y + 'px';
+    document.body.appendChild(r);
+    setTimeout(()=>r.remove(), 520);
+  }
+
+  cvs.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    thrust(e.clientX, e.clientY);
+  });
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.code === 'ArrowUp'){
+      e.preventDefault();
+      if (state === STATE.OVER){ resetAndStart(); return; }
+      thrust(W*0.3, H*0.5);
+    }
+  });
+  $('startBtn').addEventListener('click', e => { e.stopPropagation(); startGame(); });
+  $('retryBtn').addEventListener('click', e => { e.stopPropagation(); resetAndStart(); });
+
+  // ——————————————————————————————————————————
+  // GAME FLOW
+  // ——————————————————————————————————————————
+  function startGame(){
+    startScreen.classList.remove('show');
+    overScreen.classList.remove('show');
+    state = STATE.PLAY;
+    score = 0;
+    scrollSpeed = 220;
+    scrollX = 0;
+    canyonSeed = Math.random()*1000;
+    craft.x = W*0.32;
+    craft.y = H*0.5;
+    craft.vy = 0;
+    craft.angle = 0;
+    craft.trail.length = 0;
+    particles.length = 0;
+    dust.length = 0;
+    rebuildCanyon();
+    $('score').textContent = '0';
+  }
+
+  function resetAndStart(){ startGame(); }
+
+  function gameOver(){
+    if (state === STATE.OVER) return;
+    state = STATE.OVER;
+    shake = 18;
+    $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go');
+
+    if (score > best){ best = score; localStorage.setItem('hovercraft.best', best); }
+    $('best').textContent = best;
+    $('finalScore').textContent = score;
+    $('finalBest').textContent = best;
+
+    // Crash explosion particles
+    for (let i = 0; i < 36; i++){
+      const a = Math.random()*Math.PI*2, sp = 80+Math.random()*260;
+      particles.push({
+        x: craft.x, y: craft.y,
+        vx: Math.cos(a)*sp, vy: Math.sin(a)*sp,
+        life: 1, max: 0.7+Math.random()*0.5,
+        size: 2+Math.random()*3,
+        hue: Math.random() < 0.5 ? 22 : 200, // warm or cyan sparks
+      });
+    }
+
+    setTimeout(()=> overScreen.classList.add('show'), 480);
+  }
+
+  // ——————————————————————————————————————————
+  // PARTICLES
+  // ——————————————————————————————————————————
+  function spawnThrust(){
+    for (let i = 0; i < 6; i++){
+      particles.push({
+        x: craft.x - 10 + Math.random()*4,
+        y: craft.y + 4 + (Math.random()-0.5)*8,
+        vx: -120 - Math.random()*80,
+        vy: 60 + (Math.random()-0.5)*120,
+        life: 1, max: 0.5 + Math.random()*0.4,
+        size: 2 + Math.random()*2.5,
+        hue: 195,
+      });
+    }
+  }
+
+  function spawnIdleTrail(){
+    if (Math.random() < 0.5){
+      particles.push({
+        x: craft.x - 8,
+        y: craft.y + 3 + (Math.random()-0.5)*4,
+        vx: -80 - Math.random()*40,
+        vy: (Math.random()-0.5)*30,
+        life: 1, max: 0.35,
+        size: 1.5 + Math.random()*1.5,
+        hue: 195,
+      });
+    }
+  }
+
+  function spawnDust(){
+    if (Math.random() < 0.35){
+      dust.push({
+        x: W + 10,
+        y: Math.random()*H,
+        vx: -scrollSpeed * (0.4 + Math.random()*0.7),
+        size: 0.6 + Math.random()*1.4,
+        a: 0.15 + Math.random()*0.35,
+      });
+    }
+  }
+
+  // ——————————————————————————————————————————
+  // UPDATE
+  // ——————————————————————————————————————————
+  function update(dt){
+    // Stars twinkle
+    for (const s of stars) s.tw += dt*2;
+
+    if (state === STATE.PLAY){
+      // Difficulty ramp
+      scrollSpeed = 220 + Math.min(score*2.2, 240);
+
+      // Physics
+      craft.vy += physics.gravity * dt;
+      if (craft.vy > physics.maxFall) craft.vy = physics.maxFall;
+      if (craft.vy < physics.maxRise) craft.vy = physics.maxRise;
+      craft.y += craft.vy * dt;
+
+      // Tilt
+      const targetAngle = Math.max(-0.4, Math.min(0.9, craft.vy/600));
+      craft.angle += (targetAngle - craft.angle) * Math.min(1, dt*8);
+
+      // Trail
+      craft.trail.unshift({ x: craft.x, y: craft.y });
+      if (craft.trail.length > 18) craft.trail.pop();
+
+      // Scroll world
+      scrollX += scrollSpeed * dt;
+
+      // Score (1 point per ~120px traveled)
+      const newScore = Math.floor(scrollX / 120);
+      if (newScore !== score){
+        score = newScore;
+        $('score').textContent = score;
+      }
+
+      // Update canyon samples — shift and append
+      while (canyon.length && canyon[0].wx < scrollX - SAMPLE_DX){
+        canyon.shift();
+      }
+      while (canyon.length === 0 || canyon[canyon.length-1].wx < scrollX + W + SAMPLE_DX*4){
+        const lastWx = canyon.length ? canyon[canyon.length-1].wx : scrollX;
+        const wx = lastWx + SAMPLE_DX;
+        canyon.push({ wx, ...canyonAt(wx) });
+      }
+
+      // Idle thruster
+      spawnIdleTrail();
+      spawnDust();
+
+      // Collision: sample canyon at craft.x (which is screen-space, so worldX = scrollX + craft.x)
+      const worldXAt = scrollX + craft.x;
+      const c = canyonAt(worldXAt);
+      if (craft.y - craft.radius < c.top + 2 || craft.y + craft.radius > c.bot - 2){
+        gameOver();
+      }
+      if (craft.y < -50 || craft.y > H + 50) gameOver();
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--){
+      const p = particles[i];
+      p.life -= dt / p.max;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.96; p.vy *= 0.96;
+      if (p.life <= 0) particles.splice(i,1);
+    }
+    for (let i = dust.length - 1; i >= 0; i--){
+      const d = dust[i];
+      d.x += d.vx * dt;
+      if (d.x < -10) dust.splice(i,1);
+    }
+
+    // Shake decay
+    shake *= 0.86;
+    if (shake < 0.2) shake = 0;
+
+    // Menu drift (gentle bob)
+    if (state === STATE.MENU){
+      craft.x = W*0.32;
+      craft.y = H*0.5 + Math.sin(performance.now()*0.0015)*16;
+      craft.angle = Math.sin(performance.now()*0.0015)*0.12;
+      craft.trail.unshift({ x: craft.x, y: craft.y });
+      if (craft.trail.length > 16) craft.trail.pop();
+      spawnIdleTrail();
+      spawnDust();
+
+      // gently keep canyon scrolling so background looks alive
+      scrollX += 60 * dt;
+      while (canyon.length && canyon[0].wx < scrollX - SAMPLE_DX) canyon.shift();
+      while (canyon.length === 0 || canyon[canyon.length-1].wx < scrollX + W + SAMPLE_DX*4){
+        const lastWx = canyon.length ? canyon[canyon.length-1].wx : scrollX;
+        const wx = lastWx + SAMPLE_DX;
+        canyon.push({ wx, ...canyonAt(wx) });
+      }
+    }
+  }
+
+  // ——————————————————————————————————————————
+  // RENDER
+  // ——————————————————————————————————————————
+  function drawBackground(){
+    // gradient sky
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0,    '#06070f');
+    g.addColorStop(0.45, '#0c0a1c');
+    g.addColorStop(0.78, '#1a0e26');
+    g.addColorStop(1.0,  '#3a1530');
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,W,H);
+
+    // distant aurora glow
+    const aurora = ctx.createRadialGradient(W*0.5, H*1.05, 0, W*0.5, H*1.05, H*0.9);
+    aurora.addColorStop(0, 'rgba(255,140,90,.32)');
+    aurora.addColorStop(0.4,'rgba(180,80,160,.16)');
+    aurora.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = aurora;
+    ctx.fillRect(0,0,W,H);
+
+    // stars
+    for (const s of stars){
+      const tw = 0.55 + 0.45*Math.sin(s.tw);
+      ctx.globalAlpha = s.a * tw;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawDust(){
+    ctx.fillStyle = 'rgba(255,220,200,1)';
+    for (const d of dust){
+      ctx.globalAlpha = d.a;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.size, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawCanyon(){
+    if (canyon.length < 2) return;
+
+    // Convert world samples to screen-space points
+    const pts = canyon.map(c => ({ x: c.wx - scrollX, top: c.top, bot: c.bot }));
+
+    // ——— TOP wall ———
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, -10);
+    for (const p of pts) ctx.lineTo(p.x, p.top);
+    ctx.lineTo(pts[pts.length-1].x, -10);
+    ctx.closePath();
+    let grad = ctx.createLinearGradient(0, 0, 0, H*0.55);
+    grad.addColorStop(0, '#1a1226');
+    grad.addColorStop(1, '#3d1a2a');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // top edge highlight (warm rim light from below)
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].top);
+    for (const p of pts) ctx.lineTo(p.x, p.top);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255,158,110,.55)';
+    ctx.shadowColor = 'rgba(255,140,80,.8)';
+    ctx.shadowBlur = 14;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // ——— BOTTOM wall ———
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, H+10);
+    for (const p of pts) ctx.lineTo(p.x, p.bot);
+    ctx.lineTo(pts[pts.length-1].x, H+10);
+    ctx.closePath();
+    grad = ctx.createLinearGradient(0, H*0.45, 0, H);
+    grad.addColorStop(0, '#3d1a2a');
+    grad.addColorStop(0.5, '#5a1f2a');
+    grad.addColorStop(1, '#7a2c2c');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // bottom edge highlight
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].bot);
+    for (const p of pts) ctx.lineTo(p.x, p.bot);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255,180,130,.7)';
+    ctx.shadowColor = 'rgba(255,150,90,.9)';
+    ctx.shadowBlur = 16;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // subtle inner light streaks (parallax depth lines)
+    ctx.globalAlpha = 0.35;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255,200,170,.18)';
+    for (let i = 0; i < pts.length - 1; i++){
+      const a = pts[i], b = pts[i+1];
+      // a couple of inner contour lines on each wall
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.top - 14);
+      ctx.lineTo(b.x, b.top - 14);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.bot + 14);
+      ctx.lineTo(b.x, b.bot + 14);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawParticles(){
+    for (const p of particles){
+      const alpha = Math.max(0, p.life);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = `hsl(${p.hue},90%,${60 + (1-alpha)*15}%)`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * (0.6 + alpha*0.8), 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawTrail(){
+    if (craft.trail.length < 2) return;
+    for (let i = 0; i < craft.trail.length; i++){
+      const t = craft.trail[i];
+      const a = (1 - i/craft.trail.length) * 0.5;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = '#7fdbff';
+      ctx.beginPath();
+      ctx.arc(t.x - 8, t.y + 2, (1 - i/craft.trail.length)*5 + 1, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawCraft(){
+    ctx.save();
+    ctx.translate(craft.x, craft.y);
+    ctx.rotate(craft.angle);
+
+    // Engine glow halo
+    const halo = ctx.createRadialGradient(-6, 2, 0, -6, 2, 28);
+    halo.addColorStop(0, 'rgba(120,220,255,.85)');
+    halo.addColorStop(1, 'rgba(120,220,255,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(-40, -22, 60, 44);
+
+    // Body — sleek hovercraft silhouette
+    // Main hull
+    ctx.beginPath();
+    ctx.moveTo(18, 0);                  // nose
+    ctx.quadraticCurveTo(14, -10, 0, -10);
+    ctx.lineTo(-12, -8);
+    ctx.quadraticCurveTo(-18, 0, -12, 8);
+    ctx.lineTo(0, 10);
+    ctx.quadraticCurveTo(14, 10, 18, 0);
+    ctx.closePath();
+    const hull = ctx.createLinearGradient(0, -10, 0, 10);
+    hull.addColorStop(0, '#f5f5f7');
+    hull.addColorStop(0.5, '#cfd2dc');
+    hull.addColorStop(1, '#7d8595');
+    ctx.fillStyle = hull;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.6)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Cockpit canopy
+    ctx.beginPath();
+    ctx.ellipse(4, -3, 7, 4, 0, 0, Math.PI*2);
+    const cockpit = ctx.createLinearGradient(0,-7,0,1);
+    cockpit.addColorStop(0,'#1d6dff');
+    cockpit.addColorStop(1,'#0a234b');
+    ctx.fillStyle = cockpit;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.4)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+
+    // Highlight
+    ctx.beginPath();
+    ctx.ellipse(2, -5, 3, 1.2, 0, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(255,255,255,.8)';
+    ctx.fill();
+
+    // Engine core
+    ctx.beginPath();
+    ctx.arc(-12, 1, 4, 0, Math.PI*2);
+    const eng = ctx.createRadialGradient(-12, 1, 0, -12, 1, 6);
+    eng.addColorStop(0, '#ffffff');
+    eng.addColorStop(0.4, '#9be8ff');
+    eng.addColorStop(1, '#1c8fc7');
+    ctx.fillStyle = eng;
+    ctx.fill();
+
+    // Nose accent
+    ctx.beginPath();
+    ctx.moveTo(18,0);
+    ctx.lineTo(13,-2);
+    ctx.lineTo(13,2);
+    ctx.closePath();
+    ctx.fillStyle = '#ff9f6a';
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function render(){
+    let sx = 0, sy = 0;
+    if (shake > 0.5){
+      sx = (Math.random()-0.5) * shake;
+      sy = (Math.random()-0.5) * shake;
+    }
+    ctx.save();
+    ctx.translate(sx, sy);
+
+    drawBackground();
+    drawDust();
+    drawCanyon();
+    drawTrail();
+    drawCraft();
+    drawParticles();
+
+    ctx.restore();
+  }
+
+  // ——————————————————————————————————————————
+  // LOOP
+  // ——————————————————————————————————————————
+  function loop(t){
+    const dt = Math.min(0.033, (t - lastT) / 1000);
+    lastT = t;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  rebuildCanyon();
+  craft.x = W*0.32;
+  craft.y = H*0.5;
+  requestAnimationFrame(loop);
+
+  // Prevent default touch behavior
+  document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  document.addEventListener('gesturestart', e => e.preventDefault());
+
+})();
+</script>
+</body>
+</html>

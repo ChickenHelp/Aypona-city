@@ -1,0 +1,520 @@
+/* =========================================================
+   Aypona Reader — base.css
+   iOS / Apple Books-inspired design system
+   ========================================================= */
+
+/* ---------- iOS-style design tokens (light) ---------- */
+:root {
+  /* Backgrounds (mirrors iOS systemBackground hierarchy) */
+  --bg-1: #ffffff;            /* primary surface */
+  --bg-2: #f2f2f7;            /* grouped background */
+  --bg-3: #ffffff;            /* card surface */
+  --bg-elev: rgba(255,255,255,0.72); /* glass material */
+  --bg-elev-strong: rgba(255,255,255,0.86);
+
+  /* Text */
+  --text-1: #000000;
+  --text-2: rgba(60,60,67,0.60);
+  --text-3: rgba(60,60,67,0.30);
+
+  /* Separators */
+  --sep:    rgba(60,60,67,0.29);
+  --sep-2:  rgba(60,60,67,0.12);
+
+  /* Accent */
+  --accent: #007aff;
+  --accent-soft: rgba(0,122,255,0.12);
+  --danger: #ff3b30;
+  --warn:   #ff9500;
+  --success:#34c759;
+  --gold:   #ffcc00;
+
+  /* Radii (Apple loves generous corners) */
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-xl: 28px;
+
+  /* Shadows — soft and layered */
+  --shadow-1: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-2: 0 4px 14px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-3: 0 12px 32px rgba(0,0,0,0.10), 0 2px 6px rgba(0,0,0,0.06);
+  --shadow-cover: 0 6px 18px rgba(0,0,0,0.18), 0 1px 2px rgba(0,0,0,0.10);
+
+  /* The signature iOS spring ease */
+  --ease-ios:    cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-soft:   cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snappy: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Layout */
+  --tabbar-h: 76px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top:    env(safe-area-inset-top, 0px);
+}
+
+/* ---------- Dark theme ---------- */
+[data-theme="dark"] {
+  --bg-1: #000000;
+  --bg-2: #1c1c1e;
+  --bg-3: #1c1c1e;
+  --bg-elev: rgba(28,28,30,0.72);
+  --bg-elev-strong: rgba(28,28,30,0.92);
+  --text-1: #ffffff;
+  --text-2: rgba(235,235,245,0.60);
+  --text-3: rgba(235,235,245,0.30);
+  --sep:    rgba(84,84,88,0.65);
+  --sep-2:  rgba(84,84,88,0.30);
+  --accent: #0a84ff;
+  --accent-soft: rgba(10,132,255,0.18);
+  --danger: #ff453a;
+  --shadow-cover: 0 6px 22px rgba(0,0,0,0.55), 0 2px 4px rgba(0,0,0,0.4);
+}
+
+/* Auto theme — mirrors system preference */
+@media (prefers-color-scheme: dark) {
+  [data-theme="auto"] {
+    --bg-1: #000000;
+    --bg-2: #1c1c1e;
+    --bg-3: #1c1c1e;
+    --bg-elev: rgba(28,28,30,0.72);
+    --bg-elev-strong: rgba(28,28,30,0.92);
+    --text-1: #ffffff;
+    --text-2: rgba(235,235,245,0.60);
+    --text-3: rgba(235,235,245,0.30);
+    --sep:    rgba(84,84,88,0.65);
+    --sep-2:  rgba(84,84,88,0.30);
+    --accent: #0a84ff;
+    --accent-soft: rgba(10,132,255,0.18);
+    --danger: #ff453a;
+    --shadow-cover: 0 6px 22px rgba(0,0,0,0.55), 0 2px 4px rgba(0,0,0,0.4);
+  }
+}
+
+/* =========================================================
+   Reset & global
+   ========================================================= */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg-2);
+  color: var(--text-1);
+  /* SF Pro stack — Apple's system font */
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+               system-ui, "Segoe UI", Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  /* Disable iOS bounce/over-scroll color */
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  transition: background-color 0.3s var(--ease-soft), color 0.3s var(--ease-soft);
+}
+
+body { padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom)); }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+input, select, textarea { font: inherit; color: inherit; }
+img, svg { display: block; max-width: 100%; }
+h1, h2, h3, h4, p { margin: 0; }
+
+/* =========================================================
+   Views (route-like containers)
+   ========================================================= */
+.view {
+  display: none;
+  min-height: 100vh;
+  animation: viewFadeIn 0.32s var(--ease-soft);
+}
+.view--active { display: block; }
+
+@keyframes viewFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* =========================================================
+   Library header (large iOS title + search + segmented)
+   ========================================================= */
+.lib-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding: calc(var(--safe-top) + 8px) 20px 12px;
+  background: var(--bg-elev);
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  border-bottom: 0.5px solid var(--sep-2);
+}
+
+.lib-header__top {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.lib-header__title {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em; /* tight, Apple-like */
+  line-height: 1.1;
+}
+
+/* Apple-style icon button */
+.icon-btn {
+  width: 36px; height: 36px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: none; border-radius: 50%;
+  background: var(--bg-2);
+  color: var(--text-1);
+  transition: transform 0.18s var(--ease-ios), background 0.18s var(--ease-soft);
+}
+.icon-btn svg { width: 18px; height: 18px; }
+.icon-btn:active { transform: scale(0.92); }
+.icon-btn--accent { background: var(--accent); color: #fff; }
+
+/* iOS-style search */
+.lib-search {
+  position: relative;
+  margin-bottom: 12px;
+}
+.lib-search__icon {
+  position: absolute;
+  left: 12px; top: 50%; transform: translateY(-50%);
+  width: 16px; height: 16px;
+  color: var(--text-2);
+  pointer-events: none;
+}
+.lib-search__input {
+  width: 100%;
+  padding: 9px 12px 9px 36px;
+  background: var(--bg-2);
+  border: none;
+  border-radius: 10px;
+  font-size: 17px;
+  outline: none;
+}
+[data-theme="dark"] .lib-search__input,
+[data-theme="auto"] .lib-search__input {
+  background: rgba(118,118,128,0.24);
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme="auto"] .lib-search__input { background: rgba(118,118,128,0.24); }
+}
+
+/* iOS segmented control */
+.segmented {
+  display: inline-flex;
+  background: var(--bg-2);
+  padding: 2px;
+  border-radius: 9px;
+  gap: 0;
+  width: 100%;
+}
+[data-theme="dark"] .segmented,
+[data-theme="auto"] .segmented {
+  background: rgba(118,118,128,0.24);
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme="auto"] .segmented { background: rgba(118,118,128,0.24); }
+}
+
+.segmented__item {
+  flex: 1;
+  padding: 7px 12px;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-1);
+  border-radius: 7px;
+  transition: background 0.25s var(--ease-soft), transform 0.18s var(--ease-ios), box-shadow 0.25s var(--ease-soft);
+}
+.segmented__item--active {
+  background: var(--bg-1);
+  box-shadow: var(--shadow-1), 0 0 0 0.5px var(--sep-2);
+  font-weight: 600;
+}
+.segmented__item:active { transform: scale(0.97); }
+
+.segmented--full { width: 100%; }
+
+/* =========================================================
+   Buttons
+   ========================================================= */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 12px 22px;
+  border: none; border-radius: 980px; /* full pill */
+  font-size: 17px; font-weight: 600;
+  transition: transform 0.18s var(--ease-ios), background 0.2s var(--ease-soft), opacity 0.2s;
+}
+.btn:active { transform: scale(0.96); opacity: 0.92; }
+.btn--primary { background: var(--accent); color: #fff; }
+.btn--ghost   { background: var(--bg-2); color: var(--text-1); }
+
+/* =========================================================
+   Bottom tab bar — the signature iOS glass material
+   ========================================================= */
+.tabbar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 100;
+  display: flex; justify-content: space-around;
+  padding: 6px 0 calc(6px + var(--safe-bottom));
+  background: var(--bg-elev-strong);
+  backdrop-filter: saturate(180%) blur(28px);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  border-top: 0.5px solid var(--sep-2);
+  transition: transform 0.32s var(--ease-soft), opacity 0.32s var(--ease-soft);
+}
+.tabbar--hidden { transform: translateY(110%); pointer-events: none; }
+
+.tabbar__item {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  flex: 1;
+  padding: 6px 4px;
+  background: none; border: none;
+  color: var(--text-2);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition: color 0.2s var(--ease-soft), transform 0.2s var(--ease-ios);
+}
+.tabbar__item svg { width: 24px; height: 24px; }
+.tabbar__item:active { transform: scale(0.92); }
+.tabbar__item--active { color: var(--accent); }
+
+/* =========================================================
+   Drop zone overlay
+   ========================================================= */
+.dropzone {
+  position: fixed; inset: 0;
+  z-index: 200;
+  background: rgba(0,122,255,0.10);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: none;
+  align-items: center; justify-content: center;
+  pointer-events: none;
+  animation: dzIn 0.2s var(--ease-soft);
+}
+.dropzone--active { display: flex; }
+@keyframes dzIn { from { opacity: 0; } to { opacity: 1; } }
+
+.dropzone__pill {
+  background: var(--bg-1);
+  color: var(--accent);
+  padding: 22px 32px;
+  border-radius: var(--r-lg);
+  display: flex; align-items: center; gap: 12px;
+  font-weight: 600; font-size: 17px;
+  box-shadow: var(--shadow-3);
+  border: 2px dashed var(--accent);
+}
+.dropzone__pill svg { width: 24px; height: 24px; }
+
+/* =========================================================
+   Empty state
+   ========================================================= */
+.empty {
+  padding: 80px 24px;
+  text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+}
+.empty__art {
+  width: 84px; height: 84px;
+  display: grid; place-items: center;
+  border-radius: var(--r-lg);
+  background: var(--bg-2);
+  color: var(--text-2);
+}
+.empty__art svg { width: 44px; height: 44px; }
+.empty__title { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+.empty__sub { color: var(--text-2); font-size: 15px; max-width: 280px; }
+
+/* =========================================================
+   Toast (iOS-style "pill" notification)
+   ========================================================= */
+.toast {
+  position: fixed;
+  left: 50%; bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 16px);
+  transform: translateX(-50%) translateY(120%);
+  z-index: 300;
+  background: var(--bg-elev-strong);
+  color: var(--text-1);
+  padding: 12px 20px;
+  border-radius: 980px;
+  font-size: 15px; font-weight: 500;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-3);
+  border: 0.5px solid var(--sep-2);
+  transition: transform 0.45s var(--ease-soft), opacity 0.3s;
+  opacity: 0;
+}
+.toast--visible {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+/* =========================================================
+   Settings
+   ========================================================= */
+.settings {
+  padding: 12px 20px 40px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+.settings__section {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  margin: 24px 8px 8px;
+}
+.settings__section:first-of-type { margin-top: 8px; }
+
+.settings__group {
+  background: var(--bg-1);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-1), 0 0 0 0.5px var(--sep-2);
+}
+.settings__row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  width: 100%;
+  background: transparent;
+  border: none;
+  text-align: left;
+  font-size: 17px;
+  color: var(--text-1);
+}
+.settings__row + .settings__row { border-top: 0.5px solid var(--sep-2); }
+.settings__label { font-weight: 400; }
+.settings__value { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.settings__row--danger { color: var(--danger); justify-content: center; font-weight: 500; }
+.settings__row--danger:active { background: var(--bg-2); }
+
+.settings__footer {
+  margin-top: 28px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-3);
+  line-height: 1.6;
+}
+
+/* iOS slider */
+.ios-slider {
+  -webkit-appearance: none; appearance: none;
+  width: 100%;
+  height: 4px;
+  background: var(--sep);
+  border-radius: 2px;
+  outline: none;
+}
+.ios-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px; height: 28px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.10), 0 4px 12px rgba(0,0,0,0.12);
+  cursor: pointer;
+  transition: transform 0.15s var(--ease-ios);
+}
+.ios-slider::-webkit-slider-thumb:active { transform: scale(1.1); }
+.ios-slider::-moz-range-thumb {
+  width: 28px; height: 28px;
+  background: #fff;
+  border: none; border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.10), 0 4px 12px rgba(0,0,0,0.12);
+}
+
+/* iOS select */
+.ios-select {
+  background: var(--bg-2);
+  border: none;
+  border-radius: var(--r-xs);
+  padding: 6px 28px 6px 10px;
+  font-size: 15px;
+  color: var(--text-1);
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+}
+
+/* =========================================================
+   Context menu (long-press on book)
+   ========================================================= */
+.ctx-menu {
+  position: fixed; inset: 0;
+  z-index: 250;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.ctx-menu[hidden] { display: none; }
+.ctx-menu__backdrop {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0.32);
+  backdrop-filter: blur(2px);
+  animation: fadeIn 0.2s var(--ease-soft);
+}
+.ctx-menu__panel {
+  position: relative;
+  margin: 0 12px calc(var(--safe-bottom) + 24px);
+  background: var(--bg-elev-strong);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border-radius: 14px;
+  width: 100%; max-width: 360px;
+  overflow: hidden;
+  box-shadow: var(--shadow-3);
+  animation: ctxIn 0.32s var(--ease-soft);
+}
+@keyframes ctxIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.ctx-menu__item {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%;
+  padding: 16px 18px;
+  background: transparent; border: none;
+  font-size: 17px;
+  color: var(--text-1);
+  text-align: left;
+}
+.ctx-menu__item + .ctx-menu__item { border-top: 0.5px solid var(--sep-2); }
+.ctx-menu__item:active { background: var(--bg-2); }
+.ctx-menu__item svg { width: 18px; height: 18px; }
+.ctx-menu__item--danger { color: var(--danger); }
+
+/* =========================================================
+   Helpers
+   ========================================================= */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+
+/* iOS-inspired focus ring */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Larger screens — center content nicely */
+@media (min-width: 768px) {
+  .lib-header,
+  .empty,
+  .grid { max-width: 980px; margin-left: auto; margin-right: auto; }
+}

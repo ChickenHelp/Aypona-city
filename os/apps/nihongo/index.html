@@ -1,0 +1,2516 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#F5F5F7" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="apple-touch-icon" href="favicon.svg" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <title>NIHONGO QUEST</title>
+  <style>
+    /* ─────────────────────────────────────────────
+       NIHONGO QUEST v3 — Neo-Retro Apple
+       Single-file SPA (HTML + CSS + JS)
+       ───────────────────────────────────────────── */
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; height: 100dvh;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      position: fixed; width: 100%;
+    }
+    button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+    button:focus { outline: none; }
+
+    :root {
+      --bg: #F5F5F7;
+      --bg-elev: #FFFFFF;
+      --text: #1D1D1F;
+      --text-muted: #6E6E73;
+      --text-soft: #86868B;
+      --hairline: rgba(0, 0, 0, 0.08);
+      --hairline-strong: rgba(0, 0, 0, 0.14);
+
+      --surface: rgba(255, 255, 255, 0.85);
+      --shadow-1: 0 2px 8px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06);
+      --shadow-2: 0 12px 28px rgba(0, 0, 0, 0.10), 0 4px 8px rgba(0, 0, 0, 0.04);
+      --shadow-3: 0 24px 48px rgba(0, 0, 0, 0.18), 0 8px 16px rgba(0, 0, 0, 0.08);
+
+      --ios-blue: #007AFF;
+      --ios-green: #34C759;
+      --ios-red: #FF3B30;
+      --ios-orange: #FF9500;
+      --ios-yellow: #FFCC00;
+      --ios-purple: #AF52DE;
+      --ios-gray: #8E8E93;
+      --ios-pink: #FF2D55;
+      --ios-mint: #00C7BE;
+
+      --village-bg: #FFF4C9;
+      --village-edge: #F2C744;
+      --village-tile: #FFE9A0;
+      --village-grass: #FFD96B;
+
+      --forest-bg: #D7EFD2;
+      --forest-edge: #4CB14F;
+      --forest-tile: #B7E2B0;
+      --forest-grass: #8DCB87;
+
+      --school-bg: #D6E6FF;
+      --school-edge: #3D87F5;
+      --school-tile: #B6D2FB;
+      --school-grass: #88B5F4;
+
+      --locked-bg: #E8E8ED;
+      --locked-edge: #C7C7CC;
+
+      --radius: 20px;
+      --radius-sm: 12px;
+      --radius-lg: 28px;
+      --radius-pill: 999px;
+
+      --font-sys: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+                  "Helvetica Neue", Helvetica, Arial, "Segoe UI", system-ui, sans-serif;
+      --font-jp: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic",
+                 "Noto Sans JP", -apple-system, sans-serif;
+    }
+
+    body {
+      font-family: var(--font-sys);
+      color: var(--text);
+      background:
+        radial-gradient(1200px 600px at 80% -10%, #EDE6FF 0%, transparent 60%),
+        radial-gradient(900px 500px at -10% 110%, #DCEEFF 0%, transparent 55%),
+        var(--bg);
+      letter-spacing: -0.01em;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #app {
+      height: 100dvh;
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 10px;
+      padding: max(env(safe-area-inset-top), 10px) 12px max(env(safe-area-inset-bottom), 10px);
+      position: relative;
+    }
+
+    /* ═════════════ HUD ═════════════ */
+    #hud {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-1);
+    }
+
+    .zone-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: var(--village-bg);
+      color: var(--text);
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 220ms ease;
+    }
+    .zone-pill .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--village-edge);
+      transition: background 220ms ease;
+    }
+    .zone-pill[data-zone="forest"] { background: var(--forest-bg); }
+    .zone-pill[data-zone="forest"] .dot { background: var(--forest-edge); }
+    .zone-pill[data-zone="school"] { background: var(--school-bg); }
+    .zone-pill[data-zone="school"] .dot { background: var(--school-edge); }
+
+    #xp-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-width: 0;
+    }
+    #level-num {
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .badges-row {
+      display: inline-flex;
+      gap: 3px;
+      align-items: center;
+    }
+    .badge-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      border: 1.5px solid var(--locked-edge);
+      background: transparent;
+      transition: all 360ms cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+    .badge-dot.earned {
+      border-color: transparent;
+      background: var(--village-edge);
+      box-shadow: 0 0 6px rgba(242, 199, 68, 0.5);
+    }
+    .badge-dot.earned[data-zone="forest"] {
+      background: var(--forest-edge);
+      box-shadow: 0 0 6px rgba(76, 177, 79, 0.5);
+    }
+    .badge-dot.earned[data-zone="school"] {
+      background: var(--school-edge);
+      box-shadow: 0 0 6px rgba(61, 135, 245, 0.5);
+    }
+    .badge-dot.pop { animation: badgePop 700ms cubic-bezier(0.22, 1.4, 0.36, 1); }
+    @keyframes badgePop {
+      0%   { transform: scale(0); }
+      50%  { transform: scale(1.6); }
+      100% { transform: scale(1); }
+    }
+
+    .streak-flame {
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px 6px;
+      background: linear-gradient(135deg, #FF9500, #FF3B30);
+      color: white;
+      border-radius: var(--radius-pill);
+      font-weight: 700;
+      opacity: 0;
+      transform: scale(0.6);
+      transition: opacity 220ms ease, transform 220ms cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+    .streak-flame.show { opacity: 1; transform: scale(1); }
+    .streak-flame.bump { animation: streakBump 360ms cubic-bezier(0.22, 1.4, 0.36, 1); }
+    @keyframes streakBump {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.25); }
+      100% { transform: scale(1); }
+    }
+    .streak-flame.gold {
+      background: linear-gradient(135deg, #FFD60A, #FF9500);
+      box-shadow: 0 0 12px rgba(255, 204, 0, 0.5);
+    }
+
+    #xp-bar {
+      flex: 1;
+      height: 8px;
+      background: var(--hairline);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+    #xp-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--ios-blue), #5856D6);
+      border-radius: inherit;
+      transition: width 480ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #xp-text {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      min-width: 48px;
+      text-align: right;
+    }
+
+    .icon-btn {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      display: grid; place-items: center;
+      background: rgba(0,0,0,0.04);
+      transition: transform 120ms ease, background 120ms ease;
+      font-size: 15px;
+    }
+    .icon-btn:active { transform: scale(0.92); background: rgba(0,0,0,0.08); }
+
+    /* ═════════════ STAGE ═════════════ */
+    #stage {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 0;
+    }
+
+    #map-frame {
+      width: min(100%, calc(100dvh - 280px));
+      aspect-ratio: 1 / 1;
+      max-width: 480px;
+      background: var(--bg-elev);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--hairline);
+      box-shadow: var(--shadow-2), inset 0 0 0 1px rgba(255,255,255,0.6);
+      padding: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #map-grid {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      grid-template-rows: repeat(10, 1fr);
+      gap: 2px;
+      position: relative;
+    }
+
+    .tile {
+      border-radius: 6px;
+      position: relative;
+      transition: background 320ms ease, opacity 320ms ease;
+    }
+    .tile.village { background: var(--village-tile); }
+    .tile.village.alt { background: color-mix(in srgb, var(--village-tile) 70%, white); }
+    .tile.forest  { background: var(--forest-tile); }
+    .tile.forest.alt  { background: color-mix(in srgb, var(--forest-tile) 70%, white); }
+    .tile.school  { background: var(--school-tile); }
+    .tile.school.alt  { background: color-mix(in srgb, var(--school-tile) 70%, white); }
+    .tile.locked  { background: var(--locked-bg); opacity: 0.6; }
+    .tile.gate    {
+      background: repeating-linear-gradient(45deg, #E5E5EA, #E5E5EA 4px, #D1D1D6 4px, #D1D1D6 8px);
+    }
+    .tile.gate.open { background: #EFEFF4; }
+
+    .tile.grass.village { background: var(--village-grass); }
+    .tile.grass.forest  { background: var(--forest-grass); }
+    .tile.grass.school  { background: var(--school-grass); }
+    .tile.grass::after {
+      content: "〜";
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 80%;
+      font-weight: 700;
+      color: rgba(0, 0, 0, 0.18);
+      pointer-events: none;
+      letter-spacing: -0.1em;
+    }
+
+    /* Player & NPC */
+    .actor {
+      position: absolute;
+      width: calc(10% - 2px);
+      height: calc(10% - 2px);
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+      z-index: 2;
+    }
+    .actor .body {
+      width: 78%; height: 78%;
+      border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: clamp(14px, 3.6vw, 20px);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.18), inset 0 -2px 0 rgba(0,0,0,0.06);
+      background: white;
+    }
+    #player .body {
+      background: linear-gradient(160deg, #FFD60A, #FF9500);
+      color: white;
+      font-weight: 700;
+      transition: transform 160ms ease;
+    }
+    #player.walk .body { animation: walkBounce 280ms ease-out; }
+    @keyframes walkBounce {
+      0%   { transform: translateY(0) scale(1); }
+      40%  { transform: translateY(-12%) scale(1.03, 0.97); }
+      100% { transform: translateY(0) scale(1); }
+    }
+    .npc .body { background: linear-gradient(160deg, #FFFFFF, #F2F2F7); }
+    /* Boss : auréole subtile */
+    .npc.boss .body {
+      box-shadow: 0 0 0 2px var(--ios-purple), 0 2px 6px rgba(0,0,0,0.18), inset 0 -2px 0 rgba(0,0,0,0.06);
+    }
+    .npc.boss::before {
+      background: radial-gradient(circle, var(--ios-purple) 0%, transparent 70%);
+    }
+    .npc.defeated .body {
+      filter: grayscale(0.7);
+      opacity: 0.45;
+    }
+    .npc.defeated::after {
+      content: "✓";
+      position: absolute;
+      bottom: -2px; right: -2px;
+      width: 38%; height: 38%;
+      border-radius: 50%;
+      background: var(--ios-green);
+      color: white;
+      font-size: clamp(8px, 2vw, 11px);
+      font-weight: 800;
+      display: grid; place-items: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+    .npc::before {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--ios-blue) 0%, transparent 70%);
+      opacity: 0;
+      animation: ping 1800ms ease-in-out infinite;
+    }
+    .npc.defeated::before { display: none; }
+    @keyframes ping {
+      0%, 100% { opacity: 0; transform: scale(0.8); }
+      50% { opacity: 0.18; transform: scale(1.1); }
+    }
+
+    .zone-banner {
+      position: absolute;
+      top: 12px; left: 50%;
+      transform: translate(-50%, -10px);
+      background: var(--surface);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--hairline);
+      box-shadow: var(--shadow-2);
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 320ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 5;
+      white-space: nowrap;
+    }
+    .zone-banner.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    .zone-banner.wild {
+      background: linear-gradient(135deg, var(--ios-purple), var(--ios-pink));
+      color: white;
+      border-color: transparent;
+    }
+    .zone-banner.crit {
+      background: linear-gradient(135deg, var(--ios-yellow), var(--ios-orange));
+      color: white;
+      border-color: transparent;
+      font-weight: 700;
+    }
+    .zone-banner.item {
+      background: linear-gradient(135deg, #FFE0EC, #FFB7CD);
+      color: #8B0040;
+      border-color: transparent;
+    }
+
+    /* ═════════════ DIALOG ═════════════ */
+    #dialog {
+      position: absolute;
+      left: 8px; right: 8px;
+      bottom: 8px;
+      background: var(--surface);
+      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-3);
+      padding: 14px 16px 16px;
+      transform: translateY(120%);
+      opacity: 0;
+      transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+      pointer-events: none;
+      z-index: 10;
+    }
+    #dialog.show {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .dialog-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ios-blue);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .dialog-name.boss { color: var(--ios-purple); }
+    .dialog-text {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--text);
+    }
+    .dialog-text ruby rt {
+      font-size: 0.55em;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .dialog-hint {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--text-soft);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .kbd {
+      display: inline-grid;
+      place-items: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 5px;
+      background: rgba(0,0,0,0.06);
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    /* ═════════════ QUIZ ═════════════ */
+    #quiz {
+      position: absolute;
+      inset: 0;
+      background: var(--bg);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      padding: 18px;
+      gap: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 280ms ease;
+      z-index: 20;
+    }
+    #quiz.show { opacity: 1; pointer-events: auto; }
+
+    .quiz-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .quiz-progress { display: flex; gap: 4px; }
+    .quiz-progress span {
+      width: 16px; height: 4px;
+      background: var(--hairline);
+      border-radius: 2px;
+      transition: background 200ms ease;
+    }
+    .quiz-progress span.active  { background: var(--ios-blue); }
+    .quiz-progress span.correct { background: var(--ios-green); }
+    .quiz-progress span.wrong   { background: var(--ios-red); }
+    .quiz-progress span.crit    { background: var(--ios-yellow); box-shadow: 0 0 4px rgba(255,204,0,0.6); }
+
+    /* Timer ring autour du mot */
+    .quiz-prompt {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+      position: relative;
+    }
+    .quiz-question-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .quiz-question-label.reverse {
+      color: var(--ios-purple);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .quiz-word {
+      font-family: var(--font-jp);
+      font-size: clamp(48px, 13vw, 88px);
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1;
+      transition: font-size 200ms ease, font-family 0ms;
+    }
+    .quiz-word.fr-mode {
+      font-family: var(--font-sys);
+      font-size: clamp(28px, 7vw, 48px);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .quiz-word ruby rt {
+      font-size: 0.28em;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    /* Timer crit zone — barre fine */
+    .quiz-timer {
+      width: 80%;
+      max-width: 200px;
+      height: 4px;
+      background: var(--hairline);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 6px;
+      position: relative;
+    }
+    .quiz-timer-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--ios-yellow), var(--ios-orange));
+      border-radius: inherit;
+      width: 100%;
+      transform-origin: left;
+      transition: none;
+    }
+    .quiz-timer.crit-zone .quiz-timer-fill {
+      background: linear-gradient(90deg, var(--ios-yellow), var(--ios-orange));
+    }
+    .quiz-timer.warn-zone .quiz-timer-fill {
+      background: linear-gradient(90deg, var(--ios-orange), var(--ios-red));
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: 10px;
+    }
+    .quiz-btn {
+      width: 100%;
+      padding: 16px 18px;
+      background: var(--bg-elev);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text);
+      text-align: left;
+      transition: transform 120ms ease, background 160ms ease, border-color 160ms ease, opacity 200ms ease;
+      box-shadow: var(--shadow-1);
+    }
+    .quiz-btn .jp-opt {
+      font-family: var(--font-jp);
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .quiz-btn .jp-opt ruby rt {
+      font-size: 0.4em;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+    .quiz-btn:active { transform: scale(0.98); }
+    .quiz-btn.correct {
+      background: color-mix(in srgb, var(--ios-green) 18%, white);
+      border-color: var(--ios-green);
+      color: #006B2B;
+    }
+    .quiz-btn.wrong {
+      background: color-mix(in srgb, var(--ios-red) 16%, white);
+      border-color: var(--ios-red);
+      color: #8B0000;
+    }
+    .quiz-btn[disabled] { pointer-events: none; }
+    .quiz-btn.eaten { opacity: 0.25; filter: grayscale(0.5); }
+
+    .shake { animation: shake 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+    @keyframes shake {
+      10%, 90% { transform: translateX(-1px); }
+      20%, 80% { transform: translateX(2px); }
+      30%, 50%, 70% { transform: translateX(-4px); }
+      40%, 60% { transform: translateX(4px); }
+    }
+
+    .particles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 30;
+    }
+    .particle {
+      position: absolute;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--ios-green);
+      box-shadow: 0 0 12px rgba(52, 199, 89, 0.6);
+      animation: burst 720ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes burst {
+      0%   { transform: translate(0,0) scale(0.6); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+    }
+
+    /* Mochi FAB dans le quiz */
+    .mochi-fab {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: linear-gradient(160deg, #FFE4ED, #FFB7CD);
+      border: 2px solid white;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      box-shadow: 0 6px 14px rgba(255, 110, 144, 0.32), inset 0 -2px 0 rgba(255, 110, 144, 0.18);
+      z-index: 10;
+      transition: transform 120ms ease, opacity 200ms ease, filter 200ms ease;
+    }
+    .mochi-fab .count {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      background: var(--ios-pink);
+      color: white;
+      font-size: 11px;
+      border-radius: var(--radius-pill);
+      min-width: 18px;
+      height: 18px;
+      display: grid;
+      place-items: center;
+      padding: 0 4px;
+      font-weight: 700;
+      font-family: var(--font-sys);
+      border: 2px solid white;
+    }
+    .mochi-fab:active { transform: scale(0.92); }
+    .mochi-fab.disabled, .mochi-fab[disabled] {
+      opacity: 0.35;
+      pointer-events: none;
+      filter: grayscale(0.6);
+    }
+    .mochi-fab.bump { animation: mochiBump 420ms cubic-bezier(0.22, 1.4, 0.36, 1); }
+    @keyframes mochiBump {
+      0% { transform: scale(1); }
+      40% { transform: scale(0.7); }
+      100% { transform: scale(1); }
+    }
+
+    #fade {
+      position: fixed;
+      inset: 0;
+      background: white;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 320ms ease;
+      z-index: 100;
+    }
+    #fade.show { opacity: 1; pointer-events: auto; }
+
+    /* ═════════════ CONTROLS ═════════════ */
+    #controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: end;
+      gap: 12px;
+      padding: 0 4px;
+    }
+
+    #dpad {
+      position: relative;
+      width: 156px;
+      height: 156px;
+      justify-self: start;
+      touch-action: none;
+    }
+    .dpad-btn {
+      position: absolute;
+      width: 52px; height: 52px;
+      background: var(--surface);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--hairline);
+      display: grid; place-items: center;
+      box-shadow: var(--shadow-1);
+      transition: transform 100ms ease, background 100ms ease;
+      color: var(--text);
+      touch-action: none;
+    }
+    .dpad-btn:active, .dpad-btn.held {
+      transform: scale(0.92);
+      background: rgba(0,0,0,0.08);
+    }
+    .dpad-btn .arrow { width: 18px; height: 18px; display: block; }
+    .dpad-btn[data-dir="up"]    { top: 0;   left: 52px; border-radius: 18px 18px 8px 8px; }
+    .dpad-btn[data-dir="down"]  { bottom: 0; left: 52px; border-radius: 8px 8px 18px 18px; }
+    .dpad-btn[data-dir="left"]  { left: 0;  top: 52px; border-radius: 18px 8px 8px 18px; }
+    .dpad-btn[data-dir="right"] { right: 0; top: 52px; border-radius: 8px 18px 18px 8px; }
+
+    #action-area {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: end;
+      justify-self: end;
+    }
+    #action-btn {
+      width: 84px; height: 84px;
+      border-radius: 50%;
+      background: linear-gradient(160deg, var(--ios-blue), #5856D6);
+      color: white;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      box-shadow: 0 12px 24px rgba(0, 122, 255, 0.32), inset 0 -4px 0 rgba(0,0,0,0.12);
+      transition: transform 100ms ease, box-shadow 200ms ease;
+    }
+    #action-btn:active {
+      transform: scale(0.94);
+      box-shadow: 0 6px 12px rgba(0, 122, 255, 0.4), inset 0 -2px 0 rgba(0,0,0,0.12);
+    }
+
+    /* ═════════════ MODALS ═════════════ */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 280ms ease;
+    }
+    .modal-bg.show { opacity: 1; pointer-events: auto; }
+
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      max-height: calc(100dvh - 32px);
+      background: var(--bg-elev);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-3);
+      transform: scale(0.94);
+      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-bg.show .modal { transform: scale(1); }
+
+    .modal-head {
+      padding: 20px 22px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .modal-head h2 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .modal-head .sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .modal-close {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.06);
+      display: grid; place-items: center;
+      flex-shrink: 0;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+    .modal-close:active { background: rgba(0,0,0,0.12); }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      flex: 1;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .modal-foot {
+      padding: 12px 18px max(env(safe-area-inset-bottom), 16px);
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--bg-elev);
+    }
+
+    .step {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid var(--hairline);
+    }
+    .step:first-of-type { border-top: none; }
+    .step .ico {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--ios-blue) 14%, white);
+      color: var(--ios-blue);
+      display: grid; place-items: center;
+      flex-shrink: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .step .ico.green  { background: color-mix(in srgb, var(--ios-green) 14%, white); color: var(--ios-green); }
+    .step .ico.orange { background: color-mix(in srgb, var(--ios-orange) 14%, white); color: var(--ios-orange); }
+    .step .ico.purple { background: color-mix(in srgb, var(--ios-purple) 14%, white); color: var(--ios-purple); }
+    .step .ico.pink   { background: color-mix(in srgb, var(--ios-pink) 14%, white); color: var(--ios-pink); }
+    .step .ico.yellow { background: color-mix(in srgb, var(--ios-yellow) 18%, white); color: #B07A00; }
+    .step .label { font-size: 14px; font-weight: 600; }
+    .step .desc { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      background: var(--ios-blue);
+      color: white;
+      border-radius: var(--radius-sm);
+      font-size: 16px;
+      font-weight: 600;
+      transition: transform 100ms ease, opacity 200ms ease;
+    }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary[disabled] { opacity: 0.4; pointer-events: none; }
+    .btn-primary.success { background: var(--ios-green); }
+
+    .btn-text {
+      padding: 8px;
+      font-size: 13px;
+      color: var(--ios-red);
+      font-weight: 500;
+      text-align: center;
+    }
+
+    /* ═════════════ JOURNAL ═════════════ */
+    .journal-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      padding: 10px 4px;
+      background: var(--bg);
+      border-radius: var(--radius-sm);
+      text-align: center;
+    }
+    .stat-card .num {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-card .lbl {
+      font-size: 9px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-top: 2px;
+      font-weight: 600;
+    }
+    .stat-card .num small {
+      color: var(--text-soft); font-size: 12px; font-weight: 600;
+    }
+
+    .journal-zone { margin-bottom: 18px; }
+    .journal-zone-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 4px 8px;
+    }
+    .journal-zone-head .zname {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .journal-zone-head .zname::before {
+      content: "";
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--village-edge);
+    }
+    .journal-zone[data-zone="forest"] .zname::before { background: var(--forest-edge); }
+    .journal-zone[data-zone="school"] .zname::before { background: var(--school-edge); }
+    .journal-zone-head .zcount {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .badge-mini {
+      display: inline-grid; place-items: center;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: var(--ios-purple);
+      color: white;
+      font-size: 9px;
+      font-weight: 800;
+    }
+    .journal-zone[data-zone="village"] .badge-mini { background: var(--village-edge); color: #5C4500; }
+    .journal-zone[data-zone="forest"]  .badge-mini { background: var(--forest-edge); }
+    .journal-zone[data-zone="school"]  .badge-mini { background: var(--school-edge); }
+
+    .word-list {
+      background: var(--bg);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+    .word-row {
+      display: grid;
+      grid-template-columns: minmax(70px, auto) 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 14px;
+      border-top: 1px solid var(--hairline);
+    }
+    .word-row:first-child { border-top: none; }
+    .word-row.locked { opacity: 0.45; }
+    .word-row .jp {
+      font-family: var(--font-jp);
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .word-row .jp ruby rt {
+      font-size: 0.45em;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+    .word-row .fr {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .word-row.locked .jp { color: var(--text-soft); }
+    .word-row.locked .fr { color: var(--text-soft); }
+
+    .mastery {
+      display: inline-flex;
+      gap: 3px;
+    }
+    .mastery .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--hairline-strong);
+    }
+    .mastery .dot.on { background: var(--ios-green); }
+    .mastery.full .dot.on {
+      background: var(--ios-yellow);
+      box-shadow: 0 0 4px rgba(255, 204, 0, 0.5);
+    }
+
+    /* ═════════════ REVIEW SUMMARY ═════════════ */
+    #review-summary {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      z-index: 250;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 320ms ease;
+    }
+    #review-summary.show { opacity: 1; pointer-events: auto; }
+    .summary-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--bg-elev);
+      border-radius: var(--radius-lg);
+      padding: 28px 24px 20px;
+      text-align: center;
+      box-shadow: var(--shadow-3);
+      transform: scale(0.94);
+      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #review-summary.show .summary-card { transform: scale(1); }
+    .summary-card .emoji {
+      font-size: 56px;
+      margin-bottom: 10px;
+      display: block;
+    }
+    .summary-card h3 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+    .summary-card p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .summary-stats .stat {
+      padding: 12px 6px;
+      background: var(--bg);
+      border-radius: var(--radius-sm);
+    }
+    .summary-stats .num {
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .summary-stats .lbl {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    /* ═════════════ TOAST ═════════════ */
+    .toast-xp {
+      position: fixed;
+      top: 80px;
+      left: 50%;
+      transform: translate(-50%, -16px);
+      background: var(--ios-green);
+      color: white;
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: var(--shadow-2);
+      opacity: 0;
+      transition: opacity 280ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 150;
+      pointer-events: none;
+    }
+    .toast-xp.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    .toast-xp.crit { background: linear-gradient(135deg, var(--ios-yellow), var(--ios-orange)); }
+    .toast-xp.item { background: linear-gradient(135deg, #FFB7CD, var(--ios-pink)); }
+
+    @media (max-height: 680px) {
+      #map-frame { width: min(100%, calc(100dvh - 250px)); }
+      #dpad { width: 132px; height: 132px; }
+      .dpad-btn { width: 44px; height: 44px; }
+      .dpad-btn[data-dir="up"], .dpad-btn[data-dir="down"] { left: 44px; }
+      .dpad-btn[data-dir="left"], .dpad-btn[data-dir="right"] { top: 44px; }
+      #action-btn { width: 68px; height: 68px; font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- HUD -->
+    <header id="hud">
+      <span class="zone-pill" id="zone-pill" data-zone="village">
+        <span class="dot"></span>
+        <span id="zone-name">Village</span>
+      </span>
+      <div id="xp-bar-wrap">
+        <span id="level-num">
+          <span id="level-text">Niv 1</span>
+          <span class="streak-flame" id="streak-flame">🔥<span id="streak-num">0</span></span>
+          <span class="badges-row" id="badges-row">
+            <span class="badge-dot" data-zone="village"></span>
+            <span class="badge-dot" data-zone="forest"></span>
+            <span class="badge-dot" data-zone="school"></span>
+          </span>
+        </span>
+        <div id="xp-bar"><div id="xp-fill"></div></div>
+        <span id="xp-text">0 / 100</span>
+      </div>
+      <button class="icon-btn" id="journal-btn" title="Journal & Révision" aria-label="Journal">📖</button>
+    </header>
+
+    <!-- STAGE -->
+    <main id="stage">
+      <div id="map-frame">
+        <div id="map-grid" aria-label="Carte de jeu"></div>
+
+        <div class="zone-banner" id="zone-banner"></div>
+
+        <div id="dialog" role="dialog" aria-live="polite">
+          <div class="dialog-name" id="dialog-name">PNJ</div>
+          <div class="dialog-text" id="dialog-text"></div>
+          <div class="dialog-hint">
+            <span class="kbd">A</span>
+            <span>continuer</span>
+          </div>
+        </div>
+
+        <div id="quiz">
+          <div class="quiz-top">
+            <span id="quiz-zone-label">VILLAGE</span>
+            <div class="quiz-progress" id="quiz-progress"></div>
+          </div>
+          <div class="quiz-prompt">
+            <div class="quiz-question-label" id="quiz-q-label">Que signifie&nbsp;?</div>
+            <div class="quiz-word" id="quiz-word"></div>
+            <div class="quiz-timer" id="quiz-timer">
+              <div class="quiz-timer-fill" id="quiz-timer-fill"></div>
+            </div>
+          </div>
+          <div class="quiz-options" id="quiz-options"></div>
+          <div class="particles" id="particles"></div>
+          <button class="mochi-fab" id="use-mochi-btn" aria-label="Utiliser un Mochi">
+            🍡<span class="count" id="mochi-count">3</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- CONTROLS -->
+    <footer id="controls">
+      <div id="dpad" aria-label="D-Pad">
+        <button class="dpad-btn" data-dir="up" aria-label="Haut">
+          <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg>
+        </button>
+        <button class="dpad-btn" data-dir="down" aria-label="Bas">
+          <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <button class="dpad-btn" data-dir="left" aria-label="Gauche">
+          <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 6 9 12 15 18"/></svg>
+        </button>
+        <button class="dpad-btn" data-dir="right" aria-label="Droite">
+          <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
+        </button>
+      </div>
+      <div id="action-area">
+        <button id="action-btn" aria-label="Action">A</button>
+      </div>
+    </footer>
+  </div>
+
+  <div id="fade"></div>
+  <div class="toast-xp" id="toast-xp">+10 XP</div>
+
+  <!-- Onboarding modal -->
+  <div class="modal-bg" id="onboarding">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h2>NIHONGO QUEST</h2>
+          <div class="sub">Apprends le japonais en explorant.</div>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="step">
+          <div class="ico">↕</div>
+          <div>
+            <div class="label">Déplace-toi avec le D-pad</div>
+            <div class="desc">Maintiens une flèche pour avancer en continu.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="ico orange">A</div>
+          <div>
+            <div class="label">Parle aux PNJ</div>
+            <div class="desc">Les PNJ violets sont des Boss : les battre débloque la zone suivante et donne un Badge.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="ico yellow">⚡</div>
+          <div>
+            <div class="label">Sois rapide</div>
+            <div class="desc">Réponds en moins de 2&nbsp;s pour un coup critique (+50% XP). Au-delà de 8&nbsp;s, le streak retombe à zéro.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="ico purple">⇄</div>
+          <div>
+            <div class="label">Sens inversé</div>
+            <div class="desc">Une fois un mot maîtrisé (3/5), le quiz peut te demander la traduction du français vers le japonais.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="ico pink">🍡</div>
+          <div>
+            <div class="label">Mochi joker</div>
+            <div class="desc">Tu commences avec 3 Mochis. En quiz, le bouton 🍡 retire une mauvaise réponse. On en trouve dans l'herbe haute.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="ico green">〜</div>
+          <div>
+            <div class="label">Rencontres sauvages</div>
+            <div class="desc">Les tuiles « 〜 » cachent des mots à réviser ou un Mochi à ramasser.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="ico">📖</div>
+          <div>
+            <div class="label">Journal & Révision</div>
+            <div class="desc">Touche 📖 pour ouvrir le journal, voir tes badges et lancer une session de révision.</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-primary" id="onboarding-start">Commencer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Journal & Review modal -->
+  <div class="modal-bg" id="journal">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h2>Journal</h2>
+          <div class="sub" id="journal-sub">Tes mots appris</div>
+        </div>
+        <button class="modal-close" id="journal-close" aria-label="Fermer">✕</button>
+      </div>
+      <div class="modal-body" id="journal-body"></div>
+      <div class="modal-foot">
+        <button class="btn-primary" id="review-start-btn">Réviser</button>
+        <button class="btn-text" id="reset-btn">Réinitialiser la progression</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Review summary -->
+  <div id="review-summary">
+    <div class="summary-card">
+      <span class="emoji" id="summary-emoji">🎉</span>
+      <h3 id="summary-title">Session terminée</h3>
+      <p id="summary-msg">Beau travail&nbsp;!</p>
+      <div class="summary-stats">
+        <div class="stat">
+          <div class="num" id="summary-correct">0</div>
+          <div class="lbl">Justes</div>
+        </div>
+        <div class="stat">
+          <div class="num" id="summary-wrong">0</div>
+          <div class="lbl">Erreurs</div>
+        </div>
+        <div class="stat">
+          <div class="num" id="summary-streak">0</div>
+          <div class="lbl">Streak</div>
+        </div>
+      </div>
+      <button class="btn-primary success" id="summary-close">Continuer</button>
+    </div>
+  </div>
+
+  <script>
+  /* ═══════════════════════════════════════════════════════════════════
+     NIHONGO QUEST v3 — Logique de jeu (Vanilla JS)
+     Modules : Vocab · Storage · Mastery · Map · Player · UI ·
+               Quiz · Battle · Review · Journal · Game
+     Nouveautés v3 : Chrono · Reverse · Boss/Badges · Mochi
+     ═══════════════════════════════════════════════════════════════════ */
+
+  /* ─────────── 1. VOCAB ─────────── */
+  const Vocab = {
+    village: [
+      { jp: 'あ', fr: '« a »' }, { jp: 'い', fr: '« i »' }, { jp: 'う', fr: '« u »' },
+      { jp: 'え', fr: '« e »' }, { jp: 'お', fr: '« o »' },
+      { jp: 'か', fr: '« ka »' }, { jp: 'き', fr: '« ki »' }
+    ],
+    forest: [
+      { jp: 'ア', fr: '« a »' }, { jp: 'カ', fr: '« ka »' }, { jp: 'サ', fr: '« sa »' },
+      { jp: 'タ', fr: '« ta »' }, { jp: 'ナ', fr: '« na »' }, { jp: 'マ', fr: '« ma »' }
+    ],
+    school: [
+      { jp: '[学校](がっこう)', fr: 'école' },
+      { jp: '[先生](せんせい)', fr: 'professeur' },
+      { jp: '[本](ほん)',       fr: 'livre' },
+      { jp: '[友達](ともだち)', fr: 'ami' },
+      { jp: '[水](みず)',       fr: 'eau' },
+      { jp: '[食べる](たべる)', fr: 'manger' },
+      { jp: '[飲む](のむ)',     fr: 'boire' }
+    ],
+
+    decoys: {
+      village: ['« mo »', '« ne »', '« ru »', '« te »', '« sa »', '« mi »', '« no »'],
+      forest:  ['« mo »', '« ne »', '« ru »', '« te »', '« mi »', '« no »', '« hi »'],
+      school:  ['chien', 'maison', 'pleurer', 'voiture', 'soleil', 'parler', 'écouter', 'dormir', 'rouge']
+    },
+
+    parseRuby(str) {
+      return str.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<ruby>$1<rt>$2</rt></ruby>');
+    },
+
+    findWord(key) {
+      for (const zone of ['village', 'forest', 'school']) {
+        const w = Vocab[zone].find(x => x.jp === key);
+        if (w) return { ...w, zone };
+      }
+      return null;
+    }
+  };
+
+  /* ─────────── 2. STORAGE ─────────── */
+  const Storage = {
+    KEY: 'nihongoQuest.v3',
+    LEGACY_KEYS: ['nihongoQuest.v2', 'nihongoQuest.v1'],
+
+    defaults() {
+      return {
+        currentLevel: 1,
+        totalXP: 0,
+        unlockedZones: ['village'],
+        vocabInventory: [],
+        defeatedNPCs: [],
+        hasOnboarded: false,
+        wordStats: {},
+        currentStreak: 0,
+        bestStreak: 0,
+        totalCorrect: 0,
+        totalWrong: 0,
+        // v3 : nouveaux champs
+        badges: [],
+        mochis: 3,
+        criticalCount: 0
+      };
+    },
+
+    load() {
+      try {
+        let raw = localStorage.getItem(this.KEY);
+        if (!raw) {
+          // Migration depuis v2 ou v1
+          for (const lk of this.LEGACY_KEYS) {
+            const legacy = localStorage.getItem(lk);
+            if (legacy) {
+              const merged = Object.assign(this.defaults(), JSON.parse(legacy));
+              this.save(merged);
+              return merged;
+            }
+          }
+          return this.defaults();
+        }
+        return Object.assign(this.defaults(), JSON.parse(raw));
+      } catch (e) {
+        console.warn('Storage corrompu, reset.', e);
+        return this.defaults();
+      }
+    },
+
+    save(state) {
+      try { localStorage.setItem(this.KEY, JSON.stringify(state)); }
+      catch (e) { console.warn('Save échoué', e); }
+    },
+
+    reset() {
+      [this.KEY, ...this.LEGACY_KEYS].forEach(k => localStorage.removeItem(k));
+    }
+  };
+
+  /* ─────────── 3. MASTERY ─────────── */
+  const Mastery = {
+    MAX: 5,
+
+    get(key) {
+      const s = Game.state.wordStats[key];
+      return s ? s.mastery : 0;
+    },
+
+    register(key, isCorrect) {
+      const s = Game.state.wordStats[key] || { correct: 0, wrong: 0, mastery: 0 };
+      if (isCorrect) {
+        s.correct++;
+        s.mastery = Math.min(this.MAX, s.mastery + 1);
+        Game.state.totalCorrect++;
+      } else {
+        s.wrong++;
+        s.mastery = Math.max(0, s.mastery - 1);
+        Game.state.totalWrong++;
+      }
+      Game.state.wordStats[key] = s;
+    },
+
+    avg() {
+      const inv = Game.state.vocabInventory;
+      if (inv.length === 0) return 0;
+      return inv.reduce((a, k) => a + this.get(k), 0) / inv.length;
+    },
+
+    masteredCount() {
+      return Game.state.vocabInventory.filter(k => this.get(k) >= this.MAX).length;
+    }
+  };
+
+  /* ─────────── 4. MAP ─────────── */
+  const Map = {
+    SIZE: 10,
+
+    zoneOf(row) {
+      if (row <= 3) return 'village';
+      if (row <= 6) return 'forest';
+      return 'school';
+    },
+
+    GRASS: [
+      { row: 0, col: 5 }, { row: 3, col: 8 },
+      { row: 4, col: 2 }, { row: 5, col: 8 }, { row: 6, col: 0 },
+      { row: 8, col: 4 }, { row: 9, col: 1 }
+    ],
+
+    isGrass(row, col) {
+      return this.GRASS.some(g => g.row === row && g.col === col);
+    },
+
+    GATES: [
+      { row: 4, col: 4 }, { row: 4, col: 5 },
+      { row: 7, col: 4 }, { row: 7, col: 5 }
+    ],
+
+    isGate(row, col) {
+      return this.GATES.some(g => g.row === row && g.col === col);
+    },
+
+    // v3 : isBoss sur le dernier PNJ de chaque zone
+    NPCS: [
+      { id: 'v1', row: 1, col: 2, zone: 'village', name: 'Villageois', face: '🧓',
+        intro: 'Bonjour&nbsp;! Je teste les premières [voyelles](ぼいん) en hiragana.',
+        words: ['あ', 'い', 'う'] },
+      { id: 'v2', row: 2, col: 7, zone: 'village', name: 'Marchande', face: '👩',
+        intro: 'Connais-tu les autres voyelles&nbsp;?',
+        words: ['え', 'お'] },
+      { id: 'v3', row: 3, col: 4, zone: 'village', name: 'Ancien du Village', face: '🧙',
+        isBoss: true,
+        intro: 'Je garde le passage vers la forêt. Prouve-moi que tu maîtrises か et き — alors je te remettrai le Badge du Village.',
+        words: ['か', 'き'] },
+
+      { id: 'f1', row: 5, col: 1, zone: 'forest', name: 'Ranger', face: '🌲',
+        intro: 'En forêt, on lit les [katakana](カタカナ).',
+        words: ['ア', 'カ'] },
+      { id: 'f2', row: 5, col: 6, zone: 'forest', name: 'Ermite', face: '🦊',
+        intro: 'Reconnais ces formes anguleuses.',
+        words: ['サ', 'タ'] },
+      { id: 'f3', row: 6, col: 8, zone: 'forest', name: 'Gardienne du Bois', face: '🦉',
+        isBoss: true,
+        intro: 'Tu approches du sanctuaire. Pour passer à l\'école, montre-moi que tu connais ナ et マ — le Badge de la Forêt sera ta récompense.',
+        words: ['ナ', 'マ'] },
+
+      { id: 's1', row: 8, col: 2, zone: 'school', name: 'Élève', face: '🧑‍🎓',
+        intro: 'Bienvenue à l\'[学校](がっこう). Apprends avec moi.',
+        words: ['[学校](がっこう)', '[本](ほん)'] },
+      { id: 's2', row: 7, col: 6, zone: 'school', name: 'Professeur', face: '🧑‍🏫',
+        intro: 'Voyons le vocabulaire de tous les jours.',
+        words: ['[先生](せんせい)', '[友達](ともだち)', '[水](みず)'] },
+      { id: 's3', row: 9, col: 8, zone: 'school', name: 'Directeur', face: '🧑‍💼',
+        isBoss: true,
+        intro: 'Examen final. Réponds à 食べる et 飲む — et le Badge de l\'École sera tien.',
+        words: ['[食べる](たべる)', '[飲む](のむ)'] }
+    ],
+
+    npcAt(row, col) { return this.NPCS.find(n => n.row === row && n.col === col); },
+    inBounds(row, col) { return row >= 0 && row < this.SIZE && col >= 0 && col < this.SIZE; },
+    walkable(row, col, state) {
+      if (!this.inBounds(row, col)) return false;
+      if (this.npcAt(row, col)) return false;
+      const zone = this.zoneOf(row);
+      return state.unlockedZones.includes(zone);
+    }
+  };
+
+  /* ─────────── 5. PLAYER ─────────── */
+  const Player = {
+    row: 1,
+    col: 1,
+    facing: 'down',
+
+    move(dir) {
+      let { row, col } = this;
+      if (dir === 'up')    row--;
+      else if (dir === 'down')  row++;
+      else if (dir === 'left')  col--;
+      else if (dir === 'right') col++;
+      this.facing = dir;
+
+      if (!Map.walkable(row, col, Game.state)) {
+        UI.bumpPlayer(dir);
+        return false;
+      }
+      this.row = row;
+      this.col = col;
+      UI.movePlayer();
+      Game.onStep();
+      return true;
+    },
+
+    adjacentNPC() {
+      const dirs = [{ dr: -1, dc: 0 }, { dr: 1, dc: 0 }, { dr: 0, dc: -1 }, { dr: 0, dc: 1 }];
+      for (const { dr, dc } of dirs) {
+        const npc = Map.npcAt(this.row + dr, this.col + dc);
+        if (npc) return npc;
+      }
+      return null;
+    }
+  };
+
+  /* ─────────── 6. UI ─────────── */
+  const UI = {
+    grid: null,
+    playerEl: null,
+    npcEls: {},
+    _bannerT: null,
+    _toastT: null,
+
+    init() {
+      this.grid = document.getElementById('map-grid');
+      this.renderTiles();
+      this.renderActors();
+      this.bindControls();
+      this.updateHUD();
+      this.updateMochiCount();
+    },
+
+    renderTiles() {
+      this.grid.innerHTML = '';
+      for (let r = 0; r < Map.SIZE; r++) {
+        for (let c = 0; c < Map.SIZE; c++) {
+          const tile = document.createElement('div');
+          const zone = Map.zoneOf(r);
+          tile.className = `tile ${zone}${(r + c) % 2 === 0 ? ' alt' : ''}`;
+          if (Map.isGate(r, c)) tile.classList.add('gate');
+          if (Map.isGrass(r, c)) tile.classList.add('grass');
+          if (!Game.state.unlockedZones.includes(zone)) tile.classList.add('locked');
+          tile.dataset.row = r;
+          tile.dataset.col = c;
+          this.grid.appendChild(tile);
+        }
+      }
+    },
+
+    refreshTilesLock() {
+      this.grid.querySelectorAll('.tile').forEach(t => {
+        const r = +t.dataset.row, c = +t.dataset.col;
+        const zone = Map.zoneOf(r);
+        const locked = !Game.state.unlockedZones.includes(zone);
+        t.classList.toggle('locked', locked);
+        if (Map.isGate(r, c) && !locked) t.classList.add('open');
+      });
+    },
+
+    renderActors() {
+      const p = document.createElement('div');
+      p.id = 'player';
+      p.className = 'actor';
+      p.innerHTML = `<div class="body">🧑</div>`;
+      this.grid.appendChild(p);
+      this.playerEl = p;
+      this.movePlayer(true);
+
+      Map.NPCS.forEach(npc => {
+        const el = document.createElement('div');
+        el.className = 'actor npc' + (npc.isBoss ? ' boss' : '');
+        el.dataset.id = npc.id;
+        el.innerHTML = `<div class="body">${npc.face}</div>`;
+        this.placeActor(el, npc.row, npc.col);
+        if (Game.state.defeatedNPCs.includes(npc.id)) el.classList.add('defeated');
+        this.grid.appendChild(el);
+        this.npcEls[npc.id] = el;
+      });
+    },
+
+    placeActor(el, row, col) {
+      el.style.transform = `translate(${col * 100}%, ${row * 100}%)`;
+    },
+
+    movePlayer(instant = false) {
+      if (instant) this.playerEl.style.transition = 'none';
+      this.placeActor(this.playerEl, Player.row, Player.col);
+      if (instant) {
+        void this.playerEl.offsetWidth;
+        this.playerEl.style.transition = '';
+      } else {
+        this.playerEl.classList.remove('walk');
+        void this.playerEl.offsetWidth;
+        this.playerEl.classList.add('walk');
+      }
+    },
+
+    bumpPlayer(dir) {
+      const map = { up: '0,-6%', down: '0,6%', left: '-6%,0', right: '6%,0' };
+      const offset = map[dir] || '0,0';
+      this.playerEl.style.transform =
+        `translate(${Player.col * 100}%, ${Player.row * 100}%) translate(${offset})`;
+      setTimeout(() => this.placeActor(this.playerEl, Player.row, Player.col), 130);
+    },
+
+    bindControls() {
+      // D-pad : tap + hold (auto-repeat)
+      document.querySelectorAll('.dpad-btn').forEach(btn => {
+        const dir = btn.dataset.dir;
+        let intervalId = null;
+        let initialTimeout = null;
+
+        const start = (e) => {
+          e.preventDefault();
+          if (Game.locked) return;
+          if (intervalId) return;
+          btn.classList.add('held');
+          Player.move(dir);
+          initialTimeout = setTimeout(() => {
+            intervalId = setInterval(() => {
+              if (Game.locked) { stop(); return; }
+              Player.move(dir);
+            }, 160);
+          }, 280);
+        };
+
+        const stop = () => {
+          btn.classList.remove('held');
+          clearTimeout(initialTimeout);
+          clearInterval(intervalId);
+          initialTimeout = null;
+          intervalId = null;
+        };
+
+        btn.addEventListener('touchstart', start, { passive: false });
+        btn.addEventListener('touchend', stop);
+        btn.addEventListener('touchcancel', stop);
+        btn.addEventListener('mousedown', start);
+        btn.addEventListener('mouseup', stop);
+        btn.addEventListener('mouseleave', stop);
+      });
+
+      // A button
+      const aBtn = document.getElementById('action-btn');
+      const aTrigger = (e) => { e.preventDefault(); Game.actionA(); };
+      aBtn.addEventListener('click', aTrigger);
+      aBtn.addEventListener('touchstart', aTrigger, { passive: false });
+
+      // Mochi button (dans le quiz)
+      const mochiBtn = document.getElementById('use-mochi-btn');
+      const mochiTrigger = (e) => { e.preventDefault(); Quiz.useMochi(); };
+      mochiBtn.addEventListener('click', mochiTrigger);
+      mochiBtn.addEventListener('touchstart', mochiTrigger, { passive: false });
+
+      // Journal & reset
+      document.getElementById('journal-btn').addEventListener('click', () => Journal.open());
+      document.getElementById('journal-close').addEventListener('click', () => Journal.close());
+      document.getElementById('review-start-btn').addEventListener('click', () => Review.start());
+      document.getElementById('reset-btn').addEventListener('click', () => {
+        if (confirm('Réinitialiser la progression ? Cette action est irréversible.')) {
+          Storage.reset();
+          location.reload();
+        }
+      });
+
+      document.getElementById('onboarding-start').addEventListener('click', () => {
+        Game.state.hasOnboarded = true;
+        Storage.save(Game.state);
+        document.getElementById('onboarding').classList.remove('show');
+      });
+
+      document.getElementById('summary-close').addEventListener('click', () => Review.closeSummary());
+
+      // Clavier (desktop)
+      const keyMap = { 'arrowup':'up', 'z':'up', 'w':'up',
+                       'arrowdown':'down', 's':'down',
+                       'arrowleft':'left', 'q':'left',
+                       'arrowright':'right', 'd':'right' };
+      const heldKeys = {};
+      window.addEventListener('keydown', (e) => {
+        if (Game.locked) {
+          if (e.key.toLowerCase() === 'm' && document.getElementById('quiz').classList.contains('show')) {
+            Quiz.useMochi();
+          }
+          return;
+        }
+        const k = e.key.toLowerCase();
+        if (keyMap[k]) {
+          e.preventDefault();
+          if (heldKeys[k]) return;
+          heldKeys[k] = setTimeout(() => {
+            heldKeys[k] = setInterval(() => {
+              if (Game.locked) { clearInterval(heldKeys[k]); heldKeys[k] = null; return; }
+              Player.move(keyMap[k]);
+            }, 160);
+          }, 280);
+          Player.move(keyMap[k]);
+        }
+        if (k === ' ' || k === 'enter' || k === 'e') { e.preventDefault(); Game.actionA(); }
+      });
+      window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (heldKeys[k]) {
+          clearTimeout(heldKeys[k]);
+          clearInterval(heldKeys[k]);
+          heldKeys[k] = null;
+        }
+      });
+    },
+
+    showDialog(name, text, onClose, isBoss = false) {
+      const d = document.getElementById('dialog');
+      const nameEl = document.getElementById('dialog-name');
+      nameEl.innerHTML = name;
+      nameEl.classList.toggle('boss', isBoss);
+      document.getElementById('dialog-text').innerHTML = Vocab.parseRuby(text);
+      d.classList.add('show');
+      Game.locked = true;
+      Game.dialogClose = () => {
+        d.classList.remove('show');
+        Game.locked = false;
+        Game.dialogClose = null;
+        if (onClose) onClose();
+      };
+    },
+
+    updateHUD() {
+      const s = Game.state;
+      const xpForNext = Game.xpForLevel(s.currentLevel);
+      const xpInLevel = s.totalXP - Game.xpAtStartOf(s.currentLevel);
+      const pct = Math.min(100, Math.round((xpInLevel / xpForNext) * 100));
+
+      document.getElementById('level-text').textContent = `Niv ${s.currentLevel}`;
+      document.getElementById('xp-fill').style.width = pct + '%';
+      document.getElementById('xp-text').textContent = `${xpInLevel} / ${xpForNext}`;
+
+      const zone = Map.zoneOf(Player.row);
+      const labels = { village: 'Village', forest: 'Forêt', school: 'École' };
+      document.getElementById('zone-name').textContent = labels[zone];
+      document.getElementById('zone-pill').dataset.zone = zone;
+
+      // Streak
+      const flame = document.getElementById('streak-flame');
+      document.getElementById('streak-num').textContent = s.currentStreak;
+      flame.classList.toggle('show', s.currentStreak >= 3);
+      flame.classList.toggle('gold', s.currentStreak >= 10);
+
+      // Badges
+      document.querySelectorAll('.badge-dot').forEach(d => {
+        d.classList.toggle('earned', s.badges.includes(d.dataset.zone));
+      });
+    },
+
+    bumpStreak() {
+      const flame = document.getElementById('streak-flame');
+      flame.classList.remove('bump');
+      void flame.offsetWidth;
+      flame.classList.add('bump');
+    },
+
+    popBadge(zone) {
+      const dot = document.querySelector(`.badge-dot[data-zone="${zone}"]`);
+      if (!dot) return;
+      dot.classList.remove('pop');
+      void dot.offsetWidth;
+      dot.classList.add('pop');
+    },
+
+    showZoneBanner(text, variant = '') {
+      const b = document.getElementById('zone-banner');
+      b.textContent = text;
+      b.className = 'zone-banner';
+      if (variant) b.classList.add(variant);
+      b.classList.add('show');
+      clearTimeout(this._bannerT);
+      this._bannerT = setTimeout(() => b.classList.remove('show'), 1600);
+    },
+
+    showXPToast(content, variant = '') {
+      const t = document.getElementById('toast-xp');
+      t.textContent = typeof content === 'number' ? `+${content} XP` : content;
+      t.className = 'toast-xp';
+      if (variant) t.classList.add(variant);
+      t.classList.add('show');
+      clearTimeout(this._toastT);
+      this._toastT = setTimeout(() => t.classList.remove('show'), 1300);
+    },
+
+    fade(callback) {
+      const f = document.getElementById('fade');
+      f.classList.add('show');
+      setTimeout(() => {
+        callback();
+        setTimeout(() => f.classList.remove('show'), 80);
+      }, 320);
+    },
+
+    burstParticles(color = null) {
+      const c = document.getElementById('particles');
+      const colors = color ? [color] : ['#34C759', '#FFCC00', '#5AC8FA', '#FF9500'];
+      for (let i = 0; i < 18; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        const angle = (Math.PI * 2 * i) / 18;
+        const dist = 80 + Math.random() * 60;
+        p.style.setProperty('--tx', Math.cos(angle) * dist + 'px');
+        p.style.setProperty('--ty', Math.sin(angle) * dist + 'px');
+        p.style.background = colors[i % colors.length];
+        p.style.left = '50%';
+        p.style.top = '40%';
+        c.appendChild(p);
+        setTimeout(() => p.remove(), 800);
+      }
+    },
+
+    markNPCDefeated(id) {
+      const el = this.npcEls[id];
+      if (el) el.classList.add('defeated');
+    },
+
+    updateMochiCount() {
+      const n = Game.state.mochis;
+      document.getElementById('mochi-count').textContent = n;
+      document.getElementById('use-mochi-btn').disabled = (n <= 0);
+    },
+
+    bumpMochi() {
+      const b = document.getElementById('use-mochi-btn');
+      b.classList.remove('bump');
+      void b.offsetWidth;
+      b.classList.add('bump');
+    }
+  };
+
+  /* ─────────── 7. QUIZ — moteur générique avec chrono & sens inverse ─────────── */
+  const Quiz = {
+    queue: [],
+    correct: 0,
+    wrong: 0,
+    options: null,
+    // Question courante
+    currentWord: null,
+    currentIsReverse: false,
+    startTime: 0,
+    mochiUsedThisQuestion: false,
+    timerRAF: null,
+
+    // Constantes Chrono
+    CRIT_TIME: 2.0,   // < 2 s = critique (×1.5 XP)
+    SLOW_TIME: 8.0,   // > 8 s = streak reset
+    REVERSE_THRESHOLD: 3, // mastery min pour activer sens inverse
+    REVERSE_CHANCE: 0.5,
+
+    start({ words, zoneLabel, mode, xpPerCorrect, onComplete }) {
+      this.queue = [...words];
+      this.correct = 0;
+      this.wrong = 0;
+      this.options = { mode, zoneLabel, xpPerCorrect: xpPerCorrect ?? 10, onComplete };
+
+      const overlay = document.getElementById('quiz');
+      document.getElementById('quiz-zone-label').textContent = zoneLabel;
+
+      // Progress dots
+      const prog = document.getElementById('quiz-progress');
+      prog.innerHTML = '';
+      for (let i = 0; i < words.length; i++) {
+        const s = document.createElement('span');
+        if (i === 0) s.classList.add('active');
+        prog.appendChild(s);
+      }
+
+      UI.fade(() => {
+        overlay.classList.add('show');
+        Game.locked = true;
+        UI.updateMochiCount(); // refresh visibilité
+        this.askNext();
+      });
+    },
+
+    askNext() {
+      if (this.queue.length === 0) return this.finish();
+
+      this.mochiUsedThisQuestion = false;
+      const wordKey = this.queue.shift();
+      const word = Vocab.findWord(wordKey);
+      if (!word) return this.askNext();
+
+      this.currentWord = word;
+
+      // Sens inverse si maîtrise suffisante
+      const mastery = Mastery.get(word.jp);
+      this.currentIsReverse = (mastery >= this.REVERSE_THRESHOLD) && (Math.random() < this.REVERSE_CHANCE);
+
+      // UI : label + mot
+      const label = document.getElementById('quiz-q-label');
+      const wordEl = document.getElementById('quiz-word');
+      if (this.currentIsReverse) {
+        label.textContent = 'Comment dire :';
+        label.classList.add('reverse');
+        wordEl.textContent = word.fr;
+        wordEl.classList.add('fr-mode');
+      } else {
+        label.textContent = 'Que signifie ?';
+        label.classList.remove('reverse');
+        wordEl.innerHTML = Vocab.parseRuby(word.jp);
+        wordEl.classList.remove('fr-mode');
+      }
+
+      // Construction des options
+      this._buildOptions(word, this.currentIsReverse);
+
+      // Réactive le bouton mochi (si mochis dispo)
+      UI.updateMochiCount();
+
+      // Démarre le chrono
+      this.startTime = Date.now();
+      this._startTimerAnimation();
+    },
+
+    _buildOptions(word, isReverse) {
+      // En sens inverse : leurres = JP d'autres mots de la même zone
+      // En sens normal  : leurres = FR du pool de décors
+      let correctValue, decoyPool;
+      if (isReverse) {
+        correctValue = word.jp;
+        decoyPool = Vocab[word.zone].filter(w => w.jp !== word.jp).map(w => w.jp);
+      } else {
+        correctValue = word.fr;
+        decoyPool = Vocab.decoys[word.zone].filter(d => d !== word.fr);
+      }
+
+      const opts = [correctValue];
+      while (opts.length < 3 && decoyPool.length > 0) {
+        const idx = Math.floor(Math.random() * decoyPool.length);
+        const pick = decoyPool.splice(idx, 1)[0]; // sans remise pour éviter duplicates
+        if (!opts.includes(pick)) opts.push(pick);
+      }
+      // Si pool insuffisant (peu probable), on remplit avec ce qu'on a
+      while (opts.length < 3) opts.push('—');
+
+      // Shuffle
+      for (let i = opts.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [opts[i], opts[j]] = [opts[j], opts[i]];
+      }
+
+      const container = document.getElementById('quiz-options');
+      container.innerHTML = '';
+      opts.forEach(opt => {
+        const b = document.createElement('button');
+        b.className = 'quiz-btn';
+        if (isReverse) {
+          b.innerHTML = `<span class="jp-opt">${Vocab.parseRuby(opt)}</span>`;
+        } else {
+          b.textContent = opt;
+        }
+        b.dataset.value = opt;
+        b.dataset.correct = (opt === correctValue) ? 'true' : 'false';
+        b.addEventListener('click', () => this.answer(b));
+        container.appendChild(b);
+      });
+    },
+
+    _startTimerAnimation() {
+      const fill = document.getElementById('quiz-timer-fill');
+      const wrap = document.getElementById('quiz-timer');
+      wrap.classList.remove('warn-zone');
+      wrap.classList.add('crit-zone');
+      // Anime de 100% → 0% sur SLOW_TIME secondes via transform
+      fill.style.transition = 'none';
+      fill.style.transform = 'scaleX(1)';
+      void fill.offsetWidth;
+      fill.style.transition = `transform ${this.SLOW_TIME}s linear`;
+      fill.style.transform = 'scaleX(0)';
+      // Switch crit -> warn à 2s
+      cancelAnimationFrame(this.timerRAF);
+      const t0 = performance.now();
+      const tick = (now) => {
+        const elapsed = (now - t0) / 1000;
+        if (elapsed >= this.CRIT_TIME) {
+          wrap.classList.remove('crit-zone');
+          wrap.classList.add('warn-zone');
+          return;
+        }
+        this.timerRAF = requestAnimationFrame(tick);
+      };
+      this.timerRAF = requestAnimationFrame(tick);
+    },
+
+    _stopTimerAnimation() {
+      cancelAnimationFrame(this.timerRAF);
+      const fill = document.getElementById('quiz-timer-fill');
+      fill.style.transition = 'none';
+    },
+
+    useMochi() {
+      const overlay = document.getElementById('quiz');
+      if (!overlay.classList.contains('show')) return;
+      if (Game.state.mochis <= 0 || this.mochiUsedThisQuestion) return;
+
+      const wrongBtns = Array.from(document.querySelectorAll('.quiz-btn'))
+        .filter(b => b.dataset.correct === 'false' && !b.disabled);
+      if (wrongBtns.length === 0) return;
+
+      const btnToRemove = wrongBtns[Math.floor(Math.random() * wrongBtns.length)];
+      btnToRemove.classList.add('eaten');
+      btnToRemove.disabled = true;
+
+      Game.state.mochis--;
+      this.mochiUsedThisQuestion = true;
+      Storage.save(Game.state);
+      UI.updateMochiCount();
+      UI.bumpMochi();
+    },
+
+    answer(btn) {
+      const isCorrect = btn.dataset.correct === 'true';
+      const word = this.currentWord;
+      const all = document.querySelectorAll('.quiz-btn');
+      all.forEach(b => b.disabled = true);
+
+      this._stopTimerAnimation();
+
+      const answerTime = (Date.now() - this.startTime) / 1000;
+      const totalQuestions = document.querySelectorAll('#quiz-progress span').length;
+      const idx = totalQuestions - this.queue.length - 1;
+      const dot = document.querySelectorAll('#quiz-progress span')[idx];
+
+      Mastery.register(word.jp, isCorrect);
+
+      if (isCorrect) {
+        btn.classList.add('correct');
+        this.correct++;
+
+        // Calcul XP + critique
+        let xpEarned = this.options.xpPerCorrect;
+        const isCrit = answerTime < this.CRIT_TIME;
+        const isSlow = answerTime > this.SLOW_TIME;
+
+        if (isCrit) {
+          xpEarned = Math.round(xpEarned * 1.5);
+          Game.state.criticalCount++;
+          UI.showZoneBanner('⚡ Critique &nbsp;+50% XP', 'crit');
+          UI.burstParticles('#FFCC00');
+          if (dot) { dot.classList.remove('active'); dot.classList.add('crit'); }
+        } else {
+          UI.burstParticles();
+          if (dot) { dot.classList.remove('active'); dot.classList.add('correct'); }
+        }
+
+        // Streak
+        if (isSlow) {
+          Game.state.currentStreak = 0;
+          UI.showZoneBanner('🐌 Trop lent — streak perdu', 'wild');
+        } else {
+          Game.state.currentStreak++;
+          if (Game.state.currentStreak > Game.state.bestStreak) {
+            Game.state.bestStreak = Game.state.currentStreak;
+          }
+          UI.bumpStreak();
+        }
+
+        Game.addXP(xpEarned);
+
+        // Inventaire (NPC mode uniquement)
+        if (this.options.mode === 'npc') Game.addToInventory(word.jp);
+      } else {
+        btn.classList.add('wrong');
+        // Highlight le bon
+        document.querySelectorAll('.quiz-btn[data-correct="true"]').forEach(b => b.classList.add('correct'));
+        this.wrong++;
+        if (dot) { dot.classList.remove('active'); dot.classList.add('wrong'); }
+        Game.state.currentStreak = 0;
+        document.getElementById('quiz').classList.add('shake');
+        if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+        setTimeout(() => document.getElementById('quiz').classList.remove('shake'), 420);
+      }
+
+      Storage.save(Game.state);
+      UI.updateHUD();
+
+      const nextDot = document.querySelectorAll('#quiz-progress span')[idx + 1];
+      if (nextDot) nextDot.classList.add('active');
+
+      setTimeout(() => this.askNext(), isCorrect ? 750 : 1100);
+    },
+
+    finish() {
+      const overlay = document.getElementById('quiz');
+      const result = { correct: this.correct, wrong: this.wrong };
+      const cb = this.options.onComplete;
+      this._stopTimerAnimation();
+
+      UI.fade(() => {
+        overlay.classList.remove('show');
+        if (cb) cb(result);
+      });
+    }
+  };
+
+  /* ─────────── 8. BATTLE ─────────── */
+  const Battle = {
+    startNPC(npc) {
+      UI.showDialog(npc.name, npc.intro, () => {
+        const labels = { village: 'VILLAGE · HIRAGANA', forest: 'FORÊT · KATAKANA', school: 'ÉCOLE · VOCABULAIRE' };
+        const zoneLbl = npc.isBoss ? '★ BOSS · ' + labels[npc.zone] : labels[npc.zone];
+        Quiz.start({
+          words: npc.words,
+          zoneLabel: zoneLbl,
+          mode: 'npc',
+          xpPerCorrect: npc.isBoss ? 15 : 10,
+          onComplete: (r) => this.finishNPC(npc, r)
+        });
+      }, npc.isBoss);
+    },
+
+    finishNPC(npc, result) {
+      const passed = result.wrong === 0;
+
+      if (passed) {
+        Game.state.defeatedNPCs.push(npc.id);
+        Storage.save(Game.state);
+        UI.markNPCDefeated(npc.id);
+
+        // Boss : badge + déblocage
+        if (npc.isBoss && !Game.state.badges.includes(npc.zone)) {
+          Game.state.badges.push(npc.zone);
+          Storage.save(Game.state);
+          UI.updateHUD();
+          UI.popBadge(npc.zone);
+          UI.burstParticles('#FFCC00');
+
+          const labels = { village: 'Village', forest: 'Forêt', school: 'École' };
+          UI.showDialog(
+            npc.name,
+            `Incroyable&nbsp;! Tu as prouvé ta valeur. Voici le <b>Badge ${labels[npc.zone]}</b>&nbsp;!`,
+            () => { Game.locked = false; Game.checkZoneUnlock(); },
+            true
+          );
+          return;
+        }
+
+        // PNJ standard
+        UI.showDialog(npc.name, `Bravo&nbsp;! Tu maîtrises ces mots. Continue à explorer&nbsp;!`,
+          () => { Game.locked = false; });
+      } else {
+        UI.showDialog(npc.name, `Pas mal, mais il reste des erreurs. Reviens t'entraîner&nbsp;!`,
+          () => { Game.locked = false; }, npc.isBoss);
+      }
+    },
+
+    startWild(zone) {
+      const inv = Game.state.vocabInventory;
+      const zoneWords = Vocab[zone].filter(w => inv.includes(w.jp)).map(w => w.jp);
+      if (zoneWords.length === 0) return false;
+
+      const pick = zoneWords[Math.floor(Math.random() * zoneWords.length)];
+      Game.locked = true;
+      UI.showZoneBanner('✦ Rencontre sauvage ✦', 'wild');
+      if (navigator.vibrate) navigator.vibrate(40);
+
+      setTimeout(() => {
+        Quiz.start({
+          words: [pick],
+          zoneLabel: 'RENCONTRE · ' + zone.toUpperCase(),
+          mode: 'wild',
+          xpPerCorrect: 5,
+          onComplete: () => { Game.locked = false; }
+        });
+      }, 700);
+      return true;
+    }
+  };
+
+  /* ─────────── 9. REVIEW ─────────── */
+  const Review = {
+    SESSION_SIZE: 7,
+
+    start() {
+      const inv = Game.state.vocabInventory;
+      if (inv.length === 0) {
+        UI.showXPToast('Aucun mot à réviser');
+        return;
+      }
+
+      const sorted = [...inv].sort((a, b) => Mastery.get(a) - Mastery.get(b));
+      const picked = sorted.slice(0, this.SESSION_SIZE);
+      for (let i = picked.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [picked[i], picked[j]] = [picked[j], picked[i]];
+      }
+
+      Journal.close();
+      setTimeout(() => {
+        Quiz.start({
+          words: picked,
+          zoneLabel: 'RÉVISION',
+          mode: 'review',
+          xpPerCorrect: 5,
+          onComplete: (result) => this.showSummary(result, picked.length)
+        });
+      }, 320);
+    },
+
+    showSummary(result, total) {
+      const score = result.correct;
+      const ratio = score / total;
+      const summary = document.getElementById('review-summary');
+
+      let emoji = '🎉', title = 'Excellent&nbsp;!', msg = 'Sans-faute, tu maîtrises ces mots.';
+      if (ratio < 1 && ratio >= 0.7) { emoji = '👍'; title = 'Bien joué'; msg = 'Encore quelques imperfections, continue.'; }
+      else if (ratio < 0.7 && ratio >= 0.4) { emoji = '🧠'; title = 'À retravailler'; msg = 'Reviens souvent, ça va rentrer.'; }
+      else if (ratio < 0.4) { emoji = '💪'; title = 'Garde le cap'; msg = 'Une session à la fois — l\'important c\'est la régularité.'; }
+
+      document.getElementById('summary-emoji').textContent = emoji;
+      document.getElementById('summary-title').innerHTML = title;
+      document.getElementById('summary-msg').innerHTML = msg;
+      document.getElementById('summary-correct').textContent = score;
+      document.getElementById('summary-wrong').textContent = result.wrong;
+      document.getElementById('summary-streak').textContent = Game.state.currentStreak;
+
+      summary.classList.add('show');
+      Game.locked = true;
+    },
+
+    closeSummary() {
+      document.getElementById('review-summary').classList.remove('show');
+      Game.locked = false;
+      Journal.refresh();
+    }
+  };
+
+  /* ─────────── 10. JOURNAL ─────────── */
+  const Journal = {
+    open() { this.refresh(); document.getElementById('journal').classList.add('show'); },
+    close() { document.getElementById('journal').classList.remove('show'); },
+
+    refresh() {
+      const body = document.getElementById('journal-body');
+      const sub  = document.getElementById('journal-sub');
+      const inv  = Game.state.vocabInventory;
+      const totalWords = Vocab.village.length + Vocab.forest.length + Vocab.school.length;
+
+      sub.textContent = `${inv.length} / ${totalWords} mots collectés`;
+
+      let html = `
+        <div class="journal-stats">
+          <div class="stat-card">
+            <div class="num">${inv.length}<small>/${totalWords}</small></div>
+            <div class="lbl">Collectés</div>
+          </div>
+          <div class="stat-card">
+            <div class="num">${Mastery.masteredCount()}</div>
+            <div class="lbl">Maîtrisés</div>
+          </div>
+          <div class="stat-card">
+            <div class="num">${Game.state.bestStreak}</div>
+            <div class="lbl">Record 🔥</div>
+          </div>
+          <div class="stat-card">
+            <div class="num">${Game.state.criticalCount}</div>
+            <div class="lbl">Crits ⚡</div>
+          </div>
+        </div>
+      `;
+
+      const zoneLabels = { village: 'Village', forest: 'Forêt', school: 'École' };
+      ['village', 'forest', 'school'].forEach(zone => {
+        const words = Vocab[zone];
+        const acquired = words.filter(w => inv.includes(w.jp)).length;
+        const hasBadge = Game.state.badges.includes(zone);
+        html += `
+          <div class="journal-zone" data-zone="${zone}">
+            <div class="journal-zone-head">
+              <span class="zname">${zoneLabels[zone]}</span>
+              <span class="zcount">
+                ${acquired} / ${words.length}
+                ${hasBadge ? '<span class="badge-mini" title="Badge obtenu">★</span>' : ''}
+              </span>
+            </div>
+            <div class="word-list">
+        `;
+        words.forEach(w => {
+          const owned = inv.includes(w.jp);
+          const mastery = Mastery.get(w.jp);
+          const dotsHtml = Array.from({ length: 5 }, (_, i) =>
+            `<span class="dot${i < mastery ? ' on' : ''}"></span>`
+          ).join('');
+          const masteryClass = mastery >= 5 ? 'mastery full' : 'mastery';
+          html += `
+            <div class="word-row${owned ? '' : ' locked'}">
+              <span class="jp">${owned ? Vocab.parseRuby(w.jp) : '???'}</span>
+              <span class="fr">${owned ? w.fr : '—'}</span>
+              <span class="${masteryClass}">${dotsHtml}</span>
+            </div>
+          `;
+        });
+        html += `</div></div>`;
+      });
+
+      // Inventaire mochi
+      html += `
+        <div class="journal-zone">
+          <div class="journal-zone-head">
+            <span class="zname" style="color:var(--ios-pink);">Inventaire</span>
+          </div>
+          <div class="word-list">
+            <div class="word-row">
+              <span class="jp" style="font-family:var(--font-sys); font-size:24px;">🍡</span>
+              <span class="fr">Mochi — retire une mauvaise réponse en quiz</span>
+              <span style="font-weight:700; font-variant-numeric:tabular-nums;">×${Game.state.mochis}</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      body.innerHTML = html;
+
+      const btn = document.getElementById('review-start-btn');
+      const reviewSize = Math.min(Review.SESSION_SIZE, inv.length);
+      if (inv.length === 0) {
+        btn.disabled = true;
+        btn.textContent = 'Aucun mot à réviser';
+      } else {
+        btn.disabled = false;
+        btn.textContent = `Réviser ${reviewSize} mot${reviewSize > 1 ? 's' : ''}`;
+      }
+    }
+  };
+
+  /* ─────────── 11. GAME ─────────── */
+  const Game = {
+    state: null,
+    locked: false,
+    dialogClose: null,
+    _lastZone: null,
+    MOCHI_DROP_CHANCE: 0.10,
+    WILD_CHANCE: 0.20,
+    MAX_MOCHIS: 9,
+
+    xpForLevel(lvl) { return Math.round(100 * Math.pow(1.4, lvl - 1)); },
+    xpAtStartOf(lvl) {
+      let total = 0;
+      for (let i = 1; i < lvl; i++) total += this.xpForLevel(i);
+      return total;
+    },
+
+    init() {
+      this.state = Storage.load();
+      UI.init();
+      UI.refreshTilesLock();
+
+      if (!this.state.hasOnboarded) {
+        document.getElementById('onboarding').classList.add('show');
+      }
+
+      this._lastZone = Map.zoneOf(Player.row);
+      const zoneNames = { village: 'Village', forest: 'Forêt', school: 'École' };
+      setTimeout(() => UI.showZoneBanner('✦ ' + zoneNames[this._lastZone] + ' ✦'), 500);
+    },
+
+    actionA() {
+      if (this.dialogClose) { this.dialogClose(); return; }
+      if (this.locked) return;
+      if (document.getElementById('quiz').classList.contains('show')) return;
+
+      const npc = Player.adjacentNPC();
+      if (!npc) return;
+
+      if (this.state.defeatedNPCs.includes(npc.id)) {
+        UI.showDialog(npc.name, `Bonne route à toi&nbsp;!`, () => {});
+        return;
+      }
+      Battle.startNPC(npc);
+    },
+
+    onStep() {
+      const z = Map.zoneOf(Player.row);
+      if (this._lastZone !== z) {
+        const labels = { village: 'Village', forest: 'Forêt', school: 'École' };
+        UI.showZoneBanner('✦ ' + labels[z] + ' ✦');
+        this._lastZone = z;
+      }
+      UI.updateHUD();
+
+      // Roll sur tuile d'herbe : mutuellement exclusif
+      if (Map.isGrass(Player.row, Player.col)) {
+        const r = Math.random();
+        if (r < this.MOCHI_DROP_CHANCE) {
+          this.giveMochi();
+        } else if (r < this.MOCHI_DROP_CHANCE + this.WILD_CHANCE) {
+          Battle.startWild(z);
+        }
+      }
+    },
+
+    giveMochi() {
+      if (this.state.mochis >= this.MAX_MOCHIS) {
+        UI.showZoneBanner('🍡 Inventaire de Mochis plein', 'item');
+        return;
+      }
+      this.state.mochis++;
+      Storage.save(this.state);
+      UI.updateMochiCount();
+      UI.showZoneBanner('🍡 Mochi trouvé !', 'item');
+      UI.showXPToast('+1 🍡', 'item');
+      if (navigator.vibrate) navigator.vibrate(20);
+    },
+
+    addXP(amount) {
+      this.state.totalXP += amount;
+      while (this.state.totalXP >= this.xpAtStartOf(this.state.currentLevel + 1)) {
+        this.state.currentLevel++;
+        UI.showXPToast(`Niv ${this.state.currentLevel} !`);
+      }
+      Storage.save(this.state);
+      UI.updateHUD();
+      UI.showXPToast(amount);
+    },
+
+    addToInventory(jp) {
+      if (!this.state.vocabInventory.includes(jp)) {
+        this.state.vocabInventory.push(jp);
+        Storage.save(this.state);
+      }
+    },
+
+    // v3 : déblocage basé sur les badges (pas tous les NPCs battus)
+    checkZoneUnlock() {
+      const flow = [
+        { badge: 'village', unlocks: 'forest', label: 'Forêt' },
+        { badge: 'forest',  unlocks: 'school', label: 'École' }
+      ];
+      for (const { badge, unlocks, label } of flow) {
+        if (this.state.badges.includes(badge) && !this.state.unlockedZones.includes(unlocks)) {
+          this.state.unlockedZones.push(unlocks);
+          Storage.save(this.state);
+          UI.refreshTilesLock();
+          setTimeout(() => UI.showDialog(
+            'Système',
+            `Nouvelle zone débloquée&nbsp;: <b>${label}</b>&nbsp;!`,
+            () => {}
+          ), 600);
+        }
+      }
+    }
+  };
+
+  /* ─────────── 12. BOOT ─────────── */
+  document.addEventListener('DOMContentLoaded', () => Game.init());
+  </script>
+</body>
+</html>

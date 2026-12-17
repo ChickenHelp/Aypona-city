@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Aycycle</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- HEADER -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <h1 id="viewTitle">Aujourd'hui</h1>
+        <button id="themeToggle" class="icon-btn" aria-label="Thème">◐</button>
+      </div>
+    </header>
+
+    <!-- CONTENU -->
+    <main id="main">
+      <section class="view" data-view="today"></section>
+      <section class="view" data-view="load" hidden></section>
+      <section class="view" data-view="recovery" hidden></section>
+      <section class="view" data-view="journal" hidden></section>
+    </main>
+
+    <!-- BOUTON + -->
+    <button id="fab" class="fab" aria-label="Ajouter">+</button>
+
+    <!-- TAB BAR -->
+    <nav class="tabbar">
+      <button class="tab is-active" data-tab="today">
+        <span class="tab-ico">❤</span><span>Aujourd'hui</span>
+      </button>
+      <button class="tab" data-tab="load">
+        <span class="tab-ico">⚡</span><span>Charge</span>
+      </button>
+      <button class="tab" data-tab="recovery">
+        <span class="tab-ico">🌙</span><span>Récup</span>
+      </button>
+      <button class="tab" data-tab="journal">
+        <span class="tab-ico">≡</span><span>Journal</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODALE DE SAISIE -->
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-backdrop"></div>
+    <div class="sheet-panel">
+      <div class="sheet-grabber"></div>
+      <div class="sheet-tabs">
+        <button class="seg is-active" data-form="session">Séance</button>
+        <button class="seg" data-form="checkin">Check-in</button>
+      </div>
+      <div id="sheetBody" class="sheet-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

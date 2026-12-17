@@ -1,0 +1,2933 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#000000" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>HomeForge — Musculation Maison</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ink: '#000000',
+          surface: '#1C1C1E',
+          surface2: '#2C2C2E',
+          surface3: '#3A3A3C',
+          hair: 'rgba(255,255,255,0.10)',
+          sub: '#98989F',
+          lime: '#C6FF2E',
+          limedark: '#9FD400',
+          ios: '#0A84FF',
+        },
+        fontFamily: {
+          sf: ['-apple-system','BlinkMacSystemFont','SF Pro Display','SF Pro Text','Helvetica Neue','Arial','sans-serif'],
+        },
+        borderRadius: { ios: '22px', card: '16px' }
+      }
+    }
+  }
+</script>
+<style>
+  :root { color-scheme: dark; }
+  * { -webkit-tap-highlight-color: transparent; }
+  html, body { background:#000; }
+  body {
+    font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text','Helvetica Neue',Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    overscroll-behavior-y:none;
+    margin:0;
+    padding:0;
+  }
+  .safe-top { padding-top: env(safe-area-inset-top); }
+  .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+  .blur { -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px); }
+  .no-scrollbar::-webkit-scrollbar { display:none; }
+  .no-scrollbar { -ms-overflow-style:none; scrollbar-width:none; }
+
+  /* Tab bar icons active glow */
+  .tab-active { color:#C6FF2E; }
+  .tab-active svg { filter: drop-shadow(0 0 6px rgba(198,255,46,0.55)); }
+  .tab-pill { transition: all .22s cubic-bezier(.22,1,.36,1); }
+
+  /* Bottom sheet grab handle */
+  .grab { width:40px;height:5px;border-radius:99px;background:rgba(255,255,255,0.22);margin:8px auto 2px; }
+  .sheet-grab-zone { touch-action:none; cursor:grab; }
+
+  /* iOS grouped list */
+  .grouped > *:not(:last-child) { border-bottom:1px solid rgba(255,255,255,0.08); }
+
+  /* Big number display */
+  .tnum { font-variant-numeric: tabular-nums; font-feature-settings:"tnum"; }
+
+  /* Page transitions */
+  .page { animation: fade .28s ease both; }
+  @keyframes fade { from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;} }
+
+  .stagger > * { opacity:0; animation: rise .5s cubic-bezier(.22,1,.36,1) forwards; }
+  @keyframes rise { to { opacity:1; transform:none; } }
+
+  /* Pressable */
+  .press { transition: transform .12s ease, opacity .12s ease; }
+  .press:active { transform: scale(.96); opacity:.85; }
+
+  /* Switch */
+  .seg { background:#1C1C1E; border-radius:14px; padding:3px; }
+  .seg button { transition: all .2s ease; }
+  .seg button.on { background:#C6FF2E; color:#000; box-shadow:0 0 14px rgba(198,255,46,.35); }
+
+  /* Plate visual */
+  .plate { box-shadow: inset 0 0 0 2px rgba(255,255,255,.12), 0 4px 14px rgba(0,0,0,.5); }
+
+  /* Progress ring */
+  .ring { transform: rotate(-90deg); }
+
+  /* checkbox */
+  .setbox { transition: all .18s ease; }
+  .setbox.done { background:#C6FF2E; border-color:#C6FF2E; box-shadow:0 0 12px rgba(198,255,46,.5); }
+  .setbox.done svg { opacity:1; transform:scale(1); }
+  .setbox svg { opacity:0; transform:scale(.4); transition:all .18s ease; }
+
+  input[type=range]{ -webkit-appearance:none; appearance:none; height:6px; border-radius:99px; background:#3A3A3C; }
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5);}
+
+  .glow-card { box-shadow: 0 0 0 1px rgba(198,255,46,.18), 0 8px 30px rgba(198,255,46,.06); }
+
+  .grad-lime { background: radial-gradient(120% 120% at 0% 0%, rgba(198,255,46,.22), transparent 55%), linear-gradient(135deg,#1C1C1E,#161616); }
+
+  .ticker { animation: pulse 1s ease-in-out infinite; }
+
+  /* Toast */
+  #toasts { position:fixed; top:0; left:0; right:0; z-index:80; display:flex; flex-direction:column; align-items:center; gap:8px; padding-top:calc(env(safe-area-inset-top) + 10px); pointer-events:none; }
+  .toast { pointer-events:auto; max-width:92%; background:#1C1C1E; border:1px solid rgba(255,255,255,.14); color:#fff; border-radius:16px; padding:10px 16px; font-size:14px; font-weight:600; box-shadow:0 10px 30px rgba(0,0,0,.6); display:flex; align-items:center; gap:8px; animation:toastIn .3s cubic-bezier(.22,1,.36,1); }
+  .toast.out { animation:toastOut .25s ease forwards; }
+  @keyframes toastIn { from{opacity:0; transform:translateY(-16px) scale(.95);} to{opacity:1; transform:none;} }
+  @keyframes toastOut { to{opacity:0; transform:translateY(-10px) scale(.96);} }
+
+  /* Week strip */
+  .daydot { width:100%; aspect-ratio:1; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.35;} }
+</style>
+</head>
+<body class="bg-ink text-white font-sf select-none">
+
+<!-- ====================== APP ROOT ====================== -->
+<div id="app" class="min-h-screen flex flex-col"></div>
+
+<!-- ====================== BOTTOM TAB BAR ====================== -->
+<nav class="fixed bottom-0 left-0 right-0 z-40 border-t border-hair safe-bottom" style="background:#0A0A0C;">
+  <div id="tabbar" class="max-w-md mx-auto grid grid-cols-5 px-1 pt-2 pb-1"></div>
+</nav>
+
+<!-- ====================== TOASTS ====================== -->
+<div id="toasts"></div>
+
+<!-- ====================== BOTTOM SHEET MODAL ====================== -->
+<div id="exModal" class="fixed inset-0 z-50 hidden">
+  <div id="exBackdrop" class="absolute inset-0 bg-black/70" onclick="closeExercise()"></div>
+  <div id="exSheet" class="absolute bottom-0 left-0 right-0 max-w-md mx-auto bg-surface rounded-t-[28px] max-h-[92vh] overflow-y-auto no-scrollbar safe-bottom"
+       style="transition:transform .32s cubic-bezier(.22,1,.36,1); transform:translateY(100%);"></div>
+</div>
+
+<script>
+/* =================================================================
+   HomeForge — Musculation Maison
+   Single-file. Tailwind CDN + Vanilla JS. iOS dark style.
+   ================================================================= */
+
+/* ---------------- KIT MATÉRIEL ---------------- */
+const KIT = {
+  barbell: { weight: 6, length: 120, label: "Grande barre" },          // 1x
+  dumbbell: { handle: 2, length: 35, count: 2, label: "Barre d'haltère" }, // 2x à 2kg
+  collars: 4,
+  plates: { 1: 8, 2: 4 }   // 8 disques de 1kg, 4 disques de 2kg
+};
+
+/* ---------------- SOLVEUR DE CHARGE ----------------
+   Trouve les répartitions de disques (symétriques) pour atteindre
+   un poids total sur une barre, en respectant l'inventaire dispo.
+   handle = poids de la barre ; maxOnes/maxTwos = disques utilisables. */
+function solve(handle, target, maxOnes, maxTwos) {
+  const need = target - handle;
+  if (need < 0 || need % 2 !== 0) return [];
+  const perSide = need / 2;            // poids par côté
+  const sols = [];
+  // a = nb de disques 1kg par côté, b = nb de disques 2kg par côté
+  for (let b = 0; b * 2 <= perSide; b++) {
+    const a = perSide - b * 2;         // reste comblé par des 1kg
+    if (a < 0) continue;
+    if (2 * a <= maxOnes && 2 * b <= maxTwos) {
+      sols.push({ a, b, plates: a + b, perSide });
+    }
+  }
+  // tri : le moins de disques d'abord (config la plus propre), puis + de 2kg
+  sols.sort((x, y) => x.plates - y.plates || y.b - x.b);
+  return sols;
+}
+
+// Poids atteignables pour un mode donné
+function reachable(handle, maxOnes, maxTwos) {
+  const out = [];
+  for (let t = handle; t <= handle + maxOnes * 1 + maxTwos * 2; t += 2) {
+    if (solve(handle, t, maxOnes, maxTwos).length) out.push(t);
+  }
+  return out;
+}
+
+/* ---------------- DONNÉES : EXERCICES ---------------- */
+const GROUPS = ["Pectoraux","Dos","Épaules","Bras","Jambes","Abdos","Athlétique","Cardio / Running"];
+const GROUP_ICON = {
+  "Pectoraux":"🫁","Dos":"🔙","Épaules":"💪","Bras":"💪","Jambes":"🦵","Abdos":"🔥","Athlétique":"🐆","Cardio / Running":"🏃"
+};
+
+const EXERCISES = [
+  {
+    id:"floorpress", name:"Développé couché au sol (Floor Press)", group:"Pectoraux",
+    muscles:["Pectoraux","Triceps","Épaules avant"], equip:"2 haltères",
+    start:"2 × 6 kg", 
+    steps:[
+      "Allonge-toi au sol, genoux pliés, pieds à plat, un haltère dans chaque main.",
+      "Bras tendus au-dessus de la poitrine, paumes face aux pieds.",
+      "Descends lentement jusqu'à ce que tes triceps touchent le sol (coudes à ~45° du buste).",
+      "Marque une courte pause, puis pousse les haltères vers le haut en expirant."
+    ],
+    safety:"Garde les omoplates serrées et le bas du dos neutre. Le sol limite l'amplitude : c'est protecteur pour les épaules. Inspire à la descente, expire à la poussée."
+  },
+  {
+    id:"pushup", name:"Pompes (lestées au besoin)", group:"Pectoraux",
+    muscles:["Pectoraux","Triceps","Gainage"], equip:"Poids du corps (+ disque optionnel)",
+    start:"3 × 8–15 répétitions",
+    steps:[
+      "Mains au sol un peu plus larges que les épaules, corps gainé en planche.",
+      "Descends en contrôlant jusqu'à frôler le sol, coudes à ~45°.",
+      "Pousse pour remonter en gardant le corps aligné.",
+      "Pour intensifier : pose un disque de 2 kg sur le haut du dos."
+    ],
+    safety:"Ne creuse pas le bas du dos : serre les fessiers et les abdos. Regard vers le sol pour garder la nuque neutre."
+  },
+  {
+    id:"pullover", name:"Pullover haltère", group:"Pectoraux",
+    muscles:["Pectoraux","Grand dorsal","Triceps"], equip:"1 haltère",
+    start:"1 × 6 kg",
+    steps:[
+      "Allonge-toi au sol ou en travers d'un banc, un haltère tenu à deux mains au-dessus de la poitrine.",
+      "Bras légèrement fléchis, descends l'haltère derrière la tête en contrôle.",
+      "Sens l'étirement des pectoraux et du dorsal, puis ramène au-dessus de la poitrine."
+    ],
+    safety:"Garde une légère flexion des coudes fixe tout le mouvement. N'exagère pas l'amplitude derrière la tête pour protéger les épaules."
+  },
+  {
+    id:"row", name:"Rowing haltère (unilatéral)", group:"Dos",
+    muscles:["Grand dorsal","Rhomboïdes","Trapèzes","Biceps"], equip:"1 haltère",
+    start:"1 × 8 kg",
+    steps:[
+      "Pose un genou et une main sur un appui (chaise/banc), dos parallèle au sol.",
+      "Haltère dans la main libre, bras tendu vers le sol.",
+      "Tire l'haltère vers la hanche en rentrant le coude le long du corps.",
+      "Serre l'omoplate en haut, puis redescends lentement."
+    ],
+    safety:"Dos plat, jamais arrondi. Ne tourne pas le buste : c'est le coude qui monte, pas l'épaule qui pivote. Expire en tirant."
+  },
+  {
+    id:"rdl", name:"Soulevé de terre roumain (RDL)", group:"Dos",
+    muscles:["Ischio-jambiers","Fessiers","Lombaires"], equip:"2 haltères ou barre",
+    start:"2 × 8 kg ou barre 10 kg",
+    steps:[
+      "Debout, haltères devant les cuisses, pieds largeur de hanches.",
+      "Légère flexion des genoux fixe. Pousse les hanches vers l'arrière.",
+      "Descends les haltères le long des jambes jusqu'à mi-tibia en gardant le dos plat.",
+      "Reviens en poussant les hanches vers l'avant, fessiers serrés en haut."
+    ],
+    safety:"Le mouvement vient des HANCHES, pas du bas du dos. Garde les haltères proches des jambes et le dos neutre tout du long. Si tu sens tirer dans les lombaires, réduis l'amplitude."
+  },
+  {
+    id:"pendlay", name:"Rowing barre buste penché", group:"Dos",
+    muscles:["Dorsaux","Trapèzes moyens","Rhomboïdes"], equip:"Grande barre",
+    start:"Barre 6–10 kg",
+    steps:[
+      "Buste penché à ~45°, dos plat, barre tenue largeur d'épaules en pronation.",
+      "Tire la barre vers le bas du sternum / nombril, coudes vers l'arrière.",
+      "Serre les omoplates en haut, redescends en contrôle."
+    ],
+    safety:"Gaine fort la sangle abdominale pour protéger le dos. Évite de prendre de l'élan avec les jambes."
+  },
+  {
+    id:"ohp", name:"Développé militaire (debout ou assis)", group:"Épaules",
+    muscles:["Deltoïdes","Triceps","Trapèzes"], equip:"2 haltères ou barre",
+    start:"2 × 4 kg",
+    steps:[
+      "Haltères au niveau des épaules, paumes vers l'avant, coudes sous les poignets.",
+      "Gaine les abdos, pousse les haltères au-dessus de la tête sans verrouiller brutalement.",
+      "Redescends lentement jusqu'aux épaules."
+    ],
+    safety:"Ne cambre pas le dos : serre les abdos et les fessiers. En version debout, garde les côtes basses. Expire à la poussée."
+  },
+  {
+    id:"latraise", name:"Élévations latérales", group:"Épaules",
+    muscles:["Deltoïde latéral"], equip:"2 haltères",
+    start:"2 × 2 kg",
+    steps:[
+      "Debout, haltères le long du corps, coudes très légèrement fléchis.",
+      "Lève les bras sur les côtés jusqu'à l'horizontale (hauteur des épaules).",
+      "Contrôle la descente, sans relâcher d'un coup."
+    ],
+    safety:"Léger seulement ! Ne monte pas plus haut que les épaules. Imagine verser de l'eau avec une cruche (petit doigt légèrement plus haut)."
+  },
+  {
+    id:"frontraise", name:"Élévations frontales", group:"Épaules",
+    muscles:["Deltoïde antérieur"], equip:"2 haltères ou 1 disque",
+    start:"2 × 2 kg",
+    steps:[
+      "Debout, haltères devant les cuisses, paumes vers toi.",
+      "Lève un bras (ou les deux) devant toi jusqu'à hauteur des yeux.",
+      "Redescends lentement."
+    ],
+    safety:"Pas d'élan du buste. Garde le tronc immobile, seuls les bras bougent."
+  },
+  {
+    id:"curl", name:"Curl biceps", group:"Bras",
+    muscles:["Biceps","Avant-bras"], equip:"2 haltères ou barre",
+    start:"2 × 4 kg",
+    steps:[
+      "Debout, haltères le long du corps, paumes vers l'avant.",
+      "Fléchis les coudes pour monter les haltères vers les épaules.",
+      "Serre les biceps en haut, puis redescends en contrôlant la phase négative."
+    ],
+    safety:"Coudes collés au buste, immobiles. Ne balance pas le dos pour tricher. Garde les poignets droits."
+  },
+  {
+    id:"hammer", name:"Curl marteau", group:"Bras",
+    muscles:["Biceps","Brachial","Avant-bras"], equip:"2 haltères",
+    start:"2 × 4 kg",
+    steps:[
+      "Debout, haltères le long du corps, paumes face à face (prise neutre).",
+      "Monte les haltères sans tourner les poignets.",
+      "Redescends lentement."
+    ],
+    safety:"Mouvement strict, coudes fixes. Idéal pour épaissir l'avant-bras et soulager les poignets sensibles."
+  },
+  {
+    id:"triext", name:"Extensions triceps (au-dessus de la tête)", group:"Bras",
+    muscles:["Triceps"], equip:"1 haltère",
+    start:"1 × 6 kg",
+    steps:[
+      "Tiens un haltère à deux mains au-dessus de la tête, bras tendus.",
+      "Descends l'haltère derrière la nuque en pliant uniquement les coudes.",
+      "Tends les bras pour remonter en contractant les triceps."
+    ],
+    safety:"Coudes serrés vers l'avant, ils ne s'écartent pas. Contrôle la descente derrière la nuque, sans à-coups."
+  },
+  {
+    id:"skull", name:"Barre au front (Skullcrusher au sol)", group:"Bras",
+    muscles:["Triceps"], equip:"2 haltères ou barre",
+    start:"Barre 6 kg",
+    steps:[
+      "Allongé au sol, bras tendus vers le plafond, charge tenue.",
+      "Plie les coudes pour descendre la charge vers le front.",
+      "Tends les bras pour revenir, coudes pointés vers le haut."
+    ],
+    safety:"Seuls les avant-bras bougent, les bras restent verticaux. Va doucement près du visage."
+  },
+  {
+    id:"goblet", name:"Gobelet Squat", group:"Jambes",
+    muscles:["Quadriceps","Fessiers","Gainage"], equip:"1 haltère",
+    start:"1 × 8 kg",
+    steps:[
+      "Tiens un haltère verticalement contre la poitrine, à deux mains (comme un gobelet).",
+      "Pieds largeur d'épaules, pointes légèrement vers l'extérieur.",
+      "Descends en poussant les hanches vers l'arrière, dos droit, jusqu'à cuisses parallèles.",
+      "Pousse dans les talons pour remonter."
+    ],
+    safety:"Garde les talons au sol et les genoux dans l'axe des pieds. Buste droit, regard devant. Inspire en descendant, expire en remontant."
+  },
+  {
+    id:"lunge", name:"Fentes avec haltères", group:"Jambes",
+    muscles:["Quadriceps","Fessiers","Ischio-jambiers"], equip:"2 haltères",
+    start:"2 × 4 kg",
+    steps:[
+      "Debout, un haltère dans chaque main le long du corps.",
+      "Avance une jambe et descends jusqu'à ce que le genou arrière frôle le sol.",
+      "Le genou avant reste au-dessus de la cheville, jamais devant les orteils.",
+      "Pousse dans le talon avant pour revenir, alterne les jambes."
+    ],
+    safety:"Buste droit, gainé. Genou avant aligné avec le pied. Si l'équilibre est dur, fais des fentes statiques d'abord."
+  },
+  {
+    id:"hipthrust", name:"Hip Thrust / Pont fessier lesté", group:"Jambes",
+    muscles:["Fessiers","Ischio-jambiers"], equip:"1 disque ou barre",
+    start:"1 disque 2 kg sur le bassin",
+    steps:[
+      "Allongé au sol, genoux pliés, pieds à plat. Pose une charge sur le bassin.",
+      "Monte les hanches en serrant fort les fessiers jusqu'à aligner épaules-hanches-genoux.",
+      "Marque une pause en haut, puis redescends en contrôle."
+    ],
+    safety:"Ne cambre pas le bas du dos en haut : c'est la contraction des fessiers qui monte le bassin. Menton légèrement rentré."
+  },
+  {
+    id:"calf", name:"Mollets debout", group:"Jambes",
+    muscles:["Mollets (gastrocnémiens, soléaire)"], equip:"2 haltères",
+    start:"2 × 6 kg",
+    steps:[
+      "Debout, un haltère dans chaque main, sur le bord d'une marche si possible.",
+      "Monte sur la pointe des pieds le plus haut possible.",
+      "Pause en haut, descends lentement en étirant le mollet."
+    ],
+    safety:"Mouvement lent et complet. Garde l'équilibre, appuie-toi à un mur d'une main si besoin."
+  },
+  {
+    id:"crunch", name:"Crunch / Relevé de buste", group:"Abdos",
+    muscles:["Grand droit (abdos)"], equip:"Poids du corps (+ disque)",
+    start:"3 × 15–20",
+    steps:[
+      "Allongé, genoux pliés, mains sur la poitrine (ou disque tenu derrière la nuque).",
+      "Décolle les épaules du sol en enroulant le buste, expire.",
+      "Redescends lentement sans poser totalement la tête."
+    ],
+    safety:"Ne tire pas sur la nuque. Le mouvement est court : ce sont les abdos qui enroulent, pas les hanches."
+  },
+  {
+    id:"plank", name:"Gainage (Planche)", group:"Abdos",
+    muscles:["Transverse","Gainage complet"], equip:"Poids du corps",
+    start:"3 × 30–45 s",
+    steps:[
+      "Appui sur les avant-bras et la pointe des pieds, corps en ligne droite.",
+      "Serre les abdos, les fessiers, garde le bassin neutre.",
+      "Respire normalement et tiens la position."
+    ],
+    safety:"Ne laisse pas le bassin s'affaisser ni remonter. Nuque dans l'alignement, regard vers le sol."
+  },
+  {
+    id:"russian", name:"Russian Twist lesté", group:"Abdos",
+    muscles:["Obliques","Grand droit"], equip:"1 disque ou haltère",
+    start:"1 disque 2 kg",
+    steps:[
+      "Assis, buste incliné en arrière, pieds décollés ou au sol, charge tenue à deux mains.",
+      "Tourne le buste pour amener la charge d'un côté puis de l'autre.",
+      "Garde le dos droit et le mouvement contrôlé."
+    ],
+    safety:"La rotation vient du tronc, pas seulement des bras. Garde la poitrine ouverte, ne t'écroule pas sur le dos."
+  },
+  {
+    id:"bulgarian", name:"Fente bulgare (Split squat)", group:"Jambes",
+    muscles:["Quadriceps","Fessiers","Équilibre"], equip:"2 haltères",
+    start:"2 × 4 kg",
+    steps:[
+      "Pied arrière surélevé sur une chaise/canapé, un haltère dans chaque main.",
+      "Descends en pliant la jambe avant jusqu'à cuisse parallèle, buste droit.",
+      "Pousse dans le talon avant pour remonter. Termine la série avant de changer de jambe."
+    ],
+    safety:"Genou avant aligné avec le pied, jamais rentré vers l'intérieur. Excellent pour la force unilatérale et l'équilibre d'un athlète agile."
+  },
+  {
+    id:"slrdl", name:"Soulevé de terre unijambe (Single-leg RDL)", group:"Jambes",
+    muscles:["Ischio-jambiers","Fessiers","Stabilité de la cheville"], equip:"1–2 haltères",
+    start:"1 × 4 kg",
+    steps:[
+      "Debout sur une jambe, légère flexion du genou, haltère(s) en main.",
+      "Bascule le buste vers l'avant en levant la jambe libre derrière, dos plat.",
+      "Descends jusqu'à sentir l'ischio, puis reviens en serrant le fessier. Garde la hanche bien droite."
+    ],
+    safety:"Travaille la proprioception : va lentement. Si tu vacilles, effleure un mur du bout des doigts. Clé de la stabilité football/tennis."
+  },
+  {
+    id:"squatjump", name:"Squat sauté (Plyo)", group:"Athlétique",
+    muscles:["Quadriceps","Fessiers","Explosivité"], equip:"Poids du corps",
+    start:"4 × 6–8 sauts",
+    steps:[
+      "Descends en demi-squat, bras en arrière.",
+      "Explose vers le haut en projetant les bras, extension complète.",
+      "Réceptionne en douceur, genoux fléchis, et enchaîne sans temps mort excessif."
+    ],
+    safety:"Réception SILENCIEUSE, genoux dans l'axe : c'est ce qui protège articulations et développe la détente. Qualité avant quantité."
+  },
+  {
+    id:"jumplunge", name:"Fentes sautées alternées", group:"Athlétique",
+    muscles:["Jambes","Explosivité","Cardio"], equip:"Poids du corps",
+    start:"4 × 10 (5/jambe)",
+    steps:[
+      "Pars en position de fente.",
+      "Saute en l'air et change de jambe en vol (ciseaux).",
+      "Réceptionne en fente contrôlée et enchaîne."
+    ],
+    safety:"Atterris souple, buste droit. Si trop intense, fais des fentes alternées sans saut au début."
+  },
+  {
+    id:"lateralbound", name:"Bonds latéraux (Skater)", group:"Athlétique",
+    muscles:["Fessiers","Adducteurs","Agilité latérale"], equip:"Poids du corps",
+    start:"4 × 12 (6/côté)",
+    steps:[
+      "Saute latéralement d'un pied sur l'autre comme un patineur.",
+      "Réceptionne sur une jambe en absorbant, l'autre jambe croise derrière.",
+      "Rebondis immédiatement vers l'autre côté."
+    ],
+    safety:"Travaille l'appui latéral (basket/tennis). Garde le genou stable à la réception, ne le laisse pas rentrer."
+  },
+  {
+    id:"burpee", name:"Burpees", group:"Athlétique",
+    muscles:["Corps entier","Cardio"], equip:"Poids du corps",
+    start:"4 × 8–12",
+    steps:[
+      "Depuis debout, mains au sol et saute les pieds en arrière (planche).",
+      "Optionnel : une pompe.",
+      "Ramène les pieds, saute en l'air bras tendus.",
+      "Enchaîne à un rythme régulier."
+    ],
+    safety:"Garde le dos gainé en planche. Régule le rythme pour tenir la durée plutôt que d'exploser puis t'arrêter."
+  },
+  {
+    id:"mountain", name:"Mountain Climbers", group:"Athlétique",
+    muscles:["Gainage","Hanches","Cardio"], equip:"Poids du corps",
+    start:"4 × 30 s",
+    steps:[
+      "Position de planche haute, mains sous les épaules.",
+      "Ramène alternativement les genoux vers la poitrine, rapidement.",
+      "Garde le bassin bas et stable."
+    ],
+    safety:"Ne laisse pas les fesses monter. Gainage constant, respiration rythmée."
+  },
+  {
+    id:"shouldertap", name:"Planche avec tapes d'épaule", group:"Athlétique",
+    muscles:["Gainage anti-rotation","Épaules"], equip:"Poids du corps",
+    start:"3 × 16 (8/côté)",
+    steps:[
+      "En planche haute, pieds un peu écartés pour la stabilité.",
+      "Tape l'épaule opposée avec une main sans laisser le bassin tourner.",
+      "Alterne lentement, contrôle total."
+    ],
+    safety:"L'objectif est d'EMPÊCHER la rotation du bassin : c'est ça, le travail anti-rotation clé pour pilotes et joueurs de tennis."
+  },
+  {
+    id:"pallof", name:"Pallof anti-rotation (haltère)", group:"Abdos",
+    muscles:["Obliques","Transverse","Anti-rotation"], equip:"1 haltère",
+    start:"3 × 12 / côté",
+    steps:[
+      "À genoux ou debout de profil, tiens un haltère léger contre la poitrine à deux mains.",
+      "Tends les bras devant toi : l'haltère cherche à te faire tourner, résiste.",
+      "Ramène à la poitrine en contrôlant. Garde le tronc parfaitement face à l'avant."
+    ],
+    safety:"Le gainage profond travaille en isométrie. Reste léger, le but est de NE PAS bouger le buste. Essentiel pour encaisser les G en pilotage."
+  },
+  {
+    id:"woodchop", name:"Rotation diagonale (Woodchop)", group:"Abdos",
+    muscles:["Obliques","Tronc rotatif","Épaules"], equip:"1 haltère ou disque",
+    start:"3 × 12 / côté",
+    steps:[
+      "Tiens une charge à deux mains en bas d'un côté (hanche).",
+      "Monte en diagonale vers l'épaule opposée en pivotant le tronc et les hanches.",
+      "Redescends en contrôle. Termine le côté avant de changer."
+    ],
+    safety:"Le mouvement vient du tronc et des hanches, pas des bras. Idéal pour la puissance rotative au tennis/golf."
+  },
+  {
+    id:"neckiso", name:"Renforcement du cou (isométrie)", group:"Athlétique",
+    muscles:["Cou (cervicales)","Trapèzes"], equip:"Poids du corps (main)",
+    start:"4 directions × 10–15 s",
+    steps:[
+      "Place ta paume sur le front et pousse la tête contre la main SANS bouger (isométrie), 10–15 s.",
+      "Recommence main sur l'arrière du crâne, puis sur chaque côté.",
+      "Pression progressive, jamais brutale. 2–3 tours."
+    ],
+    safety:"Mouvement ZÉRO : la tête ne bouge pas, c'est une contraction statique. Augmente la pression très progressivement. Spécifique pilotes F1 (encaisser les G latéraux)."
+  },
+  {
+    id:"neckhold", name:"Maintien tête décollée (disque léger)", group:"Athlétique",
+    muscles:["Cervicales avant","Sterno"], equip:"Poids du corps (+ disque 1 kg)",
+    start:"3 × 20–30 s",
+    steps:[
+      "Allongé sur le dos, décolle la tête de quelques centimètres (menton vers la poitrine).",
+      "Tiens la position. Pour intensifier, pose un disque de 1 kg sur le front (avec une serviette).",
+      "Repose en douceur."
+    ],
+    safety:"Arrête au moindre inconfort cervical. Progresse en durée avant d'ajouter du poids. Ne force jamais sur la nuque."
+  },
+  {
+    id:"platepinch", name:"Préhension — pince à disques", group:"Athlétique",
+    muscles:["Avant-bras","Poigne"], equip:"Disques",
+    start:"3 × 30 s",
+    steps:[
+      "Pince deux disques face lisse vers l'extérieur entre les doigts et le pouce.",
+      "Tiens-les à bout de bras le long du corps le plus longtemps possible.",
+      "Repose, change éventuellement de main."
+    ],
+    safety:"Travail de poigne endurante (volant, raquette, ballon). Garde les épaules basses et le dos droit."
+  },
+  {
+    id:"wristcurl", name:"Flexions de poignets", group:"Athlétique",
+    muscles:["Avant-bras (fléchisseurs/extenseurs)"], equip:"2 haltères",
+    start:"3 × 15",
+    steps:[
+      "Avant-bras posés sur les cuisses, poignets dans le vide, haltères en main paumes vers le haut.",
+      "Monte et descends les poignets lentement (flexion).",
+      "Retourne les paumes vers le bas pour travailler les extenseurs."
+    ],
+    safety:"Amplitude complète et lente. Charge légère, l'avant-bras récupère lentement."
+  },
+  {
+    id:"renegade", name:"Renegade Row (planche + tirage)", group:"Dos",
+    muscles:["Dos","Gainage anti-rotation","Triceps"], equip:"2 haltères",
+    start:"2 × 4 kg",
+    steps:[
+      "En planche haute, mains sur les haltères, pieds écartés.",
+      "Tire un haltère vers la hanche sans laisser tourner le bassin.",
+      "Repose, alterne. Gainage constant."
+    ],
+    safety:"Combo force + anti-rotation. Garde les hanches parallèles au sol : c'est le tronc qui verrouille. Pieds larges = plus stable."
+  },
+
+  /* ===== NOUVEAUX EXERCICES (force/poids du corps) ===== */
+  {
+    id:"dips", name:"Dips entre deux chaises", group:"Bras",
+    muscles:["Triceps","Pectoraux bas","Épaules"], equip:"Poids du corps",
+    start:"3 × 8–12",
+    steps:[
+      "Place deux chaises solides côte à côte, une main sur chacune.",
+      "Corps suspendu entre les deux, jambes pliées ou tendues devant.",
+      "Descends en pliant les coudes jusqu'à ~90°, puis pousse pour remonter."
+    ],
+    safety:"Vérifie que les chaises sont stables et lestées si besoin. Ne descends pas plus bas que le confort de l'épaule. Buste légèrement penché = plus de pec, vertical = plus de triceps."
+  },
+  {
+    id:"pikepu", name:"Pompes en pique (Pike push-up)", group:"Épaules",
+    muscles:["Deltoïdes","Triceps","Haut des pectoraux"], equip:"Poids du corps",
+    start:"3 × 6–10",
+    steps:[
+      "En position de V inversé (fessiers vers le haut, mains et pieds au sol).",
+      "Descends le sommet du crâne vers le sol en pliant les coudes.",
+      "Pousse pour remonter. Plus les pieds sont surélevés, plus c'est dur."
+    ],
+    safety:"Excellent pour les épaules sans charge. Garde le dos droit et descends sous contrôle, sans écraser la nuque."
+  },
+  {
+    id:"reversefly", name:"Oiseau (Reverse fly)", group:"Épaules",
+    muscles:["Deltoïde postérieur","Trapèzes moyens"], equip:"2 haltères",
+    start:"2 × 2 kg",
+    steps:[
+      "Buste penché en avant, dos plat, haltères pendants sous la poitrine.",
+      "Écarte les bras sur les côtés en serrant les omoplates.",
+      "Reviens lentement. Léger uniquement."
+    ],
+    safety:"Crucial pour des épaules équilibrées et une bonne posture (effet anti-dos-rond). Pas d'élan, mouvement strict."
+  },
+  {
+    id:"goodmorning", name:"Good Morning (barre)", group:"Dos",
+    muscles:["Lombaires","Ischio-jambiers","Fessiers"], equip:"Grande barre",
+    start:"Barre 6 kg",
+    steps:[
+      "Barre posée sur le haut du dos (trapèzes), pieds largeur de hanches.",
+      "Légère flexion des genoux, pousse les hanches en arrière en penchant le buste.",
+      "Dos plat jusqu'à ~parallèle au sol, puis reviens en serrant les fessiers."
+    ],
+    safety:"Charge légère et dos NEUTRE impératif. Le mouvement vient des hanches. Stoppe si tu sens les lombaires forcer."
+  },
+  {
+    id:"sumosquat", name:"Sumo squat (gobelet large)", group:"Jambes",
+    muscles:["Adducteurs","Fessiers","Quadriceps"], equip:"1 haltère",
+    start:"1 × 8 kg",
+    steps:[
+      "Pieds très écartés, pointes vers l'extérieur, haltère tenu verticalement.",
+      "Descends entre les jambes en gardant le buste droit et les genoux ouverts.",
+      "Pousse dans les talons pour remonter en serrant les fessiers."
+    ],
+    safety:"Genoux dans l'axe des pointes de pieds. Cible l'intérieur des cuisses et les fessiers."
+  },
+  {
+    id:"hollow", name:"Hollow Hold", group:"Abdos",
+    muscles:["Grand droit","Gainage profond"], equip:"Poids du corps",
+    start:"3 × 20–30 s",
+    steps:[
+      "Allongé sur le dos, bas du dos plaqué au sol.",
+      "Décolle épaules et jambes, corps en forme de banane creuse.",
+      "Tiens en gardant les lombaires au sol. Plus les bras/jambes sont tendus, plus c'est dur."
+    ],
+    safety:"Le bas du dos NE décolle PAS du sol. Si ça cambre, plie les genoux ou rapproche les bras."
+  },
+  {
+    id:"legraise", name:"Relevés de jambes", group:"Abdos",
+    muscles:["Bas des abdos","Fléchisseurs de hanche"], equip:"Poids du corps",
+    start:"3 × 12–15",
+    steps:[
+      "Allongé, mains sous les fessiers ou le long du corps.",
+      "Monte les jambes tendues jusqu'à la verticale en contrôlant.",
+      "Redescends lentement sans poser les talons (gardes la tension)."
+    ],
+    safety:"Garde le bas du dos au sol : si ça décolle, plie un peu les genoux ou réduis l'amplitude basse."
+  },
+  {
+    id:"jumprope", name:"Corde à sauter (réelle ou simulée)", group:"Cardio / Running",
+    muscles:["Mollets","Cardio","Coordination"], equip:"Corde (ou sans)",
+    start:"5 × 60 s",
+    steps:[
+      "Saute sur la pointe des pieds, sauts légers et rapides, poignets qui tournent.",
+      "Garde le buste droit, regard devant.",
+      "Sans corde : reproduis le rythme de saut sur place."
+    ],
+    safety:"Réception souple sur l'avant du pied. Idéal échauffement et cardio. Augmente la durée progressivement pour ménager les mollets."
+  },
+  {
+    id:"run_easy", name:"Footing endurance fondamentale", group:"Cardio / Running",
+    muscles:["Système cardio","Jambes"], equip:"Course extérieure",
+    start:"20–40 min",
+    steps:[
+      "Cours à allure CONVERSATIONNELLE : tu dois pouvoir parler sans être essoufflé.",
+      "Vise une cadence régulière (~170-180 pas/min), foulée légère.",
+      "Reste détendu épaules basses, respiration ventrale."
+    ],
+    safety:"80% de ton volume de course doit être à cette allure facile. C'est la base qui développe le cœur sans te cramer. Échauffe-toi en marchant 3-5 min."
+  },
+  {
+    id:"run_interval", name:"Fractionné (intervalles)", group:"Cardio / Running",
+    muscles:["VO2max","Puissance aérobie"], equip:"Course extérieure",
+    start:"8 × (30s vite / 30s lent)",
+    steps:[
+      "Échauffe-toi 10 min en footing lent.",
+      "Alterne efforts rapides (~85-90% de ton max) et récupérations lentes.",
+      "Ex : 30s rapide / 30s lent × 8 à 12, ou 1 min / 1 min.",
+      "Termine par 5-10 min de retour au calme."
+    ],
+    safety:"Une seule séance intense par semaine au début. Ne pars pas trop vite : l'effort doit rester tenable jusqu'à la dernière répétition."
+  },
+  {
+    id:"run_tempo", name:"Course au seuil (tempo)", group:"Cardio / Running",
+    muscles:["Endurance","Seuil lactique"], equip:"Course extérieure",
+    start:"2 × 8 min (allure soutenue)",
+    steps:[
+      "Échauffement 10 min.",
+      "Cours à allure 'confortablement difficile' : tu ne peux dire que quelques mots.",
+      "Maintiens cette allure régulière sur des blocs de 6-12 min.",
+      "Retour au calme 5-10 min."
+    ],
+    safety:"Allure contrôlée et constante, pas un sprint. Améliore ta capacité à tenir vite plus longtemps. Une fois ton endurance de base posée."
+  },
+  {
+    id:"run_hill", name:"Côtes (sprints en montée)", group:"Cardio / Running",
+    muscles:["Puissance jambes","Explosivité","Cardio"], equip:"Course extérieure (pente)",
+    start:"6–8 × 15–20 s",
+    steps:[
+      "Trouve une côte modérée. Échauffe-toi bien.",
+      "Monte en sprint puissant 15-20 s, bras dynamiques.",
+      "Redescends en marchant pour récupérer complètement.",
+      "Répète 6 à 10 fois."
+    ],
+    safety:"Renforce les jambes ET le cardio avec peu d'impact (la montée amortit). Récupération complète entre chaque montée."
+  },
+  {
+    id:"bearcrawl", name:"Bear Crawl (déplacement quadrupédie)", group:"Athlétique",
+    muscles:["Gainage","Épaules","Coordination"], equip:"Poids du corps",
+    start:"3 × 20 m",
+    steps:[
+      "À quatre pattes, genoux décollés de quelques centimètres.",
+      "Avance main droite + pied gauche, puis main gauche + pied droit.",
+      "Garde le dos plat et le bassin stable, déplacements courts."
+    ],
+    safety:"Genoux proches du sol mais sans le toucher. Dos plat, gainage constant : super pour la coordination d'athlète."
+  },
+
+  /* ===== VAGUE 3 : exercices additionnels ===== */
+  {
+    id:"arnold", name:"Développé Arnold", group:"Épaules",
+    muscles:["Deltoïdes (3 faisceaux)","Triceps"], equip:"2 haltères",
+    start:"2 × 4 kg",
+    steps:[
+      "Assis ou debout, haltères devant les épaules, paumes vers toi.",
+      "En poussant vers le haut, fais pivoter les poignets : paumes vers l'avant en haut.",
+      "Redescends en inversant la rotation, en contrôle."
+    ],
+    safety:"La rotation doit être fluide, jamais saccadée. Plus complet que le développé classique car il balaie les trois faisceaux de l'épaule."
+  },
+  {
+    id:"shrug", name:"Haussements d'épaules (Shrugs)", group:"Dos",
+    muscles:["Trapèzes supérieurs"], equip:"2 haltères",
+    start:"2 × 8 kg",
+    steps:[
+      "Debout, haltères le long du corps, bras tendus.",
+      "Hausse les épaules le plus haut possible vers les oreilles.",
+      "Marque une pause d'une seconde en haut, redescends lentement."
+    ],
+    safety:"Ne roule PAS les épaules (mouvement strictement vertical). Garde la nuque neutre, regard devant."
+  },
+  {
+    id:"farmer", name:"Farmer's Walk (marche du fermier)", group:"Athlétique",
+    muscles:["Poigne","Trapèzes","Gainage","Jambes"], equip:"2 haltères",
+    start:"2 × 10 kg · 20 m",
+    steps:[
+      "Un haltère chargé dans chaque main, bras le long du corps.",
+      "Marche droit, buste fier, épaules basses et en arrière.",
+      "Fais des allers-retours de 10-20 m sans poser les charges."
+    ],
+    safety:"Posture parfaite : imagine un fil qui tire le sommet de ton crâne. Exercice roi pour la poigne (volant, raquette) et le gainage global."
+  },
+  {
+    id:"suitcase", name:"Suitcase Carry (porté unilatéral)", group:"Abdos",
+    muscles:["Obliques","Gainage anti-flexion latérale","Poigne"], equip:"1 haltère",
+    start:"1 × 10 kg · 20 m / côté",
+    steps:[
+      "Un seul haltère chargé dans une main, comme une valise.",
+      "Marche parfaitement droit SANS pencher : le tronc lutte contre la charge.",
+      "Change de main à mi-parcours."
+    ],
+    safety:"Le but est de rester vertical : épaules au même niveau. Excellent anti-flexion latérale, très utilisé par les pilotes."
+  },
+  {
+    id:"stepup", name:"Step-up (montées sur support)", group:"Jambes",
+    muscles:["Quadriceps","Fessiers","Équilibre"], equip:"2 haltères + marche/chaise",
+    start:"2 × 4 kg",
+    steps:[
+      "Face à une marche solide (30-45 cm), haltères en main.",
+      "Pose un pied entier dessus et monte en poussant UNIQUEMENT sur cette jambe.",
+      "Redescends en contrôle, termine la série avant de changer de jambe."
+    ],
+    safety:"Ne te propulse pas avec la jambe du bas. Genou dans l'axe. Support stable impératif."
+  },
+  {
+    id:"concentration", name:"Curl concentration", group:"Bras",
+    muscles:["Biceps (pic)"], equip:"1 haltère",
+    start:"1 × 6 kg",
+    steps:[
+      "Assis, coude calé contre l'intérieur de la cuisse, haltère en main.",
+      "Monte l'haltère vers l'épaule en gardant le coude fixe.",
+      "Serre fort en haut, descends très lentement (3-4 s)."
+    ],
+    safety:"Isolation pure : aucun élan possible. Idéal en finisher pour le pic du biceps."
+  },
+  {
+    id:"kickback", name:"Kickback triceps", group:"Bras",
+    muscles:["Triceps (longue portion)"], equip:"1-2 haltères",
+    start:"2 × 2 kg",
+    steps:[
+      "Buste penché, dos plat, coude collé au corps et remonté à l'horizontale.",
+      "Tends l'avant-bras vers l'arrière jusqu'au bras complètement droit.",
+      "Serre le triceps 1 s, reviens sans laisser tomber le coude."
+    ],
+    safety:"Léger et strict : le coude ne bouge pas d'un millimètre. Contraction maximale en fin de mouvement."
+  },
+  {
+    id:"zottman", name:"Curl Zottman", group:"Bras",
+    muscles:["Biceps","Avant-bras (extenseurs)"], equip:"2 haltères",
+    start:"2 × 4 kg",
+    steps:[
+      "Monte en curl classique, paumes vers le haut.",
+      "En haut, fais pivoter les poignets : paumes vers le bas.",
+      "Descends lentement en prise inversée, repivote en bas."
+    ],
+    safety:"La descente en pronation cible les avant-bras : contrôle-la sur 3 s. Deux exercices en un."
+  },
+  {
+    id:"sideplank", name:"Planche latérale", group:"Abdos",
+    muscles:["Obliques","Moyen fessier","Gainage latéral"], equip:"Poids du corps",
+    start:"3 × 20–40 s / côté",
+    steps:[
+      "Allongé sur le côté, appui sur l'avant-bras, coude sous l'épaule.",
+      "Décolle le bassin : corps en ligne droite des pieds à la tête.",
+      "Tiens, puis change de côté. Progression : lever la jambe du dessus."
+    ],
+    safety:"Ne laisse pas le bassin s'affaisser. Complément indispensable de la planche classique pour un tronc à 360°."
+  },
+  {
+    id:"deadbug", name:"Dead Bug", group:"Abdos",
+    muscles:["Transverse","Coordination","Bas du dos (protection)"], equip:"Poids du corps",
+    start:"3 × 10 / côté",
+    steps:[
+      "Sur le dos, bras tendus vers le plafond, hanches et genoux à 90°.",
+      "Descends lentement le bras droit derrière la tête ET la jambe gauche vers le sol.",
+      "Reviens, alterne. Le bas du dos reste PLAQUÉ au sol tout du long."
+    ],
+    safety:"Si le dos décolle, réduis l'amplitude. Le meilleur exercice pour apprendre à gainer en mouvement — protège le dos sur tous les autres exos."
+  },
+  {
+    id:"birddog", name:"Bird Dog", group:"Dos",
+    muscles:["Lombaires","Fessiers","Gainage anti-rotation"], equip:"Poids du corps",
+    start:"3 × 8 / côté (pause 2 s)",
+    steps:[
+      "À quatre pattes, dos neutre.",
+      "Tends simultanément le bras droit devant et la jambe gauche derrière.",
+      "Pause 2 s sans bouger le bassin, reviens, alterne."
+    ],
+    safety:"Le bassin reste horizontal : pose un objet léger sur le bas du dos, il ne doit pas tomber. Santé du dos garantie."
+  },
+  {
+    id:"superman", name:"Superman", group:"Dos",
+    muscles:["Lombaires","Fessiers","Chaîne postérieure"], equip:"Poids du corps",
+    start:"3 × 12 (pause 2 s)",
+    steps:[
+      "Allongé sur le ventre, bras tendus devant.",
+      "Décolle simultanément bras, poitrine et jambes de quelques centimètres.",
+      "Pause 2 s en haut, redescends lentement."
+    ],
+    safety:"Amplitude modérée : quelques centimètres suffisent. Regard vers le sol pour garder la nuque neutre."
+  },
+  {
+    id:"wallsit", name:"Chaise contre le mur (Wall Sit)", group:"Jambes",
+    muscles:["Quadriceps (isométrie)","Mental"], equip:"Poids du corps (+ disque)",
+    start:"3 × 30–60 s",
+    steps:[
+      "Dos plaqué contre un mur, descends jusqu'à cuisses parallèles au sol.",
+      "Genoux à 90°, au-dessus des chevilles. Tiens la position.",
+      "Pour intensifier : pose un disque sur les cuisses."
+    ],
+    safety:"Tout le dos reste en contact avec le mur. Respire normalement. Exercice fétiche des pilotes et des skieurs pour l'endurance des quadris."
+  }
+];
+
+/* ---------------- DONNÉES : PROGRAMMES ---------------- */
+const PROGRAMS = [
+  {
+    id:"fullbody", cat:"base",
+    name:"Full Body",
+    tag:"3 séances / semaine",
+    desc:"Tout le corps à chaque séance. Idéal débutant pour progresser vite et apprendre les mouvements.",
+    color:"#C6FF2E",
+    sessions:[
+      { name:"Séance A", items:[
+        {ex:"goblet", sets:4, reps:"10", rest:90},
+        {ex:"floorpress", sets:3, reps:"10", rest:90},
+        {ex:"row", sets:3, reps:"10 / bras", rest:90},
+        {ex:"ohp", sets:3, reps:"10", rest:90},
+        {ex:"plank", sets:3, reps:"30–45 s", rest:60},
+      ]},
+      { name:"Séance B", items:[
+        {ex:"rdl", sets:4, reps:"10", rest:90},
+        {ex:"pushup", sets:3, reps:"max", rest:90},
+        {ex:"pendlay", sets:3, reps:"10", rest:90},
+        {ex:"curl", sets:3, reps:"12", rest:60},
+        {ex:"triext", sets:3, reps:"12", rest:60},
+      ]},
+      { name:"Séance C", items:[
+        {ex:"lunge", sets:3, reps:"10 / jambe", rest:90},
+        {ex:"hipthrust", sets:4, reps:"12", rest:90},
+        {ex:"pullover", sets:3, reps:"12", rest:75},
+        {ex:"latraise", sets:3, reps:"15", rest:60},
+        {ex:"russian", sets:3, reps:"20", rest:60},
+      ]},
+    ]
+  },
+  {
+    id:"ppl", cat:"base",
+    name:"Push / Pull / Legs",
+    tag:"3–6 séances / semaine",
+    desc:"Réparti par fonction : Poussée, Tirage, Jambes. Pour passer au niveau intermédiaire.",
+    color:"#0A84FF",
+    sessions:[
+      { name:"Push (Poussée)", items:[
+        {ex:"floorpress", sets:4, reps:"10", rest:90},
+        {ex:"ohp", sets:4, reps:"10", rest:90},
+        {ex:"pushup", sets:3, reps:"max", rest:75},
+        {ex:"latraise", sets:3, reps:"15", rest:60},
+        {ex:"triext", sets:3, reps:"12", rest:60},
+      ]},
+      { name:"Pull (Tirage)", items:[
+        {ex:"pendlay", sets:4, reps:"10", rest:90},
+        {ex:"row", sets:4, reps:"10 / bras", rest:90},
+        {ex:"pullover", sets:3, reps:"12", rest:75},
+        {ex:"curl", sets:3, reps:"12", rest:60},
+        {ex:"hammer", sets:3, reps:"12", rest:60},
+      ]},
+      { name:"Legs (Jambes)", items:[
+        {ex:"goblet", sets:4, reps:"12", rest:90},
+        {ex:"rdl", sets:4, reps:"10", rest:90},
+        {ex:"lunge", sets:3, reps:"10 / jambe", rest:75},
+        {ex:"hipthrust", sets:3, reps:"15", rest:75},
+        {ex:"calf", sets:4, reps:"20", rest:45},
+      ]},
+    ]
+  },
+  {
+    id:"upper", cat:"base",
+    name:"Haut du corps",
+    tag:"Spécial buste & bras",
+    desc:"Concentration sur pectoraux, dos, épaules et bras. Parfait en complément ou jour dédié.",
+    color:"#FFD60A",
+    sessions:[
+      { name:"Haut complet", items:[
+        {ex:"floorpress", sets:4, reps:"10", rest:90},
+        {ex:"row", sets:4, reps:"10 / bras", rest:90},
+        {ex:"ohp", sets:3, reps:"10", rest:90},
+        {ex:"pullover", sets:3, reps:"12", rest:75},
+        {ex:"curl", sets:3, reps:"12", rest:60},
+        {ex:"skull", sets:3, reps:"12", rest:60},
+        {ex:"latraise", sets:3, reps:"15", rest:45},
+      ]},
+    ]
+  },
+
+  /* ===== SIGNATURE : physique sec & agile ===== */
+  {
+    id:"agilecat",
+    cat:"signature",
+    name:"Agile Cat",
+    tag:"4–5 séances · sec & athlétique",
+    desc:"Ton programme signature : musclé mais sec et agile « comme un chat ». Volume modéré, tempo lent, supersets et conditionnement pour un physique de plage athlétique.",
+    color:"#C6FF2E",
+    sessions:[
+      { name:"Torse & Détente (Push + Plyo)", items:[
+        {ex:"floorpress", sets:4, reps:"12 (tempo 3s)", rest:75},
+        {ex:"ohp", sets:3, reps:"12", rest:75},
+        {ex:"squatjump", sets:4, reps:"8", rest:60},
+        {ex:"latraise", sets:3, reps:"15", rest:45},
+        {ex:"triext", sets:3, reps:"12", rest:45},
+        {ex:"shouldertap", sets:3, reps:"16", rest:45},
+      ]},
+      { name:"Dos & Bras (Pull)", items:[
+        {ex:"renegade", sets:4, reps:"10", rest:75},
+        {ex:"row", sets:4, reps:"12 / bras", rest:75},
+        {ex:"pullover", sets:3, reps:"12", rest:60},
+        {ex:"curl", sets:3, reps:"12", rest:45},
+        {ex:"hammer", sets:3, reps:"12", rest:45},
+        {ex:"platepinch", sets:3, reps:"30 s", rest:45},
+      ]},
+      { name:"Jambes agiles", items:[
+        {ex:"goblet", sets:4, reps:"15 (tempo)", rest:75},
+        {ex:"bulgarian", sets:3, reps:"10 / jambe", rest:60},
+        {ex:"rdl", sets:3, reps:"12", rest:75},
+        {ex:"lateralbound", sets:3, reps:"12", rest:45},
+        {ex:"calf", sets:4, reps:"20", rest:40},
+      ]},
+      { name:"Core & Conditionnement", items:[
+        {ex:"plank", sets:3, reps:"45 s", rest:45},
+        {ex:"pallof", sets:3, reps:"12 / côté", rest:45},
+        {ex:"woodchop", sets:3, reps:"12 / côté", rest:45},
+        {ex:"mountain", sets:4, reps:"30 s", rest:40},
+        {ex:"burpee", sets:4, reps:"10", rest:50},
+      ]},
+    ]
+  },
+
+  /* ===== SPORTS ===== */
+  {
+    id:"f1",
+    cat:"sport",
+    name:"Pilote F1 / Motorsport",
+    tag:"Cou · gainage · cardio · poigne",
+    desc:"Inspiré de la prépa des pilotes : cou solide pour encaisser les G, gainage anti-rotation, endurance de la poigne et cardio soutenu. Power-to-weight : on reste sec.",
+    color:"#FF453A",
+    sessions:[
+      { name:"Cou & Tronc (G-Force)", items:[
+        {ex:"neckiso", sets:3, reps:"4 dir × 12 s", rest:45},
+        {ex:"neckhold", sets:3, reps:"25 s", rest:45},
+        {ex:"pallof", sets:4, reps:"12 / côté", rest:45},
+        {ex:"plank", sets:3, reps:"60 s", rest:45},
+        {ex:"shouldertap", sets:3, reps:"20", rest:40},
+      ]},
+      { name:"Poigne & Endurance", items:[
+        {ex:"farmer", sets:4, reps:"20 m", rest:60},
+        {ex:"suitcase", sets:3, reps:"20 m / côté", rest:60},
+        {ex:"platepinch", sets:3, reps:"40 s", rest:45},
+        {ex:"wristcurl", sets:3, reps:"15", rest:45},
+        {ex:"wallsit", sets:3, reps:"45 s", rest:45},
+        {ex:"russian", sets:4, reps:"30", rest:40},
+      ]},
+      { name:"Cardio Circuit", items:[
+        {ex:"burpee", sets:5, reps:"12", rest:40},
+        {ex:"mountain", sets:5, reps:"40 s", rest:40},
+        {ex:"jumplunge", sets:4, reps:"20", rest:40},
+        {ex:"squatjump", sets:4, reps:"15", rest:40},
+        {ex:"plank", sets:3, reps:"45 s", rest:30},
+      ]},
+    ]
+  },
+  {
+    id:"basket",
+    cat:"sport",
+    name:"Basketball",
+    tag:"Détente · explosivité · agilité",
+    desc:"Détente verticale, puissance unilatérale, agilité latérale et gainage. Pour sauter plus haut et changer de direction vite.",
+    color:"#FF9F0A",
+    sessions:[
+      { name:"Détente & Puissance", items:[
+        {ex:"squatjump", sets:5, reps:"6", rest:75},
+        {ex:"goblet", sets:4, reps:"8", rest:90},
+        {ex:"bulgarian", sets:3, reps:"8 / jambe", rest:75},
+        {ex:"calf", sets:4, reps:"15", rest:45},
+        {ex:"plank", sets:3, reps:"45 s", rest:45},
+      ]},
+      { name:"Agilité & Haut du corps", items:[
+        {ex:"lateralbound", sets:4, reps:"12", rest:60},
+        {ex:"jumplunge", sets:4, reps:"16", rest:60},
+        {ex:"floorpress", sets:3, reps:"10", rest:75},
+        {ex:"row", sets:3, reps:"12 / bras", rest:60},
+        {ex:"shouldertap", sets:3, reps:"20", rest:40},
+      ]},
+      { name:"Conditionnement", items:[
+        {ex:"burpee", sets:5, reps:"10", rest:45},
+        {ex:"mountain", sets:4, reps:"40 s", rest:40},
+        {ex:"russian", sets:4, reps:"24", rest:40},
+        {ex:"slrdl", sets:3, reps:"10 / jambe", rest:60},
+      ]},
+    ]
+  },
+  {
+    id:"football",
+    cat:"sport",
+    name:"Football",
+    tag:"Jambes · endurance · unilatéral",
+    desc:"Puissance et endurance des jambes, travail unilatéral pour la stabilité, sprints/plyo et gainage. Pour durer 90 minutes et accélérer.",
+    color:"#30D158",
+    sessions:[
+      { name:"Force des jambes", items:[
+        {ex:"goblet", sets:4, reps:"12", rest:90},
+        {ex:"rdl", sets:4, reps:"10", rest:90},
+        {ex:"bulgarian", sets:3, reps:"10 / jambe", rest:75},
+        {ex:"slrdl", sets:3, reps:"10 / jambe", rest:60},
+        {ex:"calf", sets:4, reps:"20", rest:45},
+      ]},
+      { name:"Explosivité & Agilité", items:[
+        {ex:"squatjump", sets:4, reps:"8", rest:60},
+        {ex:"lateralbound", sets:4, reps:"12", rest:50},
+        {ex:"jumplunge", sets:4, reps:"20", rest:50},
+        {ex:"lunge", sets:3, reps:"12 / jambe", rest:60},
+        {ex:"plank", sets:3, reps:"45 s", rest:40},
+      ]},
+      { name:"Tronc & Cardio", items:[
+        {ex:"pallof", sets:3, reps:"12 / côté", rest:45},
+        {ex:"russian", sets:4, reps:"30", rest:40},
+        {ex:"mountain", sets:5, reps:"40 s", rest:35},
+        {ex:"burpee", sets:4, reps:"12", rest:45},
+      ]},
+    ]
+  },
+  {
+    id:"tennis",
+    cat:"sport",
+    name:"Tennis",
+    tag:"Rotation · épaules · latéral",
+    desc:"Puissance rotative pour les frappes, stabilité d'épaule, déplacements latéraux et poigne. Anti-rotation pour protéger le dos.",
+    color:"#0A84FF",
+    sessions:[
+      { name:"Puissance rotative", items:[
+        {ex:"woodchop", sets:4, reps:"12 / côté", rest:60},
+        {ex:"russian", sets:4, reps:"24", rest:45},
+        {ex:"pallof", sets:3, reps:"12 / côté", rest:45},
+        {ex:"goblet", sets:3, reps:"12", rest:75},
+        {ex:"lateralbound", sets:4, reps:"12", rest:50},
+      ]},
+      { name:"Épaules & Bras", items:[
+        {ex:"ohp", sets:4, reps:"12", rest:75},
+        {ex:"latraise", sets:3, reps:"15", rest:45},
+        {ex:"frontraise", sets:3, reps:"15", rest:45},
+        {ex:"row", sets:3, reps:"12 / bras", rest:60},
+        {ex:"wristcurl", sets:3, reps:"15", rest:40},
+        {ex:"platepinch", sets:3, reps:"30 s", rest:40},
+      ]},
+      { name:"Déplacements & Core", items:[
+        {ex:"jumplunge", sets:4, reps:"16", rest:50},
+        {ex:"bulgarian", sets:3, reps:"10 / jambe", rest:60},
+        {ex:"shouldertap", sets:3, reps:"20", rest:40},
+        {ex:"mountain", sets:4, reps:"40 s", rest:40},
+        {ex:"plank", sets:3, reps:"45 s", rest:40},
+      ]},
+    ]
+  },
+  {
+    id:"running",
+    cat:"sport",
+    name:"Running / Cardio",
+    tag:"Endurance · fractionné · côtes",
+    desc:"Plan course à pied complet : endurance fondamentale pour la base, fractionné pour la vitesse, côtes pour la puissance. Pour un cœur solide et un physique sec.",
+    color:"#64D2FF",
+    sessions:[
+      { name:"Sortie endurance", items:[
+        {ex:"jumprope", sets:1, reps:"3 min (échauff.)", rest:30},
+        {ex:"run_easy", sets:1, reps:"25–35 min", rest:0},
+        {ex:"plank", sets:3, reps:"45 s", rest:45},
+        {ex:"calf", sets:3, reps:"20", rest:45},
+      ]},
+      { name:"Fractionné (vitesse)", items:[
+        {ex:"run_easy", sets:1, reps:"10 min (échauff.)", rest:0},
+        {ex:"run_interval", sets:1, reps:"8–12 × 30/30", rest:0},
+        {ex:"hollow", sets:3, reps:"30 s", rest:45},
+        {ex:"legraise", sets:3, reps:"15", rest:45},
+      ]},
+      { name:"Côtes & puissance", items:[
+        {ex:"jumprope", sets:1, reps:"3 min", rest:30},
+        {ex:"run_hill", sets:1, reps:"6–8 × 20 s", rest:0},
+        {ex:"squatjump", sets:4, reps:"8", rest:60},
+        {ex:"bulgarian", sets:3, reps:"10 / jambe", rest:60},
+        {ex:"calf", sets:4, reps:"20", rest:45},
+      ]},
+      { name:"Seuil (tempo)", items:[
+        {ex:"run_easy", sets:1, reps:"10 min (échauff.)", rest:0},
+        {ex:"run_tempo", sets:1, reps:"2 × 8 min", rest:0},
+        {ex:"pallof", sets:3, reps:"12 / côté", rest:45},
+        {ex:"plank", sets:3, reps:"45 s", rest:45},
+      ]},
+    ]
+  }
+];
+
+/* ---------------- ÉTAT GLOBAL ---------------- */
+const state = {
+  tab:"dashboard",
+  calc:{ mode:"single", target:6 },   // single | pair | barbell
+  session:null,                       // {prog, sessionIdx, checks:{}, startTs}
+  timer:{ running:false, remaining:0, total:0, id:null },
+  profile:{ height:179, weight:72, age:25, sex:"h", goal:"agile",
+            days:["lun","mar","jeu","ven","sam"], activity:1.55 },
+  ai:{ key:"", model:"llama-3.3-70b-versatile", busy:false },
+  coach:{ seg:"plan" },               // plan | feedback | nutrition | sommeil
+  plan:null,                          // planning IA sauvegardé
+  feedback:[],                        // [{ts, type, label, rpe, note, reply}]
+  sleep:[],                           // [{date, hours, quality}]
+  weights:[],                         // [{date, kg}] poids corporel
+  history:[],                         // [{ts, progId, progName, sessName, sets, durMin}]
+  loads:{},                           // {exId: dernier poids utilisé (kg)}
+  chats:{ nutrition:[], coach:[] }
+};
+
+/* ---------------- PERSISTANCE (localStorage) ---------------- */
+const STORE_KEY = "homeforge_v2";
+function saveState(){
+  try{
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      profile:state.profile, ai:{key:state.ai.key, model:state.ai.model},
+      plan:state.plan, feedback:state.feedback, sleep:state.sleep, chats:state.chats,
+      weights:state.weights, history:state.history, loads:state.loads,
+      calc:state.calc
+    }));
+  }catch(e){}
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return;
+    const d = JSON.parse(raw);
+    if(d.profile) Object.assign(state.profile, d.profile);
+    if(d.ai){ state.ai.key=d.ai.key||""; state.ai.model=d.ai.model||state.ai.model; }
+    if(d.plan) state.plan=d.plan;
+    if(Array.isArray(d.feedback)) state.feedback=d.feedback;
+    if(Array.isArray(d.sleep)) state.sleep=d.sleep;
+    if(Array.isArray(d.weights)) state.weights=d.weights;
+    if(Array.isArray(d.history)) state.history=d.history;
+    if(d.loads) state.loads=d.loads;
+    if(d.chats) state.chats=Object.assign({nutrition:[],coach:[]}, d.chats);
+    if(d.calc) Object.assign(state.calc, d.calc);
+  }catch(e){}
+}
+
+/* ---------------- TOAST ---------------- */
+function toast(msg, emoji="✅", ms=2600){
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.innerHTML = `<span>${emoji}</span><span>${esc(msg)}</span>`;
+  $("#toasts").appendChild(t);
+  setTimeout(()=>{ t.classList.add("out"); setTimeout(()=>t.remove(), 260); }, ms);
+}
+
+/* ---------------- STATS D'ENTRAÎNEMENT ---------------- */
+function trainingStats(){
+  const now = new Date();
+  const dayKey = (d)=> d.toISOString().slice(0,10);
+  const daysTrained = new Set(state.history.map(h=> dayKey(new Date(h.ts))));
+  // streak : jours consécutifs (aujourd'hui ou hier comme point de départ)
+  let streak = 0;
+  const cur = new Date(now);
+  if(!daysTrained.has(dayKey(cur))) cur.setDate(cur.getDate()-1); // tolère "pas encore aujourd'hui"
+  while(daysTrained.has(dayKey(cur))){ streak++; cur.setDate(cur.getDate()-1); }
+  // séances cette semaine (lundi -> dimanche)
+  const monday = new Date(now); const dow=(monday.getDay()+6)%7; monday.setDate(monday.getDate()-dow); monday.setHours(0,0,0,0);
+  const week = state.history.filter(h=> h.ts>=monday.getTime()).length;
+  return { streak, week, total: state.history.length };
+}
+
+const EX_BY_ID = Object.fromEntries(EXERCISES.map(e=>[e.id,e]));
+
+/* ---------------- HELPERS ---------------- */
+const $ = (s,r=document)=>r.querySelector(s);
+const el = (html)=>{ const t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstChild; };
+
+function beep(times=1){
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    let t = ctx.currentTime;
+    for(let i=0;i<times;i++){
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.type='sine'; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(0.4,t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+0.22);
+      o.start(t); o.stop(t+0.24);
+      t += 0.32;
+    }
+  }catch(e){}
+  if(navigator.vibrate) navigator.vibrate([120,80,120]);
+}
+
+/* ---------------- CALCUL NUTRITION (Mifflin-St Jeor) ---------------- */
+function nutrition(){
+  const p = state.profile;
+  // BMR
+  const base = 10*p.weight + 6.25*p.height - 5*p.age;
+  const bmr = Math.round(p.sex==="h" ? base+5 : base-161);
+  const tdee = Math.round(bmr * (p.activity||1.55));
+  // Recomposition (sec + muscle) : autour du maintien
+  const goalCal = {
+    recomp: tdee,
+    cut: Math.round(tdee*0.85),
+    lean: Math.round(tdee*1.08)
+  };
+  const protein = Math.round(p.weight * 1.9);     // g
+  const fat = Math.round(p.weight * 0.9);         // g
+  const cal = goalCal.recomp;
+  const carbs = Math.max(0, Math.round((cal - protein*4 - fat*9)/4));
+  const water = (p.weight*0.035).toFixed(1);      // L
+  return { bmr, tdee, goalCal, protein, fat, carbs, cal, water };
+}
+
+/* ---------------- CONTEXTE pour l'IA ---------------- */
+function profileSummary(){
+  const p = state.profile;
+  const n = nutrition();
+  return `Profil athlète :
+- Taille ${p.height} cm, poids ${p.weight} kg, âge ${p.age}, sexe ${p.sex==="h"?"homme":"femme"}.
+- Objectif : physique sec, musclé et agile ("chat maigre"), esthétique de plage, rester léger et explosif.
+- Jours d'entraînement dispo : ${p.days.join(", ")}.
+- Maintien calorique estimé : ${n.tdee} kcal/j. Cibles : ~${n.protein}g protéines, ~${n.fat}g lipides, ~${n.carbs}g glucides.
+Matériel à domicile UNIQUEMENT : une grande barre de 6 kg (120 cm), 2 barres d'haltères de 2 kg, 8 disques de 1 kg, 4 disques de 2 kg, 4 colliers. Charge max ~18 kg sur un haltère, ~22 kg sur la grande barre. Plus poids du corps et course à pied en extérieur.
+Liste des exercices disponibles dans l'app : ${EXERCISES.map(e=>e.name).join(", ")}.
+Programmes disponibles : ${PROGRAMS.map(p=>p.name).join(", ")}.`;
+}
+
+/* ---------------- APPEL GROQ ---------------- */
+async function groqChat(messages, opts={}){
+  const key = state.ai.key && state.ai.key.trim();
+  const model = state.ai.model || "llama-3.3-70b-versatile";
+  const body = {
+    model,
+    messages,
+    temperature: opts.temperature ?? 0.7,
+    max_tokens: opts.max_tokens ?? 1400
+  };
+  if(opts.json) body.response_format = { type:"json_object" };
+
+  let res;
+  if(key){
+    // Mode 1 : clé saisie en local -> appel direct (fonctionne aussi en glisser-déposer)
+    try{
+      res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method:"POST",
+        headers:{ "Content-Type":"application/json", "Authorization":"Bearer "+key },
+        body: JSON.stringify(body)
+      });
+    }catch(netErr){ throw new Error("NETWORK"); }
+    if(!res.ok){
+      const txt = await res.text().catch(()=> "");
+      if(res.status===401) throw new Error("BAD_KEY");
+      throw new Error("HTTP_"+res.status+(txt?(": "+txt.slice(0,180)):""));
+    }
+  } else {
+    // Mode 2 : pas de clé locale -> proxy Netlify Function (clé cachée côté serveur)
+    try{
+      res = await fetch("/.netlify/functions/homeforg-groq", {
+        method:"POST",
+        headers:{ "Content-Type":"application/json" },
+        body: JSON.stringify(body)
+      });
+    }catch(netErr){ throw new Error("NO_BACKEND"); }
+    if(res.status===404) throw new Error("NO_BACKEND");
+    if(!res.ok){
+      const txt = await res.text().catch(()=> "");
+      if(res.status===401 || res.status===500) throw new Error("PROXY_KEY");
+      throw new Error("HTTP_"+res.status+(txt?(": "+txt.slice(0,180)):""));
+    }
+  }
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content || "";
+}
+function aiErrorMessage(e){
+  const m = (e&&e.message)||"";
+  if(m==="NO_KEY") return "Ajoute ta clé API Groq dans les réglages (icône ⚙︎) pour activer le Coach IA.";
+  if(m==="BAD_KEY") return "Clé API refusée (401). Vérifie ta clé Groq dans les réglages.";
+  if(m==="NETWORK") return "Connexion impossible à Groq. Vérifie ta connexion, ou utilise la version proxy (Netlify Function).";
+  if(m==="NO_BACKEND") return "Coach IA non configuré. Soit tu ajoutes ta clé dans les réglages ⚙︎, soit (recommandé) tu déploies le projet sur Netlify avec la variable d'environnement GROQ_API_KEY.";
+  if(m==="PROXY_KEY") return "La fonction Netlify ne trouve pas la clé. Ajoute la variable d'environnement GROQ_API_KEY dans Netlify (Site settings → Environment variables) puis redéploie.";
+  return "Erreur Groq — "+m;
+}
+
+/* =================================================================
+   RENDER : TAB BAR
+   ================================================================= */
+const TABS = [
+  {id:"dashboard", label:"Accueil", icon:`<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/>`},
+  {id:"exercises", label:"Exercices", icon:`<path d="M6.5 6.5 17.5 17.5"/><rect x="2" y="8" width="4" height="8" rx="1"/><rect x="18" y="8" width="4" height="8" rx="1"/><path d="M6 12h12"/>`},
+  {id:"workout", label:"Séance", icon:`<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>`},
+  {id:"coach", label:"Coach IA", icon:`<path d="M12 3a4 4 0 0 1 4 4c0 1.5-.8 2.5-1.5 3.2"/><rect x="5" y="9" width="14" height="11" rx="3"/><path d="M9 14h.01M15 14h.01M9 3.5 12 3l3 .5"/><path d="M3 13v3M21 13v3"/>`},
+  {id:"calc", label:"Charge", icon:`<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 9v12"/>`},
+];
+
+function renderTabbar(){
+  const bar = $("#tabbar");
+  bar.innerHTML = "";
+  TABS.forEach(t=>{
+    const active = state.tab===t.id;
+    const b = el(`
+      <button class="press flex flex-col items-center justify-center gap-1 pt-1.5 pb-1">
+        <div class="tab-pill flex items-center justify-center rounded-full ${active?'bg-lime/15':''}" style="width:54px;height:32px;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${active?'tab-active':'text-sub'}">${t.icon}</svg>
+        </div>
+        <span class="text-[10px] font-semibold tracking-wide ${active?'text-lime':'text-sub'}">${t.label}</span>
+      </button>`);
+    b.onclick = ()=>{
+      if(state.tab!==t.id){ state.tab=t.id; render(); if(navigator.vibrate) navigator.vibrate(8); }
+    };
+    bar.appendChild(b);
+  });
+}
+
+/* =================================================================
+   RENDER : ROUTER
+   ================================================================= */
+function render(){
+  renderTabbar();
+  const app = $("#app");
+  app.innerHTML = "";
+  let view;
+  if(state.tab==="dashboard") view = ViewDashboard();
+  else if(state.tab==="exercises") view = ViewExercises();
+  else if(state.tab==="workout") view = ViewWorkout();
+  else if(state.tab==="coach") view = ViewCoach();
+  else if(state.tab==="calc") view = ViewCalc();
+  app.appendChild(view);
+  window.scrollTo(0,0);
+}
+
+/* ---- En-tête iOS large ---- */
+function header(title, subtitle){
+  return `
+    <div class="safe-top px-5 pt-3 pb-2">
+      ${subtitle?`<div class="text-lime text-[13px] font-semibold tracking-widest uppercase mb-1">${subtitle}</div>`:''}
+      <h1 class="text-[34px] font-bold tracking-tight leading-none">${title}</h1>
+    </div>`;
+}
+
+/* =================================================================
+   VUE : DASHBOARD
+   ================================================================= */
+function ViewDashboard(){
+  const v = el(`<main class="page flex-1 pb-28 max-w-md mx-auto w-full"></main>`);
+  v.innerHTML = header("HomeForge","Musculation maison");
+
+  // Hero — profil & objectif
+  const P = state.profile;
+  const bmi = (P.weight / Math.pow(P.height/100,2));
+  const bmiTxt = bmi.toFixed(1);
+  const bmiLabel = bmi<18.5?"Léger":bmi<25?"Athlétique":"En charge";
+  const totalPlates = KIT.plates[1]*1 + KIT.plates[2]*2;
+  const totalKit = KIT.barbell.weight + totalPlates*2 + KIT.dumbbell.handle*2;
+
+  const hero = el(`
+    <div class="px-5 mt-2">
+      <div class="grad-lime rounded-ios p-5 glow-card">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-sub text-[13px] font-medium">Objectif</div>
+            <div class="text-[26px] font-bold tracking-tight leading-tight mt-0.5">Sec & agile 🐆</div>
+            <div class="text-sub text-[12px] mt-1">musclé, léger, prêt pour la plage</div>
+          </div>
+          <div class="text-6xl">🐆</div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 mt-4">
+          ${stat(P.height+" cm","Taille")}
+          ${stat(P.weight+" kg","Poids")}
+          ${stat(bmiTxt,"IMC · "+bmiLabel)}
+        </div>
+      </div>
+    </div>`);
+  v.appendChild(hero);
+
+  // Semaine en cours + stats
+  const st = trainingStats();
+  const DAYSFR = ["lun","mar","mer","jeu","ven","sam","dim"];
+  const today = (new Date().getDay()+6)%7;
+  const monday = new Date(); monday.setDate(monday.getDate()-today); monday.setHours(0,0,0,0);
+  const trainedThisWeek = new Set(state.history.filter(h=>h.ts>=monday.getTime())
+    .map(h=> (new Date(h.ts).getDay()+6)%7 ));
+  const weekCard = el(`
+    <div class="px-5 mt-4">
+      <div class="bg-surface rounded-ios p-4">
+        <div class="flex items-center justify-between mb-3">
+          <span class="font-semibold text-[15px]">Cette semaine</span>
+          <span class="text-lime text-[13px] font-bold tnum">🔥 ${st.streak} jour${st.streak>1?'s':''} de suite</span>
+        </div>
+        <div class="grid grid-cols-7 gap-1.5 mb-3">
+          ${DAYSFR.map((d,i)=>{
+            const done = trainedThisWeek.has(i);
+            const planned = P.days.includes(d);
+            const isToday = i===today;
+            return `<div class="daydot ${done?'bg-lime text-black':planned?'bg-surface2':'bg-surface2/40'} ${isToday?'ring-2 ring-lime/60':''}">
+              <span class="text-[10px] font-bold uppercase ${done?'':'text-sub'}">${d}</span>
+              <span class="text-[11px]">${done?'✓':planned?'·':''}</span>
+            </div>`;
+          }).join("")}
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-black/30 rounded-card py-2"><div class="font-bold text-[17px] tnum text-lime">${st.week}</div><div class="text-sub text-[10px]">séances / sem.</div></div>
+          <div class="bg-black/30 rounded-card py-2"><div class="font-bold text-[17px] tnum">${st.total}</div><div class="text-sub text-[10px]">au total</div></div>
+          <div class="bg-black/30 rounded-card py-2"><div class="font-bold text-[17px] tnum">${P.days.length}</div><div class="text-sub text-[10px]">jours prévus</div></div>
+        </div>
+      </div>
+    </div>`);
+  v.appendChild(weekCard);
+
+  // Cible physique / philosophie
+  const goal = el(`
+    <div class="px-5 mt-4">
+      <div class="bg-surface rounded-ios p-4 border border-lime/20">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="text-lime">🎯</span><span class="font-semibold text-[15px]">Ta stratégie « chat maigre »</span>
+        </div>
+        <p class="text-sub text-[14px] leading-relaxed">À 1m79 / 72 kg tu es déjà sec (IMC ${bmiTxt}). Pour le look athlétique de plage sans t'alourdir : <b class="text-white">force relative</b>, <b class="text-white">épaules & dos larges</b> (effet V), <b class="text-white">abdos visibles</b> et <b class="text-white">explosivité</b>. Avec ton kit léger, on joue le <b class="text-white">volume + tempo + supersets + conditionnement</b> plutôt que le poids lourd.</p>
+        <div class="flex flex-wrap gap-2 mt-3">
+          <span class="bg-surface2 text-[12px] px-2.5 py-1 rounded-full">4–5 séances/sem</span>
+          <span class="bg-surface2 text-[12px] px-2.5 py-1 rounded-full">Tempo lent 3-1-1</span>
+          <span class="bg-surface2 text-[12px] px-2.5 py-1 rounded-full">Repos court 45-75s</span>
+          <span class="bg-surface2 text-[12px] px-2.5 py-1 rounded-full">Cardio 2×/sem</span>
+        </div>
+      </div>
+    </div>`);
+  v.appendChild(goal);
+
+  // Raccourcis Coach IA
+  const quick = el(`
+    <div class="px-5 mt-4">
+      <div class="grid grid-cols-3 gap-3">
+        <button class="press bg-surface rounded-card p-3 text-center" data-go="plan">
+          <div class="text-2xl mb-1">🤖</div><div class="text-[12px] font-semibold leading-tight">Coach IA<br>& planning</div>
+        </button>
+        <button class="press bg-surface rounded-card p-3 text-center" data-go="nutrition">
+          <div class="text-2xl mb-1">🥗</div><div class="text-[12px] font-semibold leading-tight">Nutrition<br>& macros</div>
+        </button>
+        <button class="press bg-surface rounded-card p-3 text-center" data-go="sommeil">
+          <div class="text-2xl mb-1">😴</div><div class="text-[12px] font-semibold leading-tight">Sommeil<br>& récup</div>
+        </button>
+      </div>
+    </div>`);
+  quick.querySelectorAll("button").forEach(b=>{
+    b.onclick = ()=>{ state.coach.seg=b.dataset.go; state.tab="coach"; render(); };
+  });
+  v.appendChild(quick);
+  const inv = el(`
+    <div class="px-5 mt-4">
+      <div class="text-sub text-[13px] font-semibold uppercase tracking-wider mb-2 px-1">Inventaire</div>
+      <div class="grid grid-cols-2 gap-3">
+        ${invCard("Grande barre","1 × 6 kg","120 cm","🟰")}
+        ${invCard("Barres haltères","2 × 2 kg","35 cm · Ø28","🔩")}
+        ${invCard("Disques 1 kg","8 disques","= 8 kg","⚫")}
+        ${invCard("Disques 2 kg","4 disques","= 8 kg","⚫")}
+        ${invCard("Écrous","4 colliers","de serrage","🔘")}
+        ${invCard("Charge mono","jusqu'à 18 kg","un haltère","💪")}
+      </div>
+    </div>`);
+  v.appendChild(inv);
+
+  // Programmes groupés par catégorie
+  const CATS = [
+    {key:"signature", label:"⭐ Ton programme"},
+    {key:"sport", label:"🏆 Programmes athlètes"},
+    {key:"base", label:"🏋️ Force & esthétique"},
+  ];
+  const progs = el(`<div class="px-5 mt-6 space-y-6"></div>`);
+  CATS.forEach(cat=>{
+    const items = PROGRAMS.filter(p=>(p.cat||"base")===cat.key);
+    if(!items.length) return;
+    const block = el(`
+      <div>
+        <div class="text-sub text-[13px] font-semibold uppercase tracking-wider mb-2 px-1">${cat.label}</div>
+        <div class="space-y-3 stagger"></div>
+      </div>`);
+    const list = block.querySelector("div.space-y-3");
+    items.forEach((p,i)=>{
+      const card = el(`
+        <div class="press bg-surface rounded-ios p-4 flex items-center gap-4 cursor-pointer ${cat.key==='signature'?'border border-lime/30 glow-card':''}" style="animation-delay:${i*60}ms">
+          <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0" style="background:${p.color}1a">
+            <div class="w-3 h-3 rounded-full" style="background:${p.color};box-shadow:0 0 12px ${p.color}"></div>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="font-semibold text-[17px] leading-tight">${p.name}</div>
+            <div class="text-sub text-[13px] truncate">${p.tag} · ${p.sessions.length} séance${p.sessions.length>1?'s':''}</div>
+          </div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98989F" stroke-width="2.5" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+        </div>`);
+      card.onclick = ()=> openProgram(p.id);
+      list.appendChild(card);
+    });
+    progs.appendChild(block);
+  });
+  v.appendChild(progs);
+
+  // Conseil
+  const tip = el(`
+    <div class="px-5 mt-6">
+      <div class="bg-surface rounded-ios p-4 border border-hair">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="text-lime">💡</span><span class="font-semibold text-[15px]">Conseil de coach</span>
+        </div>
+        <p class="text-sub text-[14px] leading-relaxed">Avec un kit léger, mise sur les <b class="text-white">répétitions lentes</b>, les <b class="text-white">pauses en position basse</b> et un <b class="text-white">repos court</b>. La tension musculaire compte plus que le poids brut.</p>
+      </div>
+    </div>`);
+  v.appendChild(tip);
+
+  // Nutrition & récup
+  const nut = el(`
+    <div class="px-5 mt-4">
+      <div class="bg-surface rounded-ios p-4 border border-hair">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="text-lime">🥗</span><span class="font-semibold text-[15px]">Carburant pour rester sec</span>
+        </div>
+        <p class="text-sub text-[14px] leading-relaxed mb-3">Pour un physique sec et musclé, l'entraînement ne suffit pas : ce sont la nourriture et le sommeil qui sculptent.</p>
+        <div class="space-y-2">
+          ${nutLine("🍗","Protéines","~1,6–2 g/kg, soit env. "+Math.round(P.weight*1.8)+" g/jour réparties sur la journée")}
+          ${nutLine("⚖️","Énergie","mange autour de ton maintien pour une recomposition (sec + muscle), un léger surplus si tu veux prendre")}
+          ${nutLine("💧","Hydratation","bois régulièrement, surtout les jours de conditionnement")}
+          ${nutLine("😴","Sommeil","7–9 h : c'est là que le muscle se reconstruit et que tu restes léger")}
+        </div>
+        <p class="text-sub text-[12px] leading-relaxed mt-3 opacity-80">Repères généraux, pas un régime. Pour un plan personnalisé, un nutritionniste reste la meilleure option.</p>
+      </div>
+    </div>`);
+  v.appendChild(nut);
+
+  return v;
+}
+function stat(big, label){
+  return `<div class="bg-black/30 rounded-card px-2 py-2 text-center">
+    <div class="text-[18px] font-bold tnum leading-none">${big}</div>
+    <div class="text-sub text-[10px] mt-1 leading-tight">${label}</div>
+  </div>`;
+}
+function nutLine(emoji,title,txt){
+  return `<div class="flex gap-2.5 items-start">
+    <span class="text-[15px] mt-0.5">${emoji}</span>
+    <div class="text-[13px] leading-snug"><b class="text-white">${title}</b> <span class="text-sub">— ${txt}</span></div>
+  </div>`;
+}
+function invCard(title, big, small, emoji){
+  return `
+    <div class="bg-surface rounded-card p-3.5">
+      <div class="flex items-center justify-between">
+        <span class="text-lg">${emoji}</span>
+      </div>
+      <div class="font-semibold text-[15px] mt-2 leading-tight">${title}</div>
+      <div class="text-lime text-[15px] font-bold tnum">${big}</div>
+      <div class="text-sub text-[12px]">${small}</div>
+    </div>`;
+}
+
+/* =================================================================
+   VUE : EXERCICES
+   ================================================================= */
+function ViewExercises(){
+  const v = el(`<main class="page flex-1 pb-28 max-w-md mx-auto w-full"></main>`);
+  v.innerHTML = header("Exercices","Bibliothèque");
+
+  // Recherche
+  const search = el(`
+    <div class="px-5 mt-1 mb-3">
+      <div class="bg-surface rounded-xl flex items-center gap-2 px-3 py-2.5">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98989F" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="exSearch" placeholder="Rechercher un exercice…" class="bg-transparent outline-none text-[16px] flex-1 placeholder:text-sub" />
+      </div>
+    </div>`);
+  v.appendChild(search);
+
+  const container = el(`<div id="exList" class="px-5 space-y-6"></div>`);
+  v.appendChild(container);
+
+  function paint(filter=""){
+    container.innerHTML = "";
+    const f = filter.trim().toLowerCase();
+    GROUPS.forEach(g=>{
+      const items = EXERCISES.filter(e=>e.group===g &&
+        (!f || e.name.toLowerCase().includes(f) || e.muscles.join(" ").toLowerCase().includes(f)));
+      if(!items.length) return;
+      const block = el(`
+        <div>
+          <div class="flex items-center gap-2 mb-2 px-1">
+            <span>${GROUP_ICON[g]}</span>
+            <h2 class="text-[20px] font-bold tracking-tight">${g}</h2>
+            <span class="text-sub text-[13px]">${items.length}</span>
+          </div>
+          <div class="bg-surface rounded-ios overflow-hidden grouped"></div>
+        </div>`);
+      const ul = block.querySelector(".grouped");
+      items.forEach(e=>{
+        const row = el(`
+          <div class="press flex items-center gap-3 px-4 py-3.5 cursor-pointer">
+            <div class="flex-1 min-w-0">
+              <div class="font-semibold text-[16px] leading-tight">${e.name}</div>
+              <div class="text-sub text-[13px] truncate">${e.muscles.join(" · ")}</div>
+            </div>
+            <span class="text-lime text-[13px] font-semibold whitespace-nowrap">${e.start}</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#48484A" stroke-width="2.5" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+          </div>`);
+        row.onclick = ()=> openExercise(e.id);
+        ul.appendChild(row);
+      });
+      container.appendChild(block);
+    });
+    if(!container.children.length){
+      container.appendChild(el(`<div class="text-center text-sub py-10">Aucun exercice trouvé.</div>`));
+    }
+  }
+  paint();
+  setTimeout(()=>{ const s=$("#exSearch"); if(s) s.oninput = (ev)=>paint(ev.target.value); },0);
+  return v;
+}
+
+/* ---- MODAL EXERCICE ---- */
+function openExercise(id){
+  const e = EX_BY_ID[id];
+  const sheet = $("#exSheet");
+  sheet.innerHTML = `
+    <div class="px-5 pt-1">
+      <div class="flex items-center justify-between pt-1 pb-2">
+        <div class="min-w-0">
+          <div class="text-sub text-[12px]">${e.group}</div>
+          <div class="text-lime text-[14px] font-bold tnum">Départ : ${e.start}</div>
+        </div>
+        <button onclick="closeExercise()" class="press w-9 h-9 rounded-full bg-surface2 flex items-center justify-center shrink-0">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="px-5 pt-1 pb-6">
+      <h2 class="text-[26px] font-bold tracking-tight leading-tight">${e.name}</h2>
+      <div class="flex flex-wrap gap-2 mt-3">
+        ${e.muscles.map(m=>`<span class="bg-surface2 text-[13px] px-2.5 py-1 rounded-full">${m}</span>`).join("")}
+      </div>
+
+      <div class="bg-surface2 rounded-card px-4 py-3 mt-4 flex items-center gap-3">
+        <span class="text-xl">🧰</span>
+        <div><div class="text-sub text-[12px]">Matériel</div><div class="font-semibold text-[15px]">${e.equip}</div></div>
+      </div>
+
+      <h3 class="text-lime text-[13px] font-bold uppercase tracking-widest mt-6 mb-2">Exécution</h3>
+      <ol class="space-y-3">
+        ${e.steps.map((s,i)=>`
+          <li class="flex gap-3">
+            <span class="shrink-0 w-7 h-7 rounded-full bg-lime text-black font-bold text-[14px] flex items-center justify-center tnum">${i+1}</span>
+            <span class="text-[15px] leading-relaxed pt-0.5">${s}</span>
+          </li>`).join("")}
+      </ol>
+
+      <div class="bg-[#FFD60A]/10 border border-[#FFD60A]/30 rounded-card p-4 mt-6">
+        <div class="flex items-center gap-2 mb-1.5">
+          <span>⚠️</span><span class="font-bold text-[15px] text-[#FFD60A]">Sécurité & respiration</span>
+        </div>
+        <p class="text-[14px] leading-relaxed text-white/90">${e.safety}</p>
+      </div>
+
+      <button onclick="closeExercise(); state.tab='calc'; openCalcFor('${e.equip}'); render();"
+        class="press w-full mt-6 bg-lime text-black font-bold text-[16px] py-3.5 rounded-2xl">
+        Configurer la charge →
+      </button>
+    </div>`;
+  presentSheet();
+}
+
+/* ---- SYSTÈME DE FEUILLE (sheet) UNIFIÉ ---- */
+let _sheetOpen = false;
+let _sheetHist = false;
+function presentSheet(){
+  const sheet = $("#exSheet");
+  // poignée de glissement en tête
+  if(!sheet.querySelector(".grab")){
+    const g = document.createElement("div");
+    g.className = "grab sheet-grab-zone";
+    sheet.insertBefore(g, sheet.firstChild);
+  } else {
+    // s'assurer qu'elle est bien en première position
+    const g = sheet.querySelector(".grab");
+    if(sheet.firstChild!==g) sheet.insertBefore(g, sheet.firstChild);
+  }
+  const modal = $("#exModal");
+  modal.classList.remove("hidden");
+  sheet.scrollTop = 0;
+  sheet.style.transition = "transform .32s cubic-bezier(.22,1,.36,1)";
+  requestAnimationFrame(()=>{ sheet.style.transform="translateY(0)"; });
+  _sheetOpen = true;
+  attachSheetSwipe(sheet);
+  // gérer le bouton retour du téléphone
+  try{ history.pushState({hf_sheet:true}, ""); _sheetHist = true; }catch(e){}
+}
+function closeExercise(fromPop){
+  const sheet = $("#exSheet");
+  sheet.style.transition = "transform .32s cubic-bezier(.22,1,.36,1)";
+  sheet.style.transform = "translateY(100%)";
+  _sheetOpen = false;
+  setTimeout(()=>{ $("#exModal").classList.add("hidden"); const g=sheet.querySelector(".grab"); }, 300);
+  if(!fromPop && _sheetHist){ _sheetHist=false; try{ history.back(); }catch(e){} }
+  else { _sheetHist=false; }
+}
+function attachSheetSwipe(sheet){
+  let startY=0, curY=0, dragging=false;
+  sheet.ontouchstart = (e)=>{
+    if(sheet.scrollTop>0){ dragging=false; return; }
+    startY = e.touches[0].clientY; curY=0; dragging=true;
+    sheet.style.transition = "none";
+  };
+  sheet.ontouchmove = (e)=>{
+    if(!dragging) return;
+    curY = e.touches[0].clientY - startY;
+    if(curY>0){ sheet.style.transform = `translateY(${curY}px)`; if(e.cancelable) e.preventDefault(); }
+  };
+  sheet.ontouchend = ()=>{
+    if(!dragging) return; dragging=false;
+    sheet.style.transition = "transform .32s cubic-bezier(.22,1,.36,1)";
+    if(curY>120){ closeExercise(); } else { sheet.style.transform="translateY(0)"; }
+    curY=0;
+  };
+}
+// bouton retour du téléphone -> ferme la feuille au lieu de quitter
+window.addEventListener("popstate", ()=>{
+  const modal = $("#exModal");
+  if(modal && !modal.classList.contains("hidden")){ _sheetHist=false; closeExercise(true); }
+});
+// touche Échap (desktop)
+window.addEventListener("keydown", (e)=>{
+  if(e.key==="Escape"){
+    const modal = $("#exModal");
+    if(modal && !modal.classList.contains("hidden")) closeExercise();
+  }
+});
+function openCalcFor(equip){
+  if(/2 haltères|paire/i.test(equip)) state.calc.mode="pair";
+  else if(/barre/i.test(equip) && /grande/i.test(equip)) state.calc.mode="barbell";
+  else state.calc.mode="single";
+  const r = currentReachable();
+  if(!r.includes(state.calc.target)) state.calc.target = r[Math.min(2,r.length-1)] || r[0];
+}
+
+/* =================================================================
+   VUE : COACH IA (Plan · Feedback · Nutrition · Sommeil)
+   ================================================================= */
+function ViewCoach(){
+  const v = el(`<main class="page flex-1 pb-28 max-w-md mx-auto w-full"></main>`);
+
+  // header avec engrenage réglages
+  const head = el(`
+    <div class="safe-top px-5 pt-3 pb-2 flex items-end justify-between">
+      <div>
+        <div class="text-lime text-[13px] font-semibold tracking-widest uppercase mb-1">Assistant intelligent</div>
+        <h1 class="text-[34px] font-bold tracking-tight leading-none">Coach IA</h1>
+      </div>
+      <button id="gear" class="press w-10 h-10 rounded-full bg-surface flex items-center justify-center mb-1">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C6FF2E" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>`);
+  head.querySelector("#gear").onclick = openSettings;
+  v.appendChild(head);
+
+  // état clé API
+  if(!state.ai.key){
+    v.appendChild(el(`
+      <div class="px-5 mb-2">
+        <div class="bg-[#0A84FF]/10 border border-[#0A84FF]/30 rounded-card p-3.5 text-[13px] leading-relaxed">
+          <b class="text-[#0A84FF]">Coach IA via serveur.</b> <span class="text-white/90">Si tu as déployé sur Netlify avec la variable <b class="text-white">GROQ_API_KEY</b>, c'est déjà actif. Sinon, ajoute ta clé via l'engrenage ⚙︎.</span>
+        </div>
+      </div>`));
+  }
+
+  // segmented control
+  const segs = [["plan","Plan"],["feedback","Feedback"],["nutrition","Nutrition"],["sommeil","Sommeil"]];
+  const seg = el(`<div class="px-5 mb-3"><div class="seg grid grid-cols-4 gap-1"></div></div>`);
+  const segWrap = seg.querySelector(".seg");
+  segs.forEach(([k,lbl])=>{
+    const b = el(`<button class="py-2 rounded-[11px] text-[13px] font-semibold ${state.coach.seg===k?'on':'text-sub'}">${lbl}</button>`);
+    b.onclick = ()=>{ state.coach.seg=k; render(); };
+    segWrap.appendChild(b);
+  });
+  v.appendChild(seg);
+
+  const body = el(`<div id="coachBody"></div>`);
+  v.appendChild(body);
+
+  if(state.coach.seg==="plan") body.appendChild(CoachPlan());
+  else if(state.coach.seg==="feedback") body.appendChild(CoachFeedback());
+  else if(state.coach.seg==="nutrition") body.appendChild(CoachNutrition());
+  else if(state.coach.seg==="sommeil") body.appendChild(CoachSleep());
+
+  return v;
+}
+
+/* ---- 1. PLAN HEBDO IA ---- */
+function CoachPlan(){
+  const wrap = el(`<div class="px-5"></div>`);
+  const p = state.profile;
+
+  // sélection des jours
+  const DAYS = ["lun","mar","mer","jeu","ven","sam","dim"];
+  const daysCard = el(`
+    <div class="bg-surface rounded-ios p-4 mb-3">
+      <div class="font-semibold text-[15px] mb-3">Jours disponibles</div>
+      <div class="grid grid-cols-7 gap-1.5"></div>
+    </div>`);
+  const dg = daysCard.querySelector(".grid");
+  DAYS.forEach(d=>{
+    const on = p.days.includes(d);
+    const b = el(`<button class="press py-2.5 rounded-xl text-[12px] font-bold uppercase ${on?'bg-lime text-black':'bg-surface2 text-sub'}">${d}</button>`);
+    b.onclick = ()=>{
+      if(p.days.includes(d)) p.days = p.days.filter(x=>x!==d);
+      else p.days = [...p.days, d].sort((a,b)=>DAYS.indexOf(a)-DAYS.indexOf(b));
+      saveState(); render();
+    };
+    dg.appendChild(b);
+  });
+  wrap.appendChild(daysCard);
+
+  // bouton générer
+  const gen = el(`
+    <button id="genPlan" class="press w-full bg-lime text-black font-bold text-[16px] py-3.5 rounded-2xl flex items-center justify-center gap-2 mb-4 ${state.ai.busy?'opacity-60':''}">
+      ${state.ai.busy?'<span class="ticker">Génération…</span>':'✨ Générer mon planning ('+p.days.length+' jours)'}
+    </button>`);
+  gen.onclick = generatePlan;
+  wrap.appendChild(gen);
+
+  // plan sauvegardé
+  if(state.plan && state.plan.days){
+    wrap.appendChild(el(`<div class="text-sub text-[13px] font-semibold uppercase tracking-wider mb-2 px-1">${state.plan.title||'Ton planning'}</div>`));
+    if(state.plan.intro) wrap.appendChild(el(`<p class="text-sub text-[14px] leading-relaxed mb-3 px-1">${esc(state.plan.intro)}</p>`));
+    state.plan.days.forEach(d=>{
+      const isRest = (d.focus||"").toLowerCase().includes("repos") || (d.exercises||[]).length===0;
+      const c = el(`
+        <div class="bg-surface rounded-ios p-4 mb-3">
+          <div class="flex items-center justify-between mb-1">
+            <div class="font-bold text-[16px]">${esc(d.day||"")}</div>
+            <div class="text-[12px] font-semibold px-2 py-0.5 rounded-full ${isRest?'bg-surface2 text-sub':'bg-lime/20 text-lime'}">${esc(d.focus||"")}</div>
+          </div>
+          ${d.detail?`<div class="text-sub text-[13px] mb-2">${esc(d.detail)}</div>`:''}
+          ${(d.exercises&&d.exercises.length)?`<ul class="space-y-1 mt-1">${d.exercises.map(x=>`<li class="text-[14px] flex gap-2"><span class="text-lime">•</span><span>${esc(x)}</span></li>`).join("")}</ul>`:''}
+        </div>`);
+      wrap.appendChild(c);
+    });
+  } else if(!state.ai.busy){
+    wrap.appendChild(el(`
+      <div class="bg-surface rounded-ios p-5 text-center">
+        <div class="text-4xl mb-2">🗓️</div>
+        <div class="font-semibold text-[15px]">Aucun planning encore</div>
+        <div class="text-sub text-[13px] mt-1">Choisis tes jours et génère un planning adapté à ton objectif sec & agile.</div>
+      </div>`));
+  }
+  return wrap;
+}
+
+async function generatePlan(){
+  if(state.ai.busy) return;
+  // (le Coach fonctionne via clé locale OU proxy Netlify ; groqChat gère l'absence)
+  state.ai.busy = true; render();
+  try{
+    const sys = `Tu es un coach sportif certifié spécialisé en entraînement à domicile et course à pied. Tu réponds en français. Tu construis un planning hebdomadaire pour un pratiquant qui veut un physique sec, musclé et agile. Tu DOIS utiliser uniquement le matériel et les exercices listés. Tu réponds STRICTEMENT en JSON valide, sans texte autour, au format :
+{"title":"...","intro":"1-2 phrases de motivation et logique du plan","days":[{"day":"Lundi","focus":"ex: Haut du corps / Repos / Running","detail":"objectif de la séance en 1 phrase","exercises":["Exercice — séries x reps","..."]}]}
+Inclus un jour par jour de la semaine (Lundi à Dimanche). Mets "Repos" ou "Récupération active" les jours non listés comme disponibles. Intègre la course à pied et la récupération intelligemment. 4 à 6 exercices par séance.`;
+    const user = profileSummary() + `\n\nGénère le planning pour ces jours d'entraînement : ${state.profile.days.join(", ")}. Les autres jours = repos ou récup active.`;
+    const out = await groqChat([{role:"system",content:sys},{role:"user",content:user}], {json:true, temperature:0.6, max_tokens:1800});
+    const parsed = JSON.parse(stripJson(out));
+    state.plan = parsed;
+    saveState();
+  }catch(e){
+    toast(aiErrorMessage(e), "⚠️", 4200);
+  }finally{
+    state.ai.busy=false; render();
+  }
+}
+
+/* ---- 2. FEEDBACK IA ---- */
+function CoachFeedback(){
+  const wrap = el(`<div class="px-5"></div>`);
+
+  wrap.appendChild(el(`
+    <div class="bg-surface rounded-ios p-4 mb-3">
+      <div class="font-semibold text-[15px] mb-1">Débrief rapide</div>
+      <div class="text-sub text-[13px] leading-relaxed">Dis à ton coach comment s'est passée ta séance ou un exercice. Il analyse et ajuste tes prochaines séances.</div>
+    </div>`));
+
+  // formulaire feedback
+  const form = el(`
+    <div class="bg-surface rounded-ios p-4 mb-3 space-y-3">
+      <div>
+        <div class="text-sub text-[12px] font-semibold uppercase tracking-wider mb-1.5">Intensité ressentie</div>
+        <div class="grid grid-cols-3 gap-2" id="rpeRow">
+          <button data-r="facile" class="press py-2.5 rounded-xl bg-surface2 text-[14px] font-semibold">😎 Facile</button>
+          <button data-r="ok" class="press py-2.5 rounded-xl bg-surface2 text-[14px] font-semibold">👍 Bon</button>
+          <button data-r="dur" class="press py-2.5 rounded-xl bg-surface2 text-[14px] font-semibold">😣 Dur</button>
+        </div>
+      </div>
+      <textarea id="fbNote" rows="3" placeholder="Ex : Floor press trop facile, fentes ont brûlé les cuisses, manque de souffle en fin de séance…" class="w-full bg-surface2 rounded-xl p-3 text-[15px] outline-none placeholder:text-sub resize-none"></textarea>
+      <button id="sendFb" class="press w-full bg-lime text-black font-bold text-[15px] py-3 rounded-2xl ${state.ai.busy?'opacity-60':''}">${state.ai.busy?'<span class="ticker">Analyse…</span>':'Envoyer au coach'}</button>
+    </div>`);
+  let rpe = "ok";
+  form.querySelectorAll("#rpeRow button").forEach(b=>{
+    if(b.dataset.r===rpe){ b.classList.add("bg-lime","text-black"); b.classList.remove("bg-surface2"); }
+    b.onclick = ()=>{
+      rpe=b.dataset.r;
+      form.querySelectorAll("#rpeRow button").forEach(x=>{x.classList.remove("bg-lime","text-black");x.classList.add("bg-surface2");});
+      b.classList.add("bg-lime","text-black"); b.classList.remove("bg-surface2");
+    };
+  });
+  form.querySelector("#sendFb").onclick = ()=>{
+    const note = form.querySelector("#fbNote").value.trim();
+    sendFeedback(rpe, note);
+  };
+  wrap.appendChild(form);
+
+  // historique
+  if(state.feedback.length){
+    wrap.appendChild(el(`<div class="text-sub text-[13px] font-semibold uppercase tracking-wider mb-2 px-1 mt-2">Historique</div>`));
+    [...state.feedback].reverse().slice(0,15).forEach(f=>{
+      const emoji = f.type==="facile"?"😎":f.type==="dur"?"😣":"👍";
+      const c = el(`
+        <div class="bg-surface rounded-ios p-4 mb-3">
+          <div class="flex items-center justify-between mb-1">
+            <div class="text-[14px] font-semibold">${emoji} ${f.label||"Séance"}</div>
+            <div class="text-sub text-[11px]">${fmtDate(f.ts)}</div>
+          </div>
+          ${f.note?`<div class="text-sub text-[13px] mb-2 italic">« ${esc(f.note)} »</div>`:''}
+          ${f.reply?`<div class="text-[14px] leading-relaxed border-l-2 border-lime pl-3 mt-2 whitespace-pre-wrap">${esc(f.reply)}</div>`:''}
+        </div>`);
+      wrap.appendChild(c);
+    });
+  }
+  return wrap;
+}
+
+async function sendFeedback(rpe, note, context){
+  if(state.ai.busy) return;
+  // (le Coach fonctionne via clé locale OU proxy Netlify ; groqChat gère l'absence)
+  const label = context || "Feedback libre";
+  state.ai.busy = true; render();
+  try{
+    const recent = state.feedback.slice(-4).map(f=>`- ${f.label} (${f.type}) : ${f.note||"—"}`).join("\n");
+    const sys = `Tu es un coach sportif certifié, encourageant mais précis, qui répond en français. On te donne le ressenti d'un athlète après une séance/exercice. Réponds en 3 à 5 phrases MAX : 1) valide le ressenti, 2) donne 1-2 ajustements concrets (charge, reps, tempo, repos ou technique) avec le matériel limité (haltères max 18 kg, poids du corps, course), 3) une consigne pour la prochaine fois. Sois direct, pas de blabla.`;
+    const user = `${profileSummary()}\n\nContexte : ${label}.\nIntensité ressentie : ${rpe}.\nNote de l'athlète : ${note||"(aucune)"}\n${recent?("Feedbacks récents :\n"+recent):""}`;
+    const reply = await groqChat([{role:"system",content:sys},{role:"user",content:user}], {temperature:0.6, max_tokens:500});
+    state.feedback.push({ ts:Date.now(), type:rpe, label, note, reply });
+    saveState();
+  }catch(e){
+    toast(aiErrorMessage(e), "⚠️", 4200);
+  }finally{
+    state.ai.busy=false; render();
+  }
+}
+
+/* ---- 3. NUTRITION ---- */
+function CoachNutrition(){
+  const wrap = el(`<div class="px-5"></div>`);
+  const n = nutrition();
+
+  // macros
+  wrap.appendChild(el(`
+    <div class="grad-lime rounded-ios p-5 glow-card mb-3">
+      <div class="text-sub text-[13px]">Besoins estimés (maintien · recomposition)</div>
+      <div class="text-[40px] font-bold tnum leading-none mt-1">${n.cal}<span class="text-lime text-xl"> kcal/j</span></div>
+      <div class="grid grid-cols-4 gap-2 mt-4">
+        ${macro(n.protein+"g","Protéines","#C6FF2E")}
+        ${macro(n.carbs+"g","Glucides","#0A84FF")}
+        ${macro(n.fat+"g","Lipides","#FFD60A")}
+        ${macro(n.water+"L","Eau","#64D2FF")}
+      </div>
+    </div>`));
+
+  wrap.appendChild(el(`
+    <div class="bg-surface rounded-ios p-4 mb-3">
+      <div class="grid grid-cols-2 gap-3 text-center">
+        <div><div class="text-sub text-[12px]">Métabolisme repos</div><div class="font-bold text-[18px] tnum">${n.bmr} kcal</div></div>
+        <div><div class="text-sub text-[12px]">Dépense totale</div><div class="font-bold text-[18px] tnum">${n.tdee} kcal</div></div>
+      </div>
+      <div class="grid grid-cols-3 gap-2 mt-3 text-center text-[12px]">
+        <div class="bg-surface2 rounded-lg py-2"><div class="text-sub">Sèche</div><div class="font-bold tnum text-[14px]">${n.goalCal.cut}</div></div>
+        <div class="bg-lime/20 rounded-lg py-2"><div class="text-lime">Recomp</div><div class="font-bold tnum text-[14px]">${n.goalCal.recomp}</div></div>
+        <div class="bg-surface2 rounded-lg py-2"><div class="text-sub">Prise</div><div class="font-bold tnum text-[14px]">${n.goalCal.lean}</div></div>
+      </div>
+    </div>`));
+
+  // suivi du poids corporel
+  const wCard = el(`
+    <div class="bg-surface rounded-ios p-4 mb-3">
+      <div class="flex items-center justify-between mb-2">
+        <span class="font-semibold text-[15px]">⚖️ Poids corporel</span>
+        <span class="text-lime text-[14px] font-bold tnum">${state.profile.weight} kg</span>
+      </div>
+      <div class="flex items-center gap-2 mb-2">
+        <button id="wM" class="press w-10 h-10 rounded-full bg-surface2 text-xl shrink-0">−</button>
+        <div class="flex-1 text-center tnum font-bold text-[22px]"><span id="wV">${state.profile.weight}</span><span class="text-sub text-[14px]"> kg</span></div>
+        <button id="wP" class="press w-10 h-10 rounded-full bg-surface2 text-xl shrink-0">+</button>
+        <button id="wSave" class="press bg-lime text-black font-bold text-[13px] px-4 py-2.5 rounded-xl shrink-0">Noter</button>
+      </div>
+      <div id="wChart"></div>
+      <div class="text-sub text-[11px] mt-1">Pèse-toi le matin à jeun, 1-2 fois/semaine. Tes macros se recalculent automatiquement.</div>
+    </div>`);
+  let wkg = state.profile.weight;
+  const wV = wCard.querySelector("#wV");
+  wCard.querySelector("#wM").onclick = ()=>{ wkg=Math.max(40,Math.round((wkg-0.5)*2)/2); wV.textContent=wkg; };
+  wCard.querySelector("#wP").onclick = ()=>{ wkg=Math.min(150,Math.round((wkg+0.5)*2)/2); wV.textContent=wkg; };
+  wCard.querySelector("#wSave").onclick = ()=>{
+    const today = new Date().toISOString().slice(0,10);
+    const i = state.weights.findIndex(x=>x.date===today);
+    if(i>=0) state.weights[i]={date:today,kg:wkg}; else state.weights.push({date:today,kg:wkg});
+    state.weights = state.weights.slice(-90);
+    state.profile.weight = wkg;
+    saveState(); render();
+    toast("Poids noté : "+wkg+" kg — macros mises à jour","⚖️");
+  };
+  // mini-courbe (barres relatives)
+  if(state.weights.length>=2){
+    const data = state.weights.slice(-14);
+    const min = Math.min(...data.map(d=>d.kg))-0.5, max = Math.max(...data.map(d=>d.kg))+0.5;
+    wCard.querySelector("#wChart").innerHTML = `
+      <div class="flex items-end gap-1 h-16 mt-2">
+        ${data.map(d=>{
+          const pct = ((d.kg-min)/(max-min))*80+20;
+          return `<div class="flex-1 flex flex-col items-center justify-end gap-0.5" style="min-width:0">
+            <div class="w-full rounded-t bg-lime/70" style="height:${pct}%;max-width:16px;margin:0 auto"></div>
+            <span class="text-[8px] text-sub tnum">${d.date.slice(8,10)}</span>
+          </div>`;
+        }).join("")}
+      </div>`;
+  }
+  wrap.appendChild(wCard);
+
+  // chat nutritionniste
+  wrap.appendChild(el(`<div class="text-sub text-[13px] font-semibold uppercase tracking-wider mb-2 px-1">Nutritionniste IA</div>`));
+
+  const chatBox = el(`<div class="space-y-2 mb-3"></div>`);
+  state.chats.nutrition.forEach(m=> chatBox.appendChild(bubble(m)));
+  if(!state.chats.nutrition.length){
+    chatBox.appendChild(el(`<div class="bg-surface rounded-ios p-4 text-sub text-[14px] leading-relaxed">Demande des idées de repas, une liste de courses, une collation pré/post-training… adaptées à ton objectif sec & agile. Ex : « Donne-moi 3 petits-déjeuners riches en protéines ».</div>`));
+  }
+  wrap.appendChild(chatBox);
+
+  // quick prompts
+  const quick = el(`<div class="flex flex-wrap gap-2 mb-3"></div>`);
+  ["Idées de repas riches en protéines","Collation post-entraînement","Liste de courses semaine","Repas rapide < 15 min"].forEach(q=>{
+    const b = el(`<button class="press bg-surface2 text-[13px] px-3 py-2 rounded-full">${q}</button>`);
+    b.onclick = ()=> askNutrition(q);
+    quick.appendChild(b);
+  });
+  wrap.appendChild(quick);
+
+  wrap.appendChild(chatInput("nutritionInput", askNutrition));
+  return wrap;
+}
+async function askNutrition(text){
+  if(state.ai.busy) return;
+  if(!text) { const i=$("#nutritionInput"); text=i&&i.value.trim(); }
+  if(!text) return;
+  // (le Coach fonctionne via clé locale OU proxy Netlify ; groqChat gère l'absence)
+  state.chats.nutrition.push({role:"user",content:text});
+  state.ai.busy=true; saveState(); render();
+  try{
+    const n = nutrition();
+    const sys = `Tu es un nutritionniste sportif qui répond en français, de façon concrète et concise. L'athlète vise un physique sec et musclé. Donne des conseils réalistes, des aliments simples, des portions approximatives. Ses repères : ~${n.cal} kcal/j, ${n.protein}g protéines, ${n.carbs}g glucides, ${n.fat}g lipides. Reste bref (listes courtes). Termine en rappelant que ce sont des repères généraux, pas un avis médical, si la question touche à la santé.`;
+    const msgs = [{role:"system",content:sys}, ...state.chats.nutrition.slice(-8)];
+    const reply = await groqChat(msgs, {temperature:0.7, max_tokens:700});
+    state.chats.nutrition.push({role:"assistant",content:reply});
+    saveState();
+  }catch(e){
+    state.chats.nutrition.push({role:"assistant",content:"⚠️ "+aiErrorMessage(e)});
+  }finally{
+    state.ai.busy=false; render();
+  }
+}
+
+/* ---- 4. SOMMEIL ---- */
+function CoachSleep(){
+  const wrap = el(`<div class="px-5"></div>`);
+
+  // moyenne 7 derniers jours
+  const last7 = state.sleep.slice(-7);
+  const avg = last7.length ? (last7.reduce((a,b)=>a+b.hours,0)/last7.length) : 0;
+
+  wrap.appendChild(el(`
+    <div class="grad-lime rounded-ios p-5 glow-card mb-3">
+      <div class="text-sub text-[13px]">Moyenne (7 dernières nuits)</div>
+      <div class="text-[40px] font-bold tnum leading-none mt-1">${avg?avg.toFixed(1):"—"}<span class="text-lime text-xl"> h</span></div>
+      <div class="text-sub text-[12px] mt-1">${avg>=7.5?"Excellent pour la récup 💪":avg>=6.5?"Correct, vise 7-9 h":avg?"Insuffisant — priorise le sommeil":"Note tes nuits pour suivre la tendance"}</div>
+    </div>`));
+
+  // saisie nouvelle nuit
+  const input = el(`
+    <div class="bg-surface rounded-ios p-4 mb-3">
+      <div class="font-semibold text-[15px] mb-3">Noter une nuit</div>
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-sub text-[14px]">Durée</span>
+        <div class="flex items-center gap-3">
+          <button id="hMinus" class="press w-9 h-9 rounded-full bg-surface2 text-xl">−</button>
+          <span id="hVal" class="tnum font-bold text-[22px] w-16 text-center">7.5 h</span>
+          <button id="hPlus" class="press w-9 h-9 rounded-full bg-surface2 text-xl">+</button>
+        </div>
+      </div>
+      <div class="text-sub text-[12px] font-semibold uppercase tracking-wider mb-1.5">Qualité</div>
+      <div class="grid grid-cols-3 gap-2 mb-3" id="qRow">
+        <button data-q="1" class="press py-2 rounded-xl bg-surface2 text-[13px] font-semibold">😴 Mauvaise</button>
+        <button data-q="2" class="press py-2 rounded-xl bg-surface2 text-[13px] font-semibold">😐 Moyenne</button>
+        <button data-q="3" class="press py-2 rounded-xl bg-surface2 text-[13px] font-semibold">😃 Bonne</button>
+      </div>
+      <button id="saveSleep" class="press w-full bg-lime text-black font-bold text-[15px] py-3 rounded-2xl">Enregistrer la nuit</button>
+    </div>`);
+  let hours = 7.5, quality = 2;
+  const hVal = input.querySelector("#hVal");
+  input.querySelector("#hMinus").onclick = ()=>{ hours=Math.max(3,Math.round((hours-0.5)*2)/2); hVal.textContent=hours+" h"; };
+  input.querySelector("#hPlus").onclick  = ()=>{ hours=Math.min(12,Math.round((hours+0.5)*2)/2); hVal.textContent=hours+" h"; };
+  const qBtns = input.querySelectorAll("#qRow button");
+  const setQ = ()=> qBtns.forEach(b=>{ const on=+b.dataset.q===quality; b.classList.toggle("bg-lime",on); b.classList.toggle("text-black",on); b.classList.toggle("bg-surface2",!on); });
+  qBtns.forEach(b=> b.onclick=()=>{ quality=+b.dataset.q; setQ(); });
+  setQ();
+  input.querySelector("#saveSleep").onclick = ()=>{
+    const today = new Date().toISOString().slice(0,10);
+    const existing = state.sleep.findIndex(s=>s.date===today);
+    const entry = { date:today, hours, quality };
+    if(existing>=0) state.sleep[existing]=entry; else state.sleep.push(entry);
+    state.sleep = state.sleep.slice(-60);
+    saveState(); render();
+  };
+  wrap.appendChild(input);
+
+  // courbe (SVG barres) des 14 dernières nuits
+  if(state.sleep.length){
+    const data = state.sleep.slice(-14);
+    const maxH = 10;
+    const bars = data.map(d=>{
+      const h = Math.min(d.hours, maxH);
+      const pct = (h/maxH)*100;
+      const col = d.hours>=7.5?"#C6FF2E":d.hours>=6.5?"#FFD60A":"#FF453A";
+      return `<div class="flex-1 flex flex-col items-center justify-end gap-1" style="min-width:0">
+        <div class="w-full rounded-t" style="height:${pct}%;background:${col};max-width:18px;margin:0 auto;box-shadow:0 0 8px ${col}66"></div>
+        <span class="text-[9px] text-sub tnum">${d.date.slice(8,10)}</span>
+      </div>`;
+    }).join("");
+    wrap.appendChild(el(`
+      <div class="bg-surface rounded-ios p-4 mb-3">
+        <div class="flex items-center justify-between mb-2">
+          <div class="font-semibold text-[15px]">Tendance</div>
+          <div class="text-sub text-[12px]">${data.length} nuit${data.length>1?'s':''}</div>
+        </div>
+        <div class="flex items-end gap-1 h-32">${bars}</div>
+      </div>`));
+
+    // conseils IA sommeil
+    const aiBtn = el(`<button id="sleepAi" class="press w-full bg-surface2 text-lime font-semibold text-[14px] py-3 rounded-2xl mb-3 ${state.ai.busy?'opacity-60':''}">${state.ai.busy?'<span class="ticker">Analyse…</span>':'💡 Analyse & conseils sommeil (IA)'}</button>`);
+    aiBtn.onclick = analyzeSleep;
+    wrap.appendChild(aiBtn);
+    if(state._sleepAdvice){
+      wrap.appendChild(el(`<div class="bg-surface rounded-ios p-4 mb-3 text-[14px] leading-relaxed whitespace-pre-wrap border-l-2 border-lime">${esc(state._sleepAdvice)}</div>`));
+    }
+  } else {
+    wrap.appendChild(el(`
+      <div class="bg-surface rounded-ios p-4 text-[13px] text-sub leading-relaxed">
+        Le sommeil est le facteur n°1 de récupération et de définition musculaire. Vise <b class="text-white">7 à 9 h</b>. Note tes nuits pour voir l'impact sur tes séances.
+      </div>`));
+  }
+  return wrap;
+}
+async function analyzeSleep(){
+  if(state.ai.busy) return;
+  // (le Coach fonctionne via clé locale OU proxy Netlify ; groqChat gère l'absence)
+  state.ai.busy=true; render();
+  try{
+    const data = state.sleep.slice(-14).map(d=>`${d.date}: ${d.hours}h (qualité ${["?","mauvaise","moyenne","bonne"][d.quality]||"?"})`).join("\n");
+    const sys = `Tu es un coach spécialisé récupération et sommeil pour sportifs, en français. Analyse les données de sommeil et donne 3 à 4 conseils concrets et personnalisés pour mieux récupérer et soutenir un objectif de physique sec et musclé. Sois bref et actionnable.`;
+    const reply = await groqChat([{role:"system",content:sys},{role:"user",content:profileSummary()+"\n\nNuits récentes :\n"+data}], {temperature:0.6, max_tokens:600});
+    state._sleepAdvice = reply;
+  }catch(e){
+    toast(aiErrorMessage(e), "⚠️", 4200);
+  }finally{
+    state.ai.busy=false; render();
+  }
+}
+
+/* ---- helpers Coach ---- */
+function macro(big,label,color){
+  return `<div class="bg-black/30 rounded-card py-2 text-center">
+    <div class="text-[16px] font-bold tnum leading-none" style="color:${color}">${big}</div>
+    <div class="text-sub text-[10px] mt-1">${label}</div></div>`;
+}
+function bubble(m){
+  const me = m.role==="user";
+  return el(`<div class="flex ${me?'justify-end':'justify-start'}">
+    <div class="${me?'bg-lime text-black':'bg-surface'} rounded-2xl px-4 py-2.5 max-w-[85%] text-[14px] leading-relaxed whitespace-pre-wrap">${esc(m.content)}</div>
+  </div>`);
+}
+function chatInput(id, fn){
+  const box = el(`
+    <div class="flex gap-2 items-end">
+      <textarea id="${id}" rows="1" placeholder="Écris ta question…" class="flex-1 bg-surface rounded-2xl px-4 py-3 text-[15px] outline-none placeholder:text-sub resize-none"></textarea>
+      <button class="press w-12 h-12 rounded-full bg-lime text-black flex items-center justify-center shrink-0">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 14-7-7 14-2-5-5-2z"/></svg>
+      </button>
+    </div>`);
+  const send = ()=>{ const t=box.querySelector("textarea").value.trim(); if(t){ box.querySelector("textarea").value=""; fn(t); } };
+  box.querySelector("button").onclick = send;
+  box.querySelector("textarea").addEventListener("keydown",(e)=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); send(); }});
+  return box;
+}
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function stripJson(s){ return String(s).replace(/```json|```/g,"").trim(); }
+function fmtDate(ts){ try{ return new Date(ts).toLocaleDateString("fr-FR",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } }
+
+/* ---- Feedback rapide depuis la séance (par exercice) ---- */
+function quickFeedback(exId, progId, exName){
+  const e = EX_BY_ID[exId];
+  const sheet = $("#exSheet");
+  sheet.innerHTML = `
+    <div class="px-5 pt-5 pb-8">
+      <div class="text-center mb-1"><div class="text-3xl">💬</div></div>
+      <h2 class="text-[22px] font-bold tracking-tight text-center">Ressenti</h2>
+      <div class="text-sub text-[14px] text-center mb-4">${esc(exName||(e&&e.name)||"Exercice")}</div>
+      <div class="grid grid-cols-3 gap-2 mb-4" id="qfRow">
+        <button data-r="facile" class="press py-3 rounded-xl bg-surface2 text-[14px] font-semibold">😎 Facile</button>
+        <button data-r="ok" class="press py-3 rounded-xl bg-surface2 text-[14px] font-semibold">👍 Bon</button>
+        <button data-r="dur" class="press py-3 rounded-xl bg-surface2 text-[14px] font-semibold">😣 Dur</button>
+      </div>
+      <textarea id="qfNote" rows="2" placeholder="Détail optionnel (technique, douleur, charge…)" class="w-full bg-surface2 rounded-xl p-3 text-[15px] outline-none placeholder:text-sub resize-none mb-4"></textarea>
+      <button id="qfSend" class="press w-full bg-lime text-black font-bold text-[16px] py-3.5 rounded-2xl">Envoyer au coach</button>
+      <button onclick="closeExercise()" class="press w-full text-sub font-medium py-3 mt-1">Annuler</button>
+    </div>`;
+  let r = "ok";
+  const row = sheet.querySelectorAll("#qfRow button");
+  const paint = ()=> row.forEach(b=>{ const on=b.dataset.r===r; b.classList.toggle("bg-lime",on); b.classList.toggle("text-black",on); b.classList.toggle("bg-surface2",!on); });
+  row.forEach(b=> b.onclick=()=>{ r=b.dataset.r; paint(); });
+  paint();
+  sheet.querySelector("#qfSend").onclick = ()=>{
+    const note = sheet.querySelector("#qfNote").value.trim();
+    const prog = PROGRAMS.find(p=>p.id===progId);
+    closeExercise();
+    state.coach.seg="feedback"; state.tab="coach"; render();
+    setTimeout(()=> sendFeedback(r, note, (exName||(e&&e.name)||"Exercice")+(prog?(" · "+prog.name):"")), 50);
+  };
+  presentSheet();
+}
+
+/* =================================================================
+   RÉGLAGES (clé API, modèle, profil)
+   ================================================================= */
+function openSettings(){
+  const sheet = $("#exSheet");
+  const p = state.profile;
+  sheet.innerHTML = `
+    <div class="sticky top-0 z-10 px-5 pt-2 pb-3 flex items-center justify-between border-b border-hair" style="background:#1C1C1E;">
+      <button onclick="closeExercise()" class="text-ios text-[17px] font-medium press">Fermer</button>
+      <div class="font-semibold">Réglages</div>
+      <button onclick="saveSettings()" class="text-lime text-[17px] font-bold press">OK</button>
+    </div>
+    <div class="px-5 pt-4 pb-8 space-y-5">
+      <div>
+        <div class="text-lime text-[13px] font-bold uppercase tracking-widest mb-2">Coach IA — Groq</div>
+        <div class="bg-surface2 rounded-card p-4 space-y-3">
+          <label class="block">
+            <span class="text-sub text-[13px]">Clé API Groq</span>
+            <input id="setKey" type="password" value="${esc(state.ai.key)}" placeholder="gsk_..." class="w-full bg-black/40 rounded-xl px-3 py-2.5 mt-1 text-[15px] outline-none" />
+          </label>
+          <label class="block">
+            <span class="text-sub text-[13px]">Modèle</span>
+            <input id="setModel" value="${esc(state.ai.model)}" class="w-full bg-black/40 rounded-xl px-3 py-2.5 mt-1 text-[15px] outline-none" />
+          </label>
+          <p class="text-sub text-[12px] leading-relaxed">Optionnel si tu as déployé sur Netlify avec la variable <b class="text-white">GROQ_API_KEY</b> (recommandé : la clé reste cachée côté serveur). Sinon, crée une clé gratuite sur <b class="text-white">console.groq.com</b> → API Keys ; elle sera stockée uniquement sur cet appareil. Modèles : <span class="text-white">llama-3.3-70b-versatile</span>, <span class="text-white">llama-3.1-8b-instant</span>.</p>
+        </div>
+      </div>
+      <div>
+        <div class="text-lime text-[13px] font-bold uppercase tracking-widest mb-2">Mon profil</div>
+        <div class="bg-surface2 rounded-card p-4 grid grid-cols-2 gap-3">
+          <label class="block"><span class="text-sub text-[13px]">Taille (cm)</span>
+            <input id="setH" type="number" value="${p.height}" class="w-full bg-black/40 rounded-xl px-3 py-2.5 mt-1 text-[15px] outline-none" /></label>
+          <label class="block"><span class="text-sub text-[13px]">Poids (kg)</span>
+            <input id="setW" type="number" value="${p.weight}" class="w-full bg-black/40 rounded-xl px-3 py-2.5 mt-1 text-[15px] outline-none" /></label>
+          <label class="block"><span class="text-sub text-[13px]">Âge</span>
+            <input id="setAge" type="number" value="${p.age}" class="w-full bg-black/40 rounded-xl px-3 py-2.5 mt-1 text-[15px] outline-none" /></label>
+          <label class="block"><span class="text-sub text-[13px]">Sexe</span>
+            <select id="setSex" class="w-full bg-black/40 rounded-xl px-3 py-2.5 mt-1 text-[15px] outline-none">
+              <option value="h" ${p.sex==="h"?"selected":""}>Homme</option>
+              <option value="f" ${p.sex==="f"?"selected":""}>Femme</option>
+            </select></label>
+          <label class="block col-span-2"><span class="text-sub text-[13px]">Niveau d'activité quotidienne</span>
+            <select id="setAct" class="w-full bg-black/40 rounded-xl px-3 py-2.5 mt-1 text-[15px] outline-none">
+              <option value="1.375" ${p.activity==1.375?"selected":""}>Légère</option>
+              <option value="1.55" ${p.activity==1.55?"selected":""}>Modérée</option>
+              <option value="1.725" ${p.activity==1.725?"selected":""}>Élevée</option>
+            </select></label>
+        </div>
+      </div>
+      <button onclick="resetData()" class="press w-full bg-[#FF453A]/15 text-[#FF453A] font-semibold py-3 rounded-2xl text-[14px]">Effacer toutes mes données locales</button>
+    </div>`;
+  presentSheet();
+}
+function saveSettings(){
+  const g = (id)=>{ const e=document.getElementById(id); return e?e.value:""; };
+  state.ai.key = g("setKey").trim();
+  state.ai.model = g("setModel").trim() || "llama-3.3-70b-versatile";
+  state.profile.height = +g("setH")||state.profile.height;
+  state.profile.weight = +g("setW")||state.profile.weight;
+  state.profile.age = +g("setAge")||state.profile.age;
+  state.profile.sex = g("setSex")||state.profile.sex;
+  state.profile.activity = +g("setAct")||state.profile.activity;
+  saveState();
+  closeExercise();
+  render();
+}
+function resetData(){
+  if(!confirm("Effacer profil, clé API, plannings, feedbacks et sommeil de cet appareil ?")) return;
+  try{ localStorage.removeItem(STORE_KEY); }catch(e){}
+  location.reload();
+}
+
+/* =================================================================
+   VUE : CALCULATEUR DE CHARGE
+   ================================================================= */
+function calcParams(){
+  // retourne {handle, maxOnes, maxTwos, count}
+  if(state.calc.mode==="single") return { handle:KIT.dumbbell.handle, maxOnes:KIT.plates[1], maxTwos:KIT.plates[2], count:1, type:"haltère" };
+  if(state.calc.mode==="pair")   return { handle:KIT.dumbbell.handle, maxOnes:Math.floor(KIT.plates[1]/2), maxTwos:Math.floor(KIT.plates[2]/2), count:2, type:"haltères (paire)" };
+  return { handle:KIT.barbell.weight, maxOnes:KIT.plates[1], maxTwos:KIT.plates[2], count:1, type:"grande barre" };
+}
+function currentReachable(){
+  const p = calcParams();
+  return reachable(p.handle, p.maxOnes, p.maxTwos);
+}
+
+function ViewCalc(){
+  const v = el(`<main class="page flex-1 pb-28 max-w-md mx-auto w-full"></main>`);
+  v.innerHTML = header("Calculateur","Configurateur de charge");
+
+  // Sélecteur de mode
+  const seg = el(`
+    <div class="px-5 mt-1">
+      <div class="seg grid grid-cols-3 gap-1">
+        <button data-m="single">1 haltère</button>
+        <button data-m="pair">Paire</button>
+        <button data-m="barbell">Grande barre</button>
+      </div>
+    </div>`);
+  seg.querySelectorAll("button").forEach(b=>{
+    b.className = "py-2 rounded-[11px] text-[14px] font-semibold text-sub " + (state.calc.mode===b.dataset.m?"on":"");
+    b.onclick = ()=>{
+      state.calc.mode=b.dataset.m;
+      const r=currentReachable();
+      if(!r.includes(state.calc.target)) state.calc.target = r.includes(6)?6:r[0];
+      render();
+    };
+  });
+  v.appendChild(seg);
+
+  const p = calcParams();
+  const reach = currentReachable();
+  // clamp target
+  if(!reach.includes(state.calc.target)) state.calc.target = reach.includes(6)?6:reach[0];
+  const target = state.calc.target;
+  const idx = reach.indexOf(target);
+
+  // Stepper poids
+  const stepper = el(`
+    <div class="px-5 mt-5">
+      <div class="bg-surface rounded-ios p-5 text-center">
+        <div class="text-sub text-[13px] font-medium">Poids visé ${p.count===2?"(par haltère)":""}</div>
+        <div class="flex items-center justify-center gap-6 mt-2">
+          <button id="minus" class="press w-12 h-12 rounded-full bg-surface2 text-2xl font-light flex items-center justify-center ${idx<=0?'opacity-30':''}">−</button>
+          <div class="tnum"><span class="text-[56px] font-bold leading-none">${target}</span><span class="text-lime text-2xl font-bold"> kg</span></div>
+          <button id="plus" class="press w-12 h-12 rounded-full bg-surface2 text-2xl font-light flex items-center justify-center ${idx>=reach.length-1?'opacity-30':''}">+</button>
+        </div>
+        ${p.count===2?`<div class="text-sub text-[13px] mt-2">soit ${target*2} kg au total sur 2 haltères</div>`:''}
+      </div>
+    </div>`);
+  stepper.querySelector("#minus").onclick = ()=>{ if(idx>0){ state.calc.target=reach[idx-1]; render(); } };
+  stepper.querySelector("#plus").onclick  = ()=>{ if(idx<reach.length-1){ state.calc.target=reach[idx+1]; render(); } };
+  v.appendChild(stepper);
+
+  // Slider rapide
+  const slider = el(`
+    <div class="px-5 mt-3">
+      <input type="range" min="0" max="${reach.length-1}" value="${idx}" step="1" class="w-full" id="wslider" />
+      <div class="flex justify-between text-sub text-[11px] tnum mt-1">
+        <span>${reach[0]} kg</span><span>${reach[reach.length-1]} kg</span>
+      </div>
+    </div>`);
+  slider.querySelector("#wslider").oninput = (e)=>{ state.calc.target = reach[parseInt(e.target.value)]; render(); };
+  v.appendChild(slider);
+
+  // Solutions
+  const sols = solve(p.handle, target, p.maxOnes, p.maxTwos);
+  const best = sols[0];
+
+  const result = el(`<div class="px-5 mt-5"></div>`);
+  if(best){
+    result.appendChild(el(`<div class="text-sub text-[13px] font-semibold uppercase tracking-wider mb-2 px-1">Montage recommandé</div>`));
+    result.appendChild(plateCard(p, target, best, true));
+    if(sols.length>1){
+      result.appendChild(el(`<div class="text-sub text-[13px] font-semibold uppercase tracking-wider mt-5 mb-2 px-1">Autres montages possibles</div>`));
+      sols.slice(1,4).forEach(s=> result.appendChild(plateCard(p, target, s, false)));
+    }
+  } else {
+    result.appendChild(el(`<div class="bg-surface rounded-ios p-5 text-center text-sub">Poids non atteignable avec ce matériel.</div>`));
+  }
+  v.appendChild(result);
+
+  // Récap dispo
+  v.appendChild(el(`
+    <div class="px-5 mt-5">
+      <div class="bg-surface rounded-card p-4 text-[13px] text-sub leading-relaxed">
+        <b class="text-white">Mode ${p.type}.</b> ${p.count===2
+          ? `Les disques sont partagés entre les 2 haltères : ${p.maxTwos*2} disques de 2 kg + ${p.maxOnes*2} disques de 1 kg utilisables au total.`
+          : `Tu peux utiliser jusqu'à ${KIT.plates[2]} disques de 2 kg et ${KIT.plates[1]} disques de 1 kg.`}
+      </div>
+    </div>`));
+
+  return v;
+}
+
+/* ---- Carte avec visuel des disques ---- */
+function plateCard(p, target, sol, primary){
+  const card = el(`
+    <div class="bg-surface rounded-ios p-4 ${primary?'glow-card border border-lime/30':''} mb-3"></div>`);
+
+  // résumé texte
+  const parts = [];
+  parts.push(`${p.handle} kg (${p.count===2?'×2 barres':'barre'})`);
+  if(sol.b>0) parts.push(`${sol.b*2} disque(s) de 2 kg / côté${p.count===2?' ×2':''}`);
+  if(sol.a>0) parts.push(`${sol.a*2} disque(s) de 1 kg / côté${p.count===2?' ×2':''}`);
+
+  card.appendChild(el(`
+    <div class="flex items-center justify-between mb-3">
+      <div class="font-bold text-[17px] tnum">${target} kg <span class="text-sub font-medium text-[13px]">${p.count===2?'/ haltère':''}</span></div>
+      <div class="text-sub text-[12px]">${sol.plates*2} disque${sol.plates*2>1?'s':''}${p.count===2?' ×2':''}</div>
+    </div>`));
+
+  // visuel barre + disques (vue symétrique)
+  card.appendChild(barVisual(p.handle, sol));
+
+  card.appendChild(el(`
+    <div class="mt-3 text-[13px] text-sub leading-relaxed">${parts.join(" + ")}</div>`));
+
+  return card;
+}
+
+function barVisual(handle, sol){
+  // construit une rangée : disques gauche | barre | disques droite
+  const wrap = el(`<div class="flex items-center justify-center gap-0.5 py-2 overflow-x-auto no-scrollbar"></div>`);
+
+  const sidePlates = ()=>{
+    const arr=[];
+    for(let i=0;i<sol.b;i++) arr.push({w:2});
+    for(let i=0;i<sol.a;i++) arr.push({w:1});
+    return arr;
+  };
+  const plateEl = (w, flip)=>{
+    const h = w===2?64:48;
+    const col = w===2?'#C6FF2E':'#7C8B9A';
+    return el(`<div class="plate rounded-[4px] shrink-0 flex items-center justify-center" 
+      style="width:13px;height:${h}px;background:linear-gradient(${flip?'90deg':'270deg'}, ${col}, ${col}cc);">
+      <span class="text-[9px] font-bold text-black/70 -rotate-90 tnum">${w}</span></div>`);
+  };
+
+  // côté gauche (ordre : petits près de la barre -> grands à l'extérieur => on inverse)
+  const left = sidePlates().reverse();
+  left.forEach(pl=> wrap.appendChild(plateEl(pl.w, false)));
+
+  // collier gauche
+  if(sol.plates>0) wrap.appendChild(el(`<div class="w-1.5 h-9 bg-surface3 rounded-sm shrink-0"></div>`));
+
+  // barre
+  wrap.appendChild(el(`
+    <div class="shrink-0 h-3 rounded-full flex items-center justify-center relative" style="width:70px;background:linear-gradient(180deg,#5a5a5e,#2c2c2e);">
+      <span class="absolute text-[9px] text-white/70 font-bold tnum">${handle}kg</span>
+    </div>`));
+
+  // collier droit
+  if(sol.plates>0) wrap.appendChild(el(`<div class="w-1.5 h-9 bg-surface3 rounded-sm shrink-0"></div>`));
+
+  // côté droit
+  sidePlates().forEach(pl=> wrap.appendChild(plateEl(pl.w, true)));
+
+  if(sol.plates===0){
+    wrap.appendChild(el(`<div class="text-sub text-[12px] ml-2">barre seule</div>`));
+  }
+  return wrap;
+}
+
+/* =================================================================
+   VUE : ENTRAÎNEMENT (Timer + Tracker)
+   ================================================================= */
+function openProgram(progId){
+  state.tab="workout";
+  state.session = { progId, sessionIdx:null, checks:{} };
+  render();
+}
+function startSession(progId, sIdx){
+  state.session = { progId, sessionIdx:sIdx, checks:{}, startTs:Date.now() };
+  render();
+}
+
+function ViewWorkout(){
+  const v = el(`<main class="page flex-1 pb-28 max-w-md mx-auto w-full"></main>`);
+
+  // Aucun programme choisi -> sélection
+  if(!state.session || state.session.sessionIdx===null){
+    v.innerHTML = header("Séance","Mode entraînement");
+    const prog = state.session ? PROGRAMS.find(p=>p.id===state.session.progId) : null;
+
+    if(!prog){
+      v.appendChild(el(`<div class="px-5 mt-1 text-sub text-[15px]">Choisis un programme, puis une séance à démarrer.</div>`));
+      const CATS2 = [
+        {key:"signature", label:"⭐ Ton programme"},
+        {key:"sport", label:"🏆 Programmes athlètes"},
+        {key:"base", label:"🏋️ Force & esthétique"},
+      ];
+      const cont = el(`<div class="px-5 mt-4 space-y-6"></div>`);
+      CATS2.forEach(cat=>{
+        const items = PROGRAMS.filter(p=>(p.cat||"base")===cat.key);
+        if(!items.length) return;
+        const block = el(`
+          <div>
+            <div class="text-sub text-[13px] font-semibold uppercase tracking-wider mb-2 px-1">${cat.label}</div>
+            <div class="space-y-3 stagger"></div>
+          </div>`);
+        const wrap = block.querySelector("div.space-y-3");
+        items.forEach((p,i)=>{
+          const c = el(`
+            <div class="press bg-surface rounded-ios p-4 cursor-pointer ${cat.key==='signature'?'border border-lime/30':''}" style="animation-delay:${i*60}ms">
+              <div class="flex items-center gap-3">
+                <div class="w-2.5 h-2.5 rounded-full" style="background:${p.color};box-shadow:0 0 10px ${p.color}"></div>
+                <div class="font-bold text-[17px]">${p.name}</div>
+              </div>
+              <div class="text-sub text-[13px] mt-1">${p.desc}</div>
+            </div>`);
+          c.onclick = ()=>{ state.session={progId:p.id, sessionIdx:null, checks:{}}; render(); };
+          wrap.appendChild(c);
+        });
+        cont.appendChild(block);
+      });
+      v.appendChild(cont);
+      return v;
+    }
+
+    // programme choisi -> liste des séances
+    const back = el(`<div class="px-5 safe-top pt-2"></div>`);
+    back.appendChild(el(`<button class="press inline-flex items-center gap-1 bg-surface text-white text-[15px] font-semibold pl-2 pr-4 py-2 rounded-full mb-1" onclick="state.session=null; render();">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C6FF2E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      Programmes
+    </button>`));
+    v.insertBefore(back, v.children[0]);
+
+    const info = el(`
+      <div class="px-5 mt-2">
+        <div class="rounded-ios p-4" style="background:${prog.color}14;border:1px solid ${prog.color}33">
+          <div class="font-bold text-[20px]">${prog.name}</div>
+          <div class="text-sub text-[14px] mt-1">${prog.desc}</div>
+          <div class="text-[12px] mt-2 font-semibold" style="color:${prog.color}">${prog.tag}</div>
+        </div>
+      </div>`);
+    v.appendChild(info);
+
+    const wrap = el(`<div class="px-5 mt-4 space-y-3"></div>`);
+    prog.sessions.forEach((s,i)=>{
+      const totalSets = s.items.reduce((a,b)=>a+b.sets,0);
+      const c = el(`
+        <div class="press bg-surface rounded-ios p-4 cursor-pointer">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="font-bold text-[17px]">${s.name}</div>
+              <div class="text-sub text-[13px]">${s.items.length} exercices · ${totalSets} séries</div>
+            </div>
+            <div class="bg-lime text-black font-bold text-[14px] px-4 py-2 rounded-full">Démarrer</div>
+          </div>
+        </div>`);
+      c.onclick = ()=> startSession(prog.id, i);
+      wrap.appendChild(c);
+    });
+    v.appendChild(wrap);
+    return v;
+  }
+
+  /* ---- SESSION ACTIVE ---- */
+  const prog = PROGRAMS.find(p=>p.id===state.session.progId);
+  const sess = prog.sessions[state.session.sessionIdx];
+
+  // progression
+  let totalSets=0, doneSets=0;
+  sess.items.forEach((it,ei)=>{ for(let s=0;s<it.sets;s++){ totalSets++; if(state.session.checks[ei+"-"+s]) doneSets++; } });
+  const pct = totalSets? Math.round(doneSets/totalSets*100):0;
+
+  v.innerHTML = `
+    <div class="safe-top px-5 pt-3 pb-1 flex items-center justify-between">
+      <button class="press inline-flex items-center gap-1 bg-[#FF453A]/15 text-[#FF453A] text-[14px] font-semibold pl-2 pr-3.5 py-2 rounded-full" onclick="if(confirm('Quitter la séance ? La progression sera perdue.')){state.session={progId:'${prog.id}',sessionIdx:null,checks:{}};render();}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF453A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        Quitter
+      </button>
+      <div class="text-sub text-[13px] font-medium">${prog.name}</div>
+      <div class="w-16"></div>
+    </div>
+    <div class="px-5 mt-1">
+      <h1 class="text-[28px] font-bold tracking-tight">${sess.name}</h1>
+      <div class="flex items-center gap-3 mt-3">
+        <div class="flex-1 h-2.5 bg-surface2 rounded-full overflow-hidden">
+          <div class="h-full bg-lime rounded-full transition-all" style="width:${pct}%;box-shadow:0 0 10px #C6FF2E"></div>
+        </div>
+        <div class="text-[14px] font-bold tnum text-lime">${pct}%</div>
+      </div>
+      <div class="flex items-center justify-between mt-1">
+        <div class="text-sub text-[12px] tnum">${doneSets}/${totalSets} séries validées</div>
+        <div class="text-sub text-[12px] tnum">⏱ <span id="elapsed">0:00</span></div>
+      </div>
+      <button class="press w-full mt-3 bg-surface text-white font-semibold text-[14px] py-2.5 rounded-xl border border-hair" onclick="openWarmup()">🔥 Échauffement guidé (5 min)</button>
+    </div>`;
+
+  // chrono écoulé (live)
+  startElapsedTicker();
+
+  // exercices
+  const list = el(`<div class="px-5 mt-5 space-y-4"></div>`);
+  sess.items.forEach((it,ei)=>{
+    const e = EX_BY_ID[it.ex];
+    const lastLoad = state.loads[e.id];
+    const card = el(`
+      <div class="bg-surface rounded-ios p-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex-1 min-w-0">
+            <div class="font-bold text-[16px] leading-tight">${e.name}</div>
+            <div class="text-sub text-[13px] mt-0.5">${it.sets} × ${it.reps} · repos ${it.rest}s</div>
+          </div>
+          <button class="press text-ios text-[13px] font-medium shrink-0" onclick="openExercise('${e.id}')">Détails</button>
+        </div>
+        <div class="flex flex-wrap gap-2 mt-3 sets"></div>
+        <div class="flex gap-2 mt-3">
+          <button class="press flex-1 bg-surface2 text-lime font-semibold text-[14px] py-2.5 rounded-xl flex items-center justify-center gap-1" onclick="launchTimer(${it.rest})">
+            ⏱ ${it.rest}s
+          </button>
+          <button class="press bg-surface2 text-white font-semibold text-[13px] px-3 py-2.5 rounded-xl tnum" onclick="quickLoad('${e.id}')">
+            🏋️ ${lastLoad?lastLoad+" kg":"— kg"}
+          </button>
+          <button class="press bg-surface2 text-white font-semibold text-[14px] px-3.5 py-2.5 rounded-xl" onclick="quickFeedback('${e.id}','${prog.id}','${e.name.replace(/'/g,"\\'")}')">
+            💬
+          </button>
+        </div>
+      </div>`);
+    const setsWrap = card.querySelector(".sets");
+    for(let s=0;s<it.sets;s++){
+      const key = ei+"-"+s;
+      const done = !!state.session.checks[key];
+      const box = el(`
+        <button class="press flex flex-col items-center gap-1">
+          <div class="setbox w-12 h-12 rounded-2xl border-2 border-surface3 bg-surface2 flex items-center justify-center ${done?'done':''}">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          </div>
+          <span class="text-[11px] text-sub font-medium">S${s+1}</span>
+        </button>`);
+      box.onclick = ()=>{
+        state.session.checks[key] = !state.session.checks[key];
+        if(state.session.checks[key]){ if(navigator.vibrate) navigator.vibrate(20); }
+        render();
+      };
+      setsWrap.appendChild(box);
+    }
+    list.appendChild(card);
+  });
+  v.appendChild(list);
+
+  // fin
+  if(pct===100){
+    const durMin = state.session.startTs ? Math.max(1, Math.round((Date.now()-state.session.startTs)/60000)) : null;
+    const fin = el(`
+      <div class="px-5 mt-5">
+        <div class="grad-lime rounded-ios p-6 text-center glow-card">
+          <div class="text-5xl mb-2">🎉</div>
+          <div class="font-bold text-[22px]">Séance terminée !</div>
+          <div class="text-sub text-[14px] mt-1">${totalSets} séries${durMin?(" · "+durMin+" min"):""}. Bien joué.</div>
+          <button id="saveEnd" class="press mt-4 w-full bg-lime text-black font-bold py-3 rounded-2xl">✔ Enregistrer & terminer</button>
+          <button id="debrief" class="press mt-2 w-full bg-black/40 text-lime font-bold py-3 rounded-2xl">🤖 Enregistrer + débrief IA</button>
+        </div>
+      </div>`);
+    const logIt = ()=>{
+      state.history.push({ ts:Date.now(), progId:prog.id, progName:prog.name, sessName:sess.name, sets:totalSets, durMin });
+      state.history = state.history.slice(-200);
+      saveState();
+    };
+    fin.querySelector("#saveEnd").onclick = ()=>{
+      logIt();
+      state.session = {progId:prog.id, sessionIdx:null, checks:{}};
+      state.tab = "dashboard";
+      render();
+      toast("Séance enregistrée — "+(trainingStats().streak)+" jour(s) de suite 🔥");
+    };
+    fin.querySelector("#debrief").onclick = ()=>{
+      logIt();
+      state.coach.seg = "feedback";
+      state.tab = "coach";
+      render();
+      setTimeout(()=>{ sendFeedback("ok", "", prog.name+" — "+sess.name+" (terminée"+(durMin?(", "+durMin+" min"):"")+")"); }, 50);
+    };
+    v.appendChild(fin);
+  }
+
+  return v;
+}
+
+/* ---- Chrono de séance écoulé ---- */
+let _elapsedId = null;
+function startElapsedTicker(){
+  if(_elapsedId) clearInterval(_elapsedId);
+  const tick = ()=>{
+    const sp = document.getElementById("elapsed");
+    if(!sp || !state.session || !state.session.startTs){ clearInterval(_elapsedId); _elapsedId=null; return; }
+    const s = Math.floor((Date.now()-state.session.startTs)/1000);
+    sp.textContent = Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+  };
+  tick();
+  _elapsedId = setInterval(tick, 1000);
+}
+
+/* ---- Échauffement guidé ---- */
+function openWarmup(){
+  const moves = [
+    ["Corde à sauter (ou sauts sur place)","60 s","Réveil cardio, réception souple"],
+    ["Cercles de bras (avant/arrière)","2 × 15","Mobilité des épaules"],
+    ["Rotations de hanches & chevilles","30 s / côté","Prépare squats et fentes"],
+    ["Squats au poids du corps","15 lents","Amplitude progressive"],
+    ["Fentes dynamiques alternées","10","Ouvre les hanches"],
+    ["Pompes à genoux ou classiques","8-10","Active pecs & triceps"],
+    ["Bird Dog","6 / côté","Réveille le gainage"],
+    ["1re série de ton 1er exo à ~50% charge","1 série","Répétition du geste"]
+  ];
+  const sheet = $("#exSheet");
+  sheet.innerHTML = `
+    <div class="px-5 pt-2 pb-8">
+      <div class="flex items-center justify-between pt-1 pb-2">
+        <h2 class="text-[22px] font-bold tracking-tight">🔥 Échauffement</h2>
+        <button onclick="closeExercise()" class="press w-9 h-9 rounded-full bg-surface2 flex items-center justify-center">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <p class="text-sub text-[13px] leading-relaxed mb-4">5 minutes qui protègent tes articulations et améliorent ta 1re série. Enchaîne sans repos.</p>
+      <div class="space-y-2.5">
+        ${moves.map((m,i)=>`
+          <div class="bg-surface2 rounded-card px-4 py-3 flex items-center gap-3">
+            <span class="shrink-0 w-7 h-7 rounded-full bg-lime text-black font-bold text-[13px] flex items-center justify-center tnum">${i+1}</span>
+            <div class="flex-1 min-w-0">
+              <div class="font-semibold text-[14px] leading-tight">${m[0]}</div>
+              <div class="text-sub text-[12px]">${m[2]}</div>
+            </div>
+            <span class="text-lime text-[13px] font-bold tnum whitespace-nowrap">${m[1]}</span>
+          </div>`).join("")}
+      </div>
+      <button onclick="closeExercise()" class="press w-full mt-5 bg-lime text-black font-bold text-[16px] py-3.5 rounded-2xl">C'est parti 💪</button>
+    </div>`;
+  presentSheet();
+}
+
+/* ---- Charge utilisée par exercice ---- */
+function quickLoad(exId){
+  const e = EX_BY_ID[exId];
+  let kg = state.loads[exId] || 6;
+  const sheet = $("#exSheet");
+  sheet.innerHTML = `
+    <div class="px-5 pt-2 pb-8 text-center">
+      <h2 class="text-[20px] font-bold tracking-tight mt-1">🏋️ Charge utilisée</h2>
+      <div class="text-sub text-[13px] mb-4">${esc(e?e.name:"Exercice")}</div>
+      <div class="flex items-center justify-center gap-6 my-2">
+        <button id="ldM" class="press w-14 h-14 rounded-full bg-surface2 text-2xl">−</button>
+        <div class="tnum"><span id="ldV" class="text-[52px] font-bold leading-none">${kg}</span><span class="text-lime text-xl font-bold"> kg</span></div>
+        <button id="ldP" class="press w-14 h-14 rounded-full bg-surface2 text-2xl">+</button>
+      </div>
+      <div class="text-sub text-[12px] mb-5">La prochaine fois, cette charge s'affichera sur la carte de l'exercice.</div>
+      <button id="ldSave" class="press w-full bg-lime text-black font-bold text-[16px] py-3.5 rounded-2xl">Enregistrer</button>
+      <button onclick="closeExercise()" class="press w-full text-sub font-medium py-3 mt-1">Annuler</button>
+    </div>`;
+  const v = sheet.querySelector("#ldV");
+  sheet.querySelector("#ldM").onclick = ()=>{ kg=Math.max(1, kg-1); v.textContent=kg; };
+  sheet.querySelector("#ldP").onclick = ()=>{ kg=Math.min(22, kg+1); v.textContent=kg; };
+  sheet.querySelector("#ldSave").onclick = ()=>{
+    state.loads[exId]=kg; saveState(); closeExercise();
+    toast(kg+" kg enregistré pour cet exercice","🏋️");
+    setTimeout(render, 320);
+  };
+  presentSheet();
+}
+
+/* =================================================================
+   TIMER DE REPOS (overlay)
+   ================================================================= */
+function launchTimer(seconds){
+  // overlay plein écran
+  let ov = document.getElementById("timerOv");
+  if(ov) ov.remove();
+  if(state.timer.id){ clearInterval(state.timer.id); state.timer.id=null; }
+
+  state.timer = { running:true, remaining:seconds, total:seconds, id:null };
+
+  ov = el(`
+    <div id="timerOv" class="fixed inset-0 z-[60] flex flex-col items-center justify-center safe-top safe-bottom" style="background:#050506;">
+      <div class="text-sub text-[14px] uppercase tracking-widest font-semibold mb-6">Temps de repos</div>
+      <div class="relative w-64 h-64">
+        <svg class="ring w-64 h-64" viewBox="0 0 200 200">
+          <circle cx="100" cy="100" r="90" fill="none" stroke="#2C2C2E" stroke-width="10"/>
+          <circle id="tring" cx="100" cy="100" r="90" fill="none" stroke="#C6FF2E" stroke-width="10" stroke-linecap="round"
+            stroke-dasharray="${2*Math.PI*90}" stroke-dashoffset="0" style="filter:drop-shadow(0 0 8px #C6FF2E)"/>
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center">
+          <div id="tnum" class="text-[64px] font-bold tnum leading-none">${fmt(seconds)}</div>
+        </div>
+      </div>
+      <div class="flex gap-3 mt-10">
+        <button id="tminus" class="press bg-surface2 px-5 py-3 rounded-2xl font-semibold text-[15px]">−15s</button>
+        <button id="tpause" class="press bg-lime text-black px-8 py-3 rounded-2xl font-bold text-[15px]">Pause</button>
+        <button id="tplus" class="press bg-surface2 px-5 py-3 rounded-2xl font-semibold text-[15px]">+15s</button>
+      </div>
+      <div class="flex gap-2 mt-4">
+        ${[60,90,120].map(s=>`<button class="tpreset press bg-surface px-4 py-2 rounded-full text-[14px] font-semibold ${s===seconds?'text-lime':'text-sub'}" data-s="${s}">${s}s</button>`).join("")}
+      </div>
+      <button id="tclose" class="press mt-8 text-sub text-[15px] font-medium">Fermer</button>
+    </div>`);
+  document.body.appendChild(ov);
+
+  const ring = ov.querySelector("#tring");
+  const C = 2*Math.PI*90;
+  const update = ()=>{
+    ov.querySelector("#tnum").textContent = fmt(state.timer.remaining);
+    const frac = state.timer.total? state.timer.remaining/state.timer.total : 0;
+    ring.style.strokeDashoffset = C*(1-frac);
+  };
+  update();
+
+  const tick = ()=>{
+    if(!state.timer.running) return;
+    state.timer.remaining--;
+    if(state.timer.remaining<=3 && state.timer.remaining>0) beep(1);
+    if(state.timer.remaining<=0){
+      clearInterval(state.timer.id); state.timer.id=null; state.timer.running=false;
+      ov.querySelector("#tnum").textContent="GO";
+      ov.querySelector("#tnum").classList.add("text-lime","ticker");
+      ring.style.strokeDashoffset = C;
+      beep(3);
+      return;
+    }
+    update();
+  };
+  state.timer.id = setInterval(tick,1000);
+
+  const close = ()=>{ if(state.timer.id) clearInterval(state.timer.id); state.timer.id=null; state.timer.running=false; ov.remove(); };
+  ov.querySelector("#tclose").onclick = close;
+  ov.querySelector("#tpause").onclick = (e)=>{
+    state.timer.running = !state.timer.running;
+    e.target.textContent = state.timer.running?"Pause":"Reprendre";
+    e.target.classList.toggle("bg-lime", state.timer.running);
+    e.target.classList.toggle("bg-surface2", !state.timer.running);
+    e.target.classList.toggle("text-black", state.timer.running);
+    e.target.classList.toggle("text-white", !state.timer.running);
+  };
+  ov.querySelector("#tminus").onclick = ()=>{ state.timer.remaining=Math.max(1,state.timer.remaining-15); state.timer.total=Math.max(state.timer.total,state.timer.remaining); update(); };
+  ov.querySelector("#tplus").onclick  = ()=>{ state.timer.remaining+=15; state.timer.total=Math.max(state.timer.total,state.timer.remaining); update(); };
+  ov.querySelectorAll(".tpreset").forEach(b=>{
+    b.onclick = ()=>{ const s=parseInt(b.dataset.s); state.timer.remaining=s; state.timer.total=s; state.timer.running=true;
+      ov.querySelector("#tnum").classList.remove("text-lime","ticker");
+      ov.querySelectorAll(".tpreset").forEach(x=>{x.classList.toggle("text-lime",x===b);x.classList.toggle("text-sub",x!==b);});
+      if(!state.timer.id) state.timer.id=setInterval(tick,1000);
+      update(); };
+  });
+}
+function fmt(s){ const m=Math.floor(s/60), x=s%60; return m>0? `${m}:${String(x).padStart(2,'0')}` : `${x}`; }
+
+/* =================================================================
+   INIT
+   ================================================================= */
+loadState();
+render();
+</script>
+</body>
+</html>

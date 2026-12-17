@@ -1,0 +1,54 @@
+/* ===== DESIGN TOKENS ===== */
+:root {
+  /* Fonts */
+  --font-mono: 'Share Tech Mono', 'Courier New', monospace;
+  --font-display: 'VT323', 'Share Tech Mono', monospace;
+  --font-brand: 'Major Mono Display', 'Share Tech Mono', monospace;
+
+  /* Matrix palette */
+  --green: #00ff41;
+  --green-bright: #88ff9a;
+  --green-mid: #00b32d;
+  --green-dim: #006b1c;
+  --green-faint: #003a0f;
+  --green-glow: rgba(0, 255, 65, 0.55);
+  --green-glow-soft: rgba(0, 255, 65, 0.15);
+
+  /* Accents */
+  --red: #ff1744;
+  --red-dim: #b3001b;
+  --red-glow: rgba(255, 23, 68, 0.6);
+  --amber: #ffb300;
+  --amber-glow: rgba(255, 179, 0, 0.5);
+  --cyan: #00e5ff;
+  --cyan-glow: rgba(0, 229, 255, 0.5);
+
+  /* Backgrounds */
+  --bg-deep: #000503;
+  --bg-panel: rgba(0, 18, 8, 0.72);
+  --bg-panel-solid: #021a0c;
+  --bg-input: rgba(0, 255, 65, 0.04);
+
+  /* Borders */
+  --border: 1px solid rgba(0, 255, 65, 0.22);
+  --border-bright: 1px solid rgba(0, 255, 65, 0.55);
+  --border-dim: 1px solid rgba(0, 255, 65, 0.1);
+
+  /* Shadows / glows */
+  --glow-sm: 0 0 6px rgba(0, 255, 65, 0.5);
+  --glow-md: 0 0 14px rgba(0, 255, 65, 0.55);
+  --glow-lg: 0 0 28px rgba(0, 255, 65, 0.6);
+  --glow-red: 0 0 14px rgba(255, 23, 68, 0.7);
+  --glow-text: 0 0 4px rgba(0, 255, 65, 0.8);
+
+  /* Layout */
+  --header-h: 64px;
+  --footer-h: 36px;
+  --gap: 12px;
+  --radius: 2px; /* sharp, military */
+
+  /* Motion */
+  --t-fast: 120ms;
+  --t-mid: 240ms;
+  --t-slow: 600ms;
+}

@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0c12">
+<title>AyShield · Confidentialité</title>
+<link rel="manifest" href="data:application/json,%7B%22name%22%3A%22AyShield%22%2C%22short_name%22%3A%22AyShield%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230a0c12%22%2C%22theme_color%22%3A%22%230a0c12%22%2C%22icons%22%3A%5B%5D%7D">
+<style>
+:root{
+  --bg:#0a0c12; --bg2:#0e1118;
+  --card:rgba(22,26,38,.62); --card2:rgba(30,35,52,.55);
+  --stroke:rgba(255,255,255,.08); --stroke2:rgba(255,255,255,.14);
+  --txt:#eef1f7; --mut:#8b93a7; --mut2:#5d6479;
+  --accent:#3ddc97; --accent2:#22b07a;
+  --warn:#ffb74d; --danger:#ff5d6c; --info:#5b9dff;
+  --r:22px;
+  --safe-t:env(safe-area-inset-top,0px);
+  --safe-b:env(safe-area-inset-bottom,0px);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Inter,system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  background:
+    radial-gradient(900px 600px at 85% -10%,rgba(61,220,151,.10),transparent 60%),
+    radial-gradient(800px 600px at -10% 10%,rgba(91,157,255,.08),transparent 55%),
+    linear-gradient(180deg,var(--bg),var(--bg2));
+  color:var(--txt); min-height:100%;
+  padding:calc(var(--safe-t) + 14px) 16px calc(var(--safe-b) + 30px);
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:680px;margin:0 auto}
+header{display:flex;align-items:center;gap:13px;margin:6px 2px 22px}
+.logo{
+  width:46px;height:46px;border-radius:14px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(145deg,rgba(61,220,151,.95),rgba(34,176,122,.85));
+  box-shadow:0 8px 26px rgba(61,220,151,.30),inset 0 1px 0 rgba(255,255,255,.4);
+}
+.logo svg{width:25px;height:25px;display:block}
+.htxt h1{margin:0;font-size:21px;font-weight:700;letter-spacing:-.4px}
+.htxt p{margin:2px 0 0;font-size:12.5px;color:var(--mut);font-weight:500}
+
+.card{
+  background:var(--card);backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);
+  border:1px solid var(--stroke);border-radius:var(--r);
+  box-shadow:0 12px 40px rgba(0,0,0,.35);
+}
+.hero{padding:24px 22px;text-align:center;margin-bottom:16px;position:relative;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(420px 220px at 50% -30%,rgba(61,220,151,.16),transparent 70%);pointer-events:none}
+.score-ring{position:relative;width:172px;height:172px;margin:6px auto 14px}
+.score-ring svg{transform:rotate(-90deg)}
+.score-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.score-num .big{font-size:48px;font-weight:800;letter-spacing:-2px;line-height:1}
+.score-num .lab{font-size:11px;color:var(--mut);letter-spacing:1.4px;text-transform:uppercase;margin-top:5px;font-weight:600}
+.verdict{font-size:16.5px;font-weight:700;margin:2px 0 4px}
+.verdict-sub{font-size:13px;color:var(--mut);max-width:380px;margin:0 auto;line-height:1.5}
+
+.scanbtn{
+  margin:18px auto 2px;display:inline-flex;align-items:center;gap:9px;
+  border:none;cursor:pointer;font-size:15px;font-weight:650;color:#04140d;
+  background:linear-gradient(145deg,#48e7a3,#22b07a);
+  padding:13px 26px;border-radius:15px;
+  box-shadow:0 10px 28px rgba(61,220,151,.34);transition:transform .15s,opacity .2s;
+}
+.scanbtn:active{transform:scale(.96)}
+.scanbtn:disabled{opacity:.55;cursor:default}
+.scanbtn svg{width:18px;height:18px}
+
+.section-t{font-size:12px;color:var(--mut2);font-weight:700;letter-spacing:1.2px;text-transform:uppercase;margin:24px 6px 10px}
+
+.metric{
+  display:flex;align-items:flex-start;gap:13px;padding:14px 16px;
+  border-bottom:1px solid var(--stroke);
+}
+.metric:last-child{border-bottom:none}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;margin-top:6px;box-shadow:0 0 10px currentColor}
+.dot.ok{color:var(--accent);background:var(--accent)}
+.dot.mid{color:var(--warn);background:var(--warn)}
+.dot.bad{color:var(--danger);background:var(--danger)}
+.m-body{flex:1;min-width:0}
+.m-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.m-name{font-size:14.5px;font-weight:600}
+.m-tag{font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;padding:2px 8px;border-radius:7px;flex:none}
+.m-tag.ok{color:var(--accent);background:rgba(61,220,151,.12)}
+.m-tag.mid{color:var(--warn);background:rgba(255,183,77,.13)}
+.m-tag.bad{color:var(--danger);background:rgba(255,93,108,.13)}
+.m-val{font-size:12.5px;color:var(--mut);margin-top:4px;line-height:1.45;word-break:break-word;font-feature-settings:"tnum"}
+.m-val code{background:rgba(255,255,255,.05);padding:1px 6px;border-radius:6px;font-family:"SF Mono",ui-monospace,monospace;font-size:11.5px}
+
+.stat-row{display:flex;gap:10px;margin-bottom:16px}
+.stat{flex:1;background:var(--card2);border:1px solid var(--stroke);border-radius:16px;padding:14px 12px;text-align:center}
+.stat .v{font-size:22px;font-weight:800;letter-spacing:-1px}
+.stat .l{font-size:10.5px;color:var(--mut);margin-top:3px;font-weight:600;letter-spacing:.3px}
+
+.ai-card{padding:18px 18px 20px;margin-top:16px}
+.ai-head{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.ai-head .badge{font-size:10px;font-weight:700;color:var(--info);background:rgba(91,157,255,.13);padding:3px 9px;border-radius:8px;letter-spacing:.6px}
+.ai-head h3{margin:0;font-size:15px;font-weight:700}
+.ai-body{font-size:13.5px;color:#d4d9e6;line-height:1.62;white-space:pre-wrap}
+.ai-body strong{color:var(--txt);font-weight:700}
+.ai-btn{
+  margin-top:14px;width:100%;border:1px solid var(--stroke2);background:rgba(91,157,255,.10);
+  color:var(--info);font-size:14px;font-weight:650;padding:13px;border-radius:14px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;transition:.15s;
+}
+.ai-btn:active{transform:scale(.98)}
+.ai-btn:disabled{opacity:.5;cursor:default}
+
+.tips{padding:6px 0}
+.tip{display:flex;gap:12px;padding:13px 16px;border-bottom:1px solid var(--stroke)}
+.tip:last-child{border-bottom:none}
+.tip .n{width:24px;height:24px;border-radius:8px;background:rgba(61,220,151,.12);color:var(--accent);font-size:12px;font-weight:800;display:grid;place-items:center;flex:none}
+.tip p{margin:0;font-size:13px;line-height:1.5;color:#cdd3e0}
+.tip p b{color:var(--txt)}
+
+.spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite}
+.spin.dk{border:2px solid rgba(91,157,255,.25);border-top-color:var(--info)}
+@keyframes sp{to{transform:rotate(360deg)}}
+.muted-c{text-align:center;color:var(--mut);font-size:13px;padding:30px 16px;line-height:1.6}
+.foot{text-align:center;color:var(--mut2);font-size:11px;margin-top:26px;line-height:1.6}
+.hidden{display:none}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001s!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5l7 2.8v5.5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V5.3l7-2.8z" fill="#04140d" opacity=".92"/><path d="M9.2 12.2l1.9 1.9 4-4.4" stroke="#48e7a3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="htxt">
+      <h1>AyShield</h1>
+      <p>Audit de confidentialité · empreinte navigateur</p>
+    </div>
+  </header>
+
+  <!-- HERO / SCORE -->
+  <div class="card hero">
+    <div class="score-ring">
+      <svg width="172" height="172" viewBox="0 0 172 172">
+        <circle cx="86" cy="86" r="74" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="12"/>
+        <circle id="ring" cx="86" cy="86" r="74" fill="none" stroke="url(#g)" stroke-width="12"
+          stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="465"
+          style="transition:stroke-dashoffset 1.1s cubic-bezier(.4,0,.2,1)"/>
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#48e7a3"/><stop offset="1" stop-color="#5b9dff"/>
+        </linearGradient></defs>
+      </svg>
+      <div class="score-num">
+        <div class="big" id="scoreBig">—</div>
+        <div class="lab">Score privé</div>
+      </div>
+    </div>
+    <div class="verdict" id="verdict">Prêt à scanner</div>
+    <div class="verdict-sub" id="verdictSub">Lance l'analyse pour découvrir ce que ton navigateur révèle aux sites et traceurs — sans rien envoyer en ligne.</div>
+    <div>
+      <button class="scanbtn" id="scanBtn" onclick="runScan()">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#04140d" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="#04140d" stroke-width="2" stroke-linecap="round"/></svg>
+        Lancer le scan
+      </button>
+    </div>
+  </div>
+
+  <div id="results" class="hidden">
+    <div class="stat-row">
+      <div class="stat"><div class="v" id="sExpose" style="color:var(--danger)">—</div><div class="l">Exposés</div></div>
+      <div class="stat"><div class="v" id="sMid" style="color:var(--warn)">—</div><div class="l">À surveiller</div></div>
+      <div class="stat"><div class="v" id="sOk" style="color:var(--accent)">—</div><div class="l">Protégés</div></div>
+    </div>
+
+    <div class="section-t">Données détectées</div>
+    <div class="card" id="metrics"></div>
+
+    <!-- AI -->
+    <div class="card ai-card">
+      <div class="ai-head">
+        <span class="badge">IA · GROQ</span>
+        <h3>Analyse personnalisée</h3>
+      </div>
+      <div class="ai-body" id="aiBody"><span style="color:var(--mut)">Génère une analyse de ton empreinte et des recommandations adaptées à ta configuration.</span></div>
+      <button class="ai-btn" id="aiBtn" onclick="runAI()">
+        <span id="aiBtnTxt">✨ Analyser avec l'IA</span>
+      </button>
+    </div>
+
+    <div class="section-t">Réflexes de protection</div>
+    <div class="card tips" id="tips"></div>
+  </div>
+
+  <div class="foot">
+    AyShield · tout le scan s'exécute localement dans ton navigateur.<br>Seul un résumé anonymisé est envoyé à l'IA si tu lances l'analyse.
+  </div>
+</div>
+
+<script>
+/* ---------- collecte d'empreinte (100% local) ---------- */
+const FP = {};
+
+function canvasFP(){
+  try{
+    const c=document.createElement('canvas');c.width=240;c.height=60;
+    const x=c.getContext('2d');
+    x.textBaseline='top';x.font='16px "Arial"';
+    x.fillStyle='#f60';x.fillRect(10,1,80,30);
+    x.fillStyle='#069';x.fillText('AyShield 🛡 v1',12,16);
+    x.fillStyle='rgba(102,204,0,.7)';x.fillText('AyShield 🛡 v1',14,18);
+    return hash(c.toDataURL());
+  }catch(e){return null}
+}
+function webglFP(){
+  try{
+    const c=document.createElement('canvas');
+    const gl=c.getContext('webgl')||c.getContext('experimental-webgl');
+    if(!gl)return null;
+    const dbg=gl.getExtension('WEBGL_debug_renderer_info');
+    return{
+      vendor:dbg?gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL):gl.getParameter(gl.VENDOR),
+      renderer:dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)
+    };
+  }catch(e){return null}
+}
+async function audioFP(){
+  try{
+    const Ctx=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+    if(!Ctx)return null;
+    const ctx=new Ctx(1,5000,44100);
+    const osc=ctx.createOscillator();osc.type='triangle';osc.frequency.value=10000;
+    const comp=ctx.createDynamicsCompressor();
+    osc.connect(comp);comp.connect(ctx.destination);osc.start(0);
+    const buf=await ctx.startRendering();
+    let sum=0;const d=buf.getChannelData(0);
+    for(let i=4500;i<5000;i++)sum+=Math.abs(d[i]);
+    return hash(sum.toString());
+  }catch(e){return null}
+}
+function fontsFP(){
+  try{
+    const base=['monospace','sans-serif','serif'];
+    const test=['Arial','Helvetica Neue','Times New Roman','Courier New','Georgia','Comic Sans MS','Impact','Tahoma','Verdana','Trebuchet MS','Calibri','Cambria','Consolas','Segoe UI','Roboto','Menlo','Monaco','Optima','Futura','Gill Sans'];
+    const s=document.createElement('span');
+    s.style.cssText='position:absolute;left:-9999px;font-size:72px';
+    s.textContent='mmmmmmmmmmlli';document.body.appendChild(s);
+    const def={};
+    base.forEach(b=>{s.style.fontFamily=b;def[b]={w:s.offsetWidth,h:s.offsetHeight}});
+    let n=0;
+    test.forEach(f=>{
+      for(const b of base){
+        s.style.fontFamily=`'${f}',${b}`;
+        if(s.offsetWidth!==def[b].w||s.offsetHeight!==def[b].h){n++;break}
+      }
+    });
+    document.body.removeChild(s);return n;
+  }catch(e){return null}
+}
+function hash(str){
+  let h=0;for(let i=0;i<str.length;i++){h=(h<<5)-h+str.charCodeAt(i);h|=0}
+  return('00000000'+(h>>>0).toString(16)).slice(-8);
+}
+
+async function collect(){
+  const n=navigator,s=screen;
+  FP.ua=n.userAgent;
+  FP.platform=n.platform||'—';
+  FP.lang=(n.languages&&n.languages.join(', '))||n.language||'—';
+  FP.screen=`${s.width}×${s.height} · ${window.devicePixelRatio||1}x · ${s.colorDepth}-bit`;
+  FP.tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'—';
+  FP.cores=n.hardwareConcurrency||null;
+  FP.mem=n.deviceMemory||null;
+  FP.dnt=n.doNotTrack==='1'||window.doNotTrack==='1'||n.doNotTrack==='yes';
+  FP.cookies=n.cookieEnabled;
+  FP.touch=('ontouchstart'in window)||n.maxTouchPoints>0;
+  FP.gpc=!!n.globalPrivacyControl;
+  FP.storage=(()=>{try{localStorage.setItem('_t','1');localStorage.removeItem('_t');return true}catch(e){return false}})();
+  FP.conn=(n.connection&&(n.connection.effectiveType||''))||null;
+  FP.canvas=canvasFP();
+  FP.webgl=webglFP();
+  FP.fonts=fontsFP();
+  FP.audio=await audioFP();
+  FP.plugins=n.plugins?n.plugins.length:0;
+  try{const b=n.getBattery?await n.getBattery():null;FP.battery=b?Math.round(b.level*100)+'%':null}catch(e){FP.battery=null}
+}
+
+/* ---------- évaluation -> métriques ---------- */
+function evaluate(){
+  const M=[];
+  const browser=detectBrowser(FP.ua);
+  M.push({name:'Navigateur & système',level:'mid',tag:'visible',
+    val:`<code>${browser}</code> · ${FP.platform}`});
+  M.push({name:'Résolution & écran',level:'mid',tag:'visible',val:FP.screen});
+  M.push({name:'Fuseau horaire',level:'mid',tag:'visible',val:`<code>${FP.tz}</code> — révèle ta zone géographique`});
+  M.push({name:'Langues',level:'mid',tag:'visible',val:FP.lang});
+
+  M.push({name:'Empreinte Canvas',level:FP.canvas?'bad':'ok',
+    tag:FP.canvas?'unique':'bloqué',
+    val:FP.canvas?`<code>${FP.canvas}</code> — identifiant quasi-unique, utilisé pour te pister sans cookie.`:'Canvas neutralisé — excellent.'});
+
+  if(FP.webgl){
+    M.push({name:'GPU (WebGL)',level:'bad',tag:'exposé',
+      val:`${FP.webgl.renderer||'?'} — ton modèle de carte graphique est lisible.`});
+  }else{
+    M.push({name:'GPU (WebGL)',level:'ok',tag:'masqué',val:'Aucune info GPU exposée.'});
+  }
+
+  M.push({name:'Empreinte Audio',level:FP.audio?'bad':'ok',tag:FP.audio?'unique':'bloqué',
+    val:FP.audio?`<code>${FP.audio}</code> — signature matérielle dérivée de ta puce audio.`:'Audio non identifiant.'});
+
+  M.push({name:'Polices installées',level:FP.fonts>8?'bad':FP.fonts>3?'mid':'ok',tag:'~'+(FP.fonts??'?'),
+    val:`≈ ${FP.fonts??'?'} polices distinctes détectées — combinées au reste, elles t'identifient.`});
+
+  M.push({name:'Cœurs CPU / Mémoire',level:(FP.cores||FP.mem)?'mid':'ok',tag:(FP.cores||FP.mem)?'visible':'masqué',
+    val:`${FP.cores?FP.cores+' cœurs':'CPU masqué'}${FP.mem?' · '+FP.mem+' Go RAM':''}`});
+
+  M.push({name:'Do Not Track',level:FP.dnt?'ok':'mid',tag:FP.dnt?'actif':'inactif',
+    val:FP.dnt?'Signal DNT envoyé (peu respecté, mais activé).':'Aucun signal de refus de suivi envoyé.'});
+
+  M.push({name:'Global Privacy Control',level:FP.gpc?'ok':'mid',tag:FP.gpc?'actif':'absent',
+    val:FP.gpc?'Signal GPC actif — opposition légale au partage de données.':'GPC non activé (extension recommandée).'});
+
+  M.push({name:'Cookies & stockage local',level:(FP.cookies||FP.storage)?'mid':'ok',tag:(FP.cookies||FP.storage)?'actifs':'bloqués',
+    val:`Cookies ${FP.cookies?'activés':'bloqués'} · stockage local ${FP.storage?'autorisé':'bloqué'}`});
+
+  if(FP.battery)M.push({name:'Niveau de batterie',level:'mid',tag:'lisible',val:`Batterie à ${FP.battery} — donnée de pistage subtile.`});
+  if(FP.conn)M.push({name:'Type de connexion',level:'mid',tag:FP.conn,val:`Vitesse réseau estimée exposée (<code>${FP.conn}</code>).`});
+
+  return M;
+}
+
+function detectBrowser(ua){
+  if(/Edg\//.test(ua))return'Edge';
+  if(/OPR\/|Opera/.test(ua))return'Opera';
+  if(/Firefox\//.test(ua))return'Firefox';
+  if(/Chrome\//.test(ua))return'Chrome';
+  if(/Safari\//.test(ua)&&/Version\//.test(ua))return'Safari';
+  return'Navigateur';
+}
+
+function scoreFrom(M){
+  let s=100;
+  M.forEach(m=>{if(m.level==='bad')s-=11;else if(m.level==='mid')s-=4});
+  return Math.max(8,Math.min(100,s));
+}
+
+/* ---------- rendu ---------- */
+let LAST={};
+async function runScan(){
+  const btn=document.getElementById('scanBtn');
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span> Analyse en cours…';
+  await collect();
+  const M=evaluate();
+  const score=scoreFrom(M);
+  LAST={score,M};
+
+  // ring + score
+  const ring=document.getElementById('ring');
+  const off=465-(465*score/100);
+  setTimeout(()=>{ring.style.strokeDashoffset=off},80);
+  animateNum(document.getElementById('scoreBig'),score);
+
+  const v=document.getElementById('verdict'),vs=document.getElementById('verdictSub');
+  if(score>=75){v.textContent='Bien protégé';v.style.color='var(--accent)';vs.textContent='Ton empreinte reste discrète. Quelques réglages peuvent encore la réduire.';}
+  else if(score>=45){v.textContent='Exposition moyenne';v.style.color='var(--warn)';vs.textContent='Ton navigateur livre assez de signaux pour t\'identifier entre les sites. Suis les recommandations ci-dessous.';}
+  else{v.textContent='Fortement traçable';v.style.color='var(--danger)';vs.textContent='Ton empreinte est très distinctive — tu peux être suivi sans cookie sur l\'ensemble du web.';}
+
+  // stats
+  const bad=M.filter(m=>m.level==='bad').length;
+  const mid=M.filter(m=>m.level==='mid').length;
+  const ok=M.filter(m=>m.level==='ok').length;
+  document.getElementById('sExpose').textContent=bad;
+  document.getElementById('sMid').textContent=mid;
+  document.getElementById('sOk').textContent=ok;
+
+  // metrics
+  document.getElementById('metrics').innerHTML=M.map(m=>`
+    <div class="metric">
+      <div class="dot ${m.level}"></div>
+      <div class="m-body">
+        <div class="m-top"><span class="m-name">${m.name}</span><span class="m-tag ${m.level}">${m.tag}</span></div>
+        <div class="m-val">${m.val}</div>
+      </div>
+    </div>`).join('');
+
+  // tips
+  document.getElementById('tips').innerHTML=TIPS.map((t,i)=>`
+    <div class="tip"><div class="n">${i+1}</div><p>${t}</p></div>`).join('');
+
+  document.getElementById('results').classList.remove('hidden');
+  document.getElementById('aiBody').innerHTML='<span style="color:var(--mut)">Génère une analyse de ton empreinte et des recommandations adaptées à ta configuration.</span>';
+  btn.disabled=false;
+  btn.innerHTML='<svg viewBox="0 0 24 24" fill="none"><path d="M4 4v6h6M20 20v-6h-6" stroke="#04140d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 9a8 8 0 0114-2M19 15a8 8 0 01-14 2" stroke="#04140d" stroke-width="2" stroke-linecap="round"/></svg> Relancer le scan';
+}
+
+function animateNum(el,target){
+  let cur=0;const step=Math.max(1,Math.round(target/28));
+  const t=setInterval(()=>{cur+=step;if(cur>=target){cur=target;clearInterval(t)}el.textContent=cur},22);
+}
+
+const TIPS=[
+  '<b>Active la protection anti-empreinte</b> de ton navigateur (Firefox : « Protection renforcée → Stricte ») ou utilise le Brave Shield.',
+  '<b>Bloque le canvas et WebGL</b> via une extension comme uBlock Origin ou CanvasBlocker pour casser l\'empreinte la plus persistante.',
+  '<b>Utilise un VPN</b> pour masquer ton IP réelle — l\'empreinte navigateur reste, mais elle est moins reliable à ta localisation.',
+  '<b>Garde un navigateur « standard »</b> : plus tu personnalises (polices, extensions visibles), plus tu deviens unique. La banalité protège.',
+  '<b>Refuse les cookies tiers</b> et nettoie régulièrement le stockage local. Combine avec le mode strict de protection du pistage.'
+];
+
+/* ---------- IA Groq ---------- */
+async function runAI(){
+  const btn=document.getElementById('aiBtn'),txt=document.getElementById('aiBtnTxt'),body=document.getElementById('aiBody');
+  if(!LAST.M){return}
+  btn.disabled=true;txt.innerHTML='<span class="spin dk"></span> Analyse IA…';
+  body.innerHTML='<span style="color:var(--mut)">Réflexion en cours…</span>';
+
+  const summary={
+    score:LAST.score,
+    navigateur:detectBrowser(FP.ua),
+    plateforme:FP.platform,
+    fuseau:FP.tz,
+    langues:FP.lang,
+    canvas_unique:!!FP.canvas,
+    audio_unique:!!FP.audio,
+    gpu_expose:!!FP.webgl,
+    polices_detectees:FP.fonts,
+    do_not_track:FP.dnt,
+    gpc:FP.gpc,
+    cores:FP.cores,
+    ram:FP.mem,
+    points_exposes:LAST.M.filter(m=>m.level==='bad').map(m=>m.name),
+    points_a_surveiller:LAST.M.filter(m=>m.level==='mid').map(m=>m.name)
+  };
+
+  try{
+    const r=await fetch('/.netlify/functions/ayshield-ayshield-ai',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({summary})
+    });
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    const out=(d.text||'').trim();
+    body.innerHTML=out?fmt(out):'<span style="color:var(--danger)">Réponse vide. Réessaie.</span>';
+  }catch(e){
+    body.innerHTML='<span style="color:var(--danger)">Analyse IA indisponible. Vérifie la fonction Netlify et la clé GROQ_API_KEY.</span>';
+  }
+  btn.disabled=false;txt.textContent='✨ Régénérer l\'analyse';
+}
+function fmt(t){
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/^[-•]\s/gm,'· ');
+}
+</script>
+</body>
+</html>

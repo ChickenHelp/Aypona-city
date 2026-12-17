@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>AyKarl — Atelier de création IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,700;0,6..96,900;1,6..96,500&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0a0a0b; --bg2:#0e0e10;
+    --glass:rgba(255,255,255,.045);
+    --glass-strong:rgba(255,255,255,.07);
+    --line:rgba(255,255,255,.10);
+    --ink:#f6f5f3; --muted:#8d8d93; --faint:#5a5a60;
+    --accent:#ff3d7f;            /* la seule audace : magenta couture/hyperpop */
+    --accent-soft:rgba(255,61,127,.14);
+    --radius:20px;
+    --shadow:0 24px 60px -20px rgba(0,0,0,.7);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Inter',system-ui,sans-serif;
+    background:
+      radial-gradient(900px 600px at 85% -10%, rgba(255,61,127,.10), transparent 60%),
+      radial-gradient(700px 500px at 0% 110%, rgba(120,90,255,.07), transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    min-height:100dvh;
+    padding:max(18px,env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:1180px;margin:0 auto}
+
+  /* ---------- En-tête ---------- */
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;
+    padding:6px 4px 22px;border-bottom:1px solid var(--line);margin-bottom:26px;flex-wrap:wrap}
+  .brand{display:flex;flex-direction:column;gap:2px}
+  .eyebrow{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.32em;
+    text-transform:uppercase;color:var(--muted)}
+  .logo{font-family:'Bodoni Moda',serif;font-weight:900;font-size:clamp(38px,7vw,68px);
+    line-height:.86;letter-spacing:-.01em}
+  .logo b{color:var(--accent);font-style:italic;font-weight:500}
+  .tagline{font-family:'Bodoni Moda',serif;font-style:italic;font-size:14px;color:var(--muted);max-width:320px;text-align:right}
+
+  /* ---------- Grille ---------- */
+  .studio{display:grid;grid-template-columns:380px 1fr;gap:22px;align-items:start}
+  @media(max-width:900px){.studio{grid-template-columns:1fr}}
+
+  .card{background:var(--glass);border:1px solid var(--line);border-radius:var(--radius);
+    backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:var(--shadow)}
+  .pad{padding:22px}
+
+  .label{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--muted);display:block;margin:0 0 9px}
+
+  textarea,input[type=text]{width:100%;background:rgba(0,0,0,.25);border:1px solid var(--line);
+    color:var(--ink);border-radius:14px;padding:13px 14px;font-family:inherit;font-size:15px;resize:vertical}
+  textarea{min-height:96px;line-height:1.45}
+  textarea:focus,input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  textarea::placeholder,input::placeholder{color:var(--faint)}
+
+  .field{margin-bottom:20px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);background:transparent;color:var(--muted);
+    padding:8px 13px;border-radius:999px;font-size:13px;cursor:pointer;font-family:inherit;
+    transition:.15s;user-select:none}
+  .chip:hover{color:var(--ink);border-color:rgba(255,255,255,.25)}
+  .chip[aria-pressed=true]{background:var(--ink);color:#0a0a0b;border-color:var(--ink);font-weight:600}
+
+  .garments{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .gbtn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 4px;
+    border:1px solid var(--line);border-radius:14px;background:transparent;color:var(--muted);
+    cursor:pointer;font-family:inherit;font-size:12px;transition:.15s}
+  .gbtn svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:5}
+  .gbtn:hover{color:var(--ink)}
+  .gbtn[aria-pressed=true]{border-color:var(--accent);color:var(--ink);background:var(--accent-soft)}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;
+    background:var(--accent);color:#0a0a0b;border:none;border-radius:14px;padding:15px;
+    font-family:inherit;font-weight:700;font-size:15px;cursor:pointer;transition:.18s;letter-spacing:.01em}
+  .btn:hover{filter:brightness(1.07);transform:translateY(-1px)}
+  .btn:disabled{opacity:.55;cursor:wait;transform:none}
+  .btn.ghost{background:var(--glass-strong);color:var(--ink);border:1px solid var(--line)}
+  .btn.ghost:hover{filter:none;background:rgba(255,255,255,.12)}
+
+  /* ---------- Scène / lookbook ---------- */
+  .stage-card{overflow:hidden;position:relative}
+  .stage-head{display:flex;justify-content:space-between;align-items:center;gap:12px;
+    padding:16px 22px;border-bottom:1px solid var(--line)}
+  .stage-head .col{font-family:'Bodoni Moda',serif;font-style:italic;font-size:18px}
+  .stage-head .pc{font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);
+    letter-spacing:.12em;text-transform:uppercase}
+
+  .stage{position:relative;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;
+    background:
+      radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.05), transparent 60%),
+      linear-gradient(180deg,#141416,#0c0c0e);
+    overflow:hidden}
+  .stage .plate-no{position:absolute;top:16px;left:18px;font-family:'Space Mono',monospace;
+    font-size:11px;color:var(--faint);letter-spacing:.2em}
+  .stage .verdict{position:absolute;left:18px;right:18px;bottom:14px;
+    font-family:'Bodoni Moda',serif;font-style:italic;font-size:14px;color:rgba(246,245,243,.75);
+    text-align:center;line-height:1.4}
+  .garment-stage{position:relative;width:78%;max-width:520px;aspect-ratio:1/1}
+  .garment-svg{position:absolute;inset:0;width:100%;height:100%}
+  .garment-svg path,.garment-svg rect,.garment-svg ellipse{
+    fill:var(--gcolor,#1c1c1f);stroke:rgba(255,255,255,.16);stroke-width:3;
+    stroke-linejoin:round;vector-effect:non-scaling-stroke;transition:fill .25s}
+  .garment-svg .seam{fill:none;stroke:rgba(255,255,255,.10);stroke-width:2}
+  .print-zone{position:absolute;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .print-zone svg{width:100%;height:100%}
+  .print-zone.empty{border:1px dashed rgba(255,255,255,.18);border-radius:6px}
+
+  .empty-hint{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:12px;text-align:center;padding:30px;color:var(--muted)}
+  .empty-hint .big{font-family:'Bodoni Moda',serif;font-style:italic;font-size:26px;color:var(--ink)}
+
+  /* couleurs vêtement */
+  .gcolors{display:flex;gap:8px;align-items:center}
+  .swatch{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);cursor:pointer;
+    box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
+  .swatch[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* ---------- Fiche produit ---------- */
+  .sheet{margin-top:22px}
+  .sheet .pad{padding:22px}
+  .concept{font-family:'Bodoni Moda',serif;font-size:clamp(22px,3vw,30px);line-height:1.18;margin:2px 0 4px}
+  .concept .it{font-style:italic;color:var(--accent)}
+  .desc{color:var(--muted);font-size:14.5px;line-height:1.55;margin:10px 0 0;max-width:62ch}
+  hr.div{border:none;border-top:1px solid var(--line);margin:20px 0}
+
+  .specgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px 26px}
+  @media(max-width:560px){.specgrid{grid-template-columns:1fr}}
+  .spec .k{font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--faint);margin-bottom:5px}
+  .spec .v{font-size:14.5px;line-height:1.5}
+  .spec ul{list-style:none;display:flex;flex-direction:column;gap:5px}
+  .spec li{display:flex;gap:8px}.spec li::before{content:"—";color:var(--accent)}
+
+  .palette{display:flex;gap:10px;flex-wrap:wrap}
+  .pcol{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .pcol .sw{width:46px;height:46px;border-radius:12px;border:1px solid var(--line)}
+  .pcol .hx{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted)}
+  .pcol .nm{font-size:11px;color:var(--faint)}
+
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+  .actions .btn{width:auto;flex:1;min-width:140px;padding:13px 16px;font-size:14px}
+
+  /* loader / erreurs */
+  .ldr{display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--muted)}
+  .spin{width:40px;height:40px;border:3px solid var(--line);border-top-color:var(--accent);
+    border-radius:50%;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .typing{font-family:'Bodoni Moda',serif;font-style:italic;font-size:18px;color:var(--ink)}
+  .err{color:#ff8585;font-size:13.5px;text-align:center;padding:0 24px;line-height:1.5}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#0a0a0b;font-weight:600;font-size:14px;padding:11px 18px;
+    border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:50}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .foot{margin-top:34px;text-align:center;color:var(--faint);font-size:11.5px;
+    font-family:'Space Mono',monospace;letter-spacing:.1em}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <span class="eyebrow">Aypona OS · Atelier IA</span>
+      <h1 class="logo">Ay<b>Karl</b></h1>
+    </div>
+    <p class="tagline">« Le bon goût ne se discute pas. Il s'imprime. »<br>Designs Printful, générés à la demande.</p>
+  </header>
+
+  <div class="studio">
+
+    <!-- ============ ATELIER (brief) ============ -->
+    <section class="card pad" aria-label="Brief de création">
+      <div class="field">
+        <label class="label" for="brief">Le brief</label>
+        <textarea id="brief" placeholder="Ex : un tee streetwear hyperpop, slogan « EL TALON », motif chrome liquide, énergie nuit néon…"></textarea>
+      </div>
+
+      <div class="field">
+        <span class="label">La pièce</span>
+        <div class="garments" id="garments"></div>
+      </div>
+
+      <div class="field">
+        <span class="label">Direction artistique</span>
+        <div class="chips" id="styles"></div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="mood">Ambiance / palette (optionnel)</label>
+        <input type="text" id="mood" placeholder="Ex : noir & chrome, magenta acide, monochrome" />
+      </div>
+
+      <button class="btn" id="go">✦ Lancer la création</button>
+    </section>
+
+    <!-- ============ SCÈNE (lookbook) ============ -->
+    <section class="card stage-card" aria-label="Aperçu">
+      <div class="stage-head">
+        <span class="col" id="colName">Collection</span>
+        <div class="gcolors" id="gcolors"></div>
+      </div>
+
+      <div class="stage" id="stage">
+        <span class="plate-no" id="plateNo">PLANCHE 00</span>
+
+        <div class="empty-hint" id="emptyHint">
+          <div class="big">L'atelier est prêt.</div>
+          <div>Donne un brief à AyKarl,<br>il habille la pièce.</div>
+        </div>
+
+        <div class="garment-stage hidden" id="gstage">
+          <svg class="garment-svg" id="gsvg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="print-zone" id="printZone"></div>
+        </div>
+
+        <div class="ldr hidden" id="loader">
+          <div class="spin"></div>
+          <div class="typing" id="loadMsg">AyKarl réfléchit…</div>
+        </div>
+
+        <div class="err hidden" id="errBox"></div>
+        <div class="verdict hidden" id="verdict"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ FICHE PRODUIT ============ -->
+  <section class="card sheet hidden" id="sheet">
+    <div class="pad">
+      <h2 class="concept" id="concept"></h2>
+      <p class="desc" id="pieceLine"></p>
+
+      <hr class="div" />
+
+      <div class="specgrid">
+        <div class="spec"><div class="k">Produits Printful conseillés</div><div class="v"><ul id="pf-products"></ul></div></div>
+        <div class="spec">
+          <div class="k">Placement</div><div class="v" id="pf-placement"></div>
+          <div class="k" style="margin-top:14px">Taille d'impression</div><div class="v" id="pf-size"></div>
+        </div>
+        <div class="spec">
+          <div class="k">Technique</div><div class="v" id="pf-tech"></div>
+          <div class="k" style="margin-top:14px">Couleur vêtement conseillée</div><div class="v" id="pf-color"></div>
+        </div>
+        <div class="spec"><div class="k">Palette</div><div class="palette" id="palette"></div></div>
+      </div>
+
+      <hr class="div" />
+
+      <div class="actions">
+        <button class="btn ghost" id="dlSvg">⬇ Télécharger SVG</button>
+        <button class="btn ghost" id="dlPng">⬇ Télécharger PNG (print)</button>
+        <button class="btn ghost" id="copyBrief">⎘ Copier la fiche</button>
+        <button class="btn" id="regen">↻ Regénérer</button>
+      </div>
+    </div>
+  </section>
+
+  <p class="foot">AYKARL · GROQ LLAMA-3.3-70B · SVG VECTORIEL → PRINTFUL · AYPONA OS</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------------- Données ---------------- */
+const GARMENTS = {
+  "t-shirt": { label:"T-shirt", icon:tee(), zone:{x:31,y:26,w:38,h:34} },
+  "hoodie":  { label:"Hoodie",  icon:hood(),zone:{x:33,y:30,w:34,h:28} },
+  "tote":    { label:"Tote bag",icon:tote(),zone:{x:24,y:30,w:52,h:46} },
+  "casquette":{label:"Casquette",icon:cap(),zone:{x:34,y:40,w:32,h:18} },
+  "mug":     { label:"Mug",     icon:mug(),zone:{x:26,y:36,w:36,h:32} },
+  "sticker": { label:"Sticker", icon:stk(),zone:{x:14,y:14,w:72,h:72} },
+};
+const STYLES = ["Streetwear","Minimal","Hyperpop","Y2K chrome","Vintage","Techno / rave",
+  "Typographique","Géométrique","Brutaliste","Monochrome","Acide","Couture"];
+
+let state = { garment:"t-shirt", styles:new Set(), design:null, gcolor:"#1c1c1f" };
+
+/* ---------------- Refs ---------------- */
+const $ = id => document.getElementById(id);
+const garmentsEl=$("garments"), stylesEl=$("styles"), gcolorsEl=$("gcolors");
+
+/* ---------------- Build controls ---------------- */
+Object.entries(GARMENTS).forEach(([key,g])=>{
+  const b=document.createElement("button");
+  b.className="gbtn"; b.type="button";
+  b.setAttribute("aria-pressed", key===state.garment);
+  b.innerHTML = g.icon + `<span>${g.label}</span>`;
+  b.onclick=()=>{ state.garment=key;
+    [...garmentsEl.children].forEach(c=>c.setAttribute("aria-pressed",false));
+    b.setAttribute("aria-pressed",true);
+    if(state.design) renderGarment();
+  };
+  garmentsEl.appendChild(b);
+});
+
+STYLES.forEach(s=>{
+  const c=document.createElement("button");
+  c.className="chip"; c.type="button"; c.textContent=s; c.setAttribute("aria-pressed",false);
+  c.onclick=()=>{ const on=c.getAttribute("aria-pressed")==="true";
+    c.setAttribute("aria-pressed",!on); on?state.styles.delete(s):state.styles.add(s); };
+  stylesEl.appendChild(c);
+});
+
+const GCOLORS=[["#1c1c1f","Noir"],["#f4f1ea","Crème"],["#3a3f4b","Ardoise"],["#7a1f3d","Bordeaux"],["#1f3a5f","Marine"]];
+GCOLORS.forEach(([hex],i)=>{
+  const s=document.createElement("button");
+  s.className="swatch"; s.style.background=hex; s.title=hex; s.type="button";
+  s.setAttribute("aria-pressed", i===0);
+  s.onclick=()=>{ state.gcolor=hex;
+    [...gcolorsEl.children].forEach(c=>c.setAttribute("aria-pressed",false));
+    s.setAttribute("aria-pressed",true);
+    $("gstage").style.setProperty("--gcolor",hex);
+  };
+  gcolorsEl.appendChild(s);
+});
+
+/* ---------------- Génération ---------------- */
+const LOAD_MSGS=["AyKarl réfléchit…","Il dessine la silhouette…","Il choisit la palette…",
+  "Il taille le vectoriel…","Il signe la planche…"];
+let plate=0;
+
+async function generate(){
+  const brief=$("brief").value.trim();
+  if(!brief){ toast("Donne un brief, d'abord."); $("brief").focus(); return; }
+
+  setLoading(true);
+  let i=0; $("loadMsg").textContent=LOAD_MSGS[0];
+  const cycle=setInterval(()=>{ i=(i+1)%LOAD_MSGS.length; $("loadMsg").textContent=LOAD_MSGS[i]; },1400);
+
+  try{
+    const res=await fetch("/.netlify/functions/aykarl-aykarl",{
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({ brief, garment:state.garment,
+        styles:[...state.styles], mood:$("mood").value.trim() })
+    });
+    if(!res.ok){ const e=await res.json().catch(()=>({})); throw new Error(e.error||("Erreur "+res.status)); }
+    const design=await res.json();
+    clearInterval(cycle); applyDesign(design);
+  }catch(err){
+    clearInterval(cycle);
+    // Mode démo hors-ligne : on montre une planche d'exemple pour explorer l'UI.
+    if(/Failed to fetch|NetworkError|404/i.test(String(err))){
+      applyDesign(DEMO); toast("Mode démo — déploie sur Netlify pour la vraie génération.");
+    }else{ showError(err.message||"Échec de la génération."); }
+  }
+}
+
+function applyDesign(d){
+  state.design=d; plate++;
+  setLoading(false);
+  $("emptyHint").classList.add("hidden");
+  $("errBox").classList.add("hidden");
+  $("gstage").classList.remove("hidden");
+  $("sheet").classList.remove("hidden");
+
+  $("colName").textContent=d.collection||"Collection";
+  $("plateNo").textContent="PLANCHE "+String(plate).padStart(2,"0");
+  $("concept").innerHTML=`« <span class="it">${esc(d.concept||"")}</span> »`;
+  $("pieceLine").textContent=`${d.piece||""} — ${d.collection||""}`;
+  const v=$("verdict");
+  if(d.verdict){ v.textContent="— AyKarl : "+d.verdict; v.classList.remove("hidden"); } else v.classList.add("hidden");
+
+  // fiche
+  $("pf-products").innerHTML=(d.printful?.products||[]).map(p=>`<li>${esc(p)}</li>`).join("")||"<li>—</li>";
+  $("pf-placement").textContent=d.printful?.placement||"—";
+  $("pf-size").textContent=d.printful?.print_size_cm||"—";
+  $("pf-tech").textContent=d.printful?.technique||"—";
+  $("pf-color").textContent=d.printful?.color_garment||"—";
+  $("palette").innerHTML=(d.palette||[]).map(c=>`
+    <div class="pcol"><div class="sw" style="background:${esc(c.hex)}"></div>
+    <span class="hx">${esc(c.hex)}</span><span class="nm">${esc(c.name||"")}</span></div>`).join("");
+
+  renderGarment();
+  $("stage").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+function renderGarment(){
+  const g=GARMENTS[state.garment];
+  $("gsvg").innerHTML=g.icon.replace(/<\/?svg[^>]*>/g,""); // réutilise le tracé silhouette
+  const z=g.zone, pz=$("printZone");
+  pz.style.left=z.x+"%"; pz.style.top=z.y+"%"; pz.style.width=z.w+"%"; pz.style.height=z.h+"%";
+  pz.classList.remove("empty");
+  pz.innerHTML = state.design?.svg || "";
+  $("gstage").style.setProperty("--gcolor",state.gcolor);
+}
+
+/* ---------------- Actions ---------------- */
+$("go").onclick=generate;
+$("regen").onclick=generate;
+
+$("dlSvg").onclick=()=>{
+  if(!state.design) return;
+  download(new Blob([state.design.svg],{type:"image/svg+xml"}),
+    slug(state.design.collection)+".svg"); toast("SVG téléchargé.");
+};
+$("dlPng").onclick=async()=>{
+  if(!state.design) return;
+  toast("Rendu PNG en cours…");
+  try{ await svgToPng(state.design.svg, slug(state.design.collection)+"_4000px.png", 4000); toast("PNG 4000px prêt."); }
+  catch(e){ toast("Échec du rendu PNG."); }
+};
+$("copyBrief").onclick=()=>{
+  if(!state.design) return; const d=state.design;
+  const txt=[`COLLECTION : ${d.collection}`,`PIÈCE : ${d.piece}`,`CONCEPT : ${d.concept}`,"",
+    "— PRINTFUL —",`Produits : ${(d.printful?.products||[]).join(" · ")}`,
+    `Placement : ${d.printful?.placement}`,`Taille : ${d.printful?.print_size_cm}`,
+    `Technique : ${d.printful?.technique}`,`Vêtement : ${d.printful?.color_garment}`,"",
+    `Palette : ${(d.palette||[]).map(c=>c.hex).join(" ")}`].join("\n");
+  navigator.clipboard.writeText(txt).then(()=>toast("Fiche copiée."));
+};
+
+/* ---------------- Utils ---------------- */
+function setLoading(on){
+  $("go").disabled=on; $("regen").disabled=on;
+  $("loader").classList.toggle("hidden",!on);
+  if(on){ $("emptyHint").classList.add("hidden"); $("errBox").classList.add("hidden"); }
+}
+function showError(m){ setLoading(false); const e=$("errBox");
+  e.textContent="AyKarl n'a pas pu livrer : "+m; e.classList.remove("hidden");
+  if(!state.design){ $("emptyHint").classList.add("hidden"); } }
+function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show");
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2400); }
+function esc(s){ return String(s??"").replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c])); }
+function slug(s){ return (s||"aykarl").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"aykarl"; }
+function download(blob,name){ const u=URL.createObjectURL(blob); const a=document.createElement("a");
+  a.href=u; a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(u),1500); }
+function svgToPng(svg,name,size){
+  return new Promise((res,rej)=>{
+    const img=new Image();
+    const blob=new Blob([svg],{type:"image/svg+xml;charset=utf-8"});
+    const url=URL.createObjectURL(blob);
+    img.onload=()=>{ const c=document.createElement("canvas"); c.width=c.height=size;
+      const ctx=c.getContext("2d"); ctx.drawImage(img,0,0,size,size);
+      URL.revokeObjectURL(url);
+      c.toBlob(b=>{ b?download(b,name):rej(); res(); },"image/png"); };
+    img.onerror=()=>{ URL.revokeObjectURL(url); rej(); }; img.src=url;
+  });
+}
+
+/* ---------------- Silhouettes (tracés inline) ---------------- */
+function tee(){return `<svg viewBox="0 0 100 100"><path d="M30 12 L20 20 L12 30 L20 38 L26 33 L26 88 L74 88 L74 33 L80 38 L88 30 L80 20 L70 12 Q60 22 50 22 Q40 22 30 12 Z"/></svg>`;}
+function hood(){return `<svg viewBox="0 0 100 100"><path d="M34 10 Q50 4 66 10 L78 22 L86 32 L78 40 L72 35 L72 88 L28 88 L28 35 L22 40 L14 32 L22 22 Z"/><path class="seam" d="M42 12 Q50 26 58 12"/><path class="seam" d="M40 60 L60 60 L62 76 L38 76 Z"/></svg>`;}
+function tote(){return `<svg viewBox="0 0 100 100"><path d="M24 30 L76 30 L80 90 L20 90 Z"/><path class="seam" d="M36 30 Q36 14 50 14 Q64 14 64 30" fill="none"/></svg>`;}
+function cap(){return `<svg viewBox="0 0 100 100"><path d="M22 56 Q22 28 50 28 Q78 28 78 56 L74 58 Q50 50 26 58 Z"/><path d="M70 56 L92 64 L90 70 L66 60 Z"/></svg>`;}
+function mug(){return `<svg viewBox="0 0 100 100"><rect x="24" y="30" width="40" height="44" rx="5"/><path d="M64 40 Q82 40 82 52 Q82 64 64 64" fill="none" class="seam" stroke-width="6"/></svg>`;}
+function stk(){return `<svg viewBox="0 0 100 100"><rect x="14" y="14" width="72" height="72" rx="16"/></svg>`;}
+
+/* ---------------- Démo hors-ligne ---------------- */
+const DEMO={
+  collection:"EL TALON — Capsule Nuit", piece:"T-shirt oversize",
+  concept:"Du chrome, de la vitesse, et un slogan qui ne s'excuse pas.",
+  palette:[{hex:"#0a0a0b",name:"Encre"},{hex:"#ff3d7f",name:"Magenta"},{hex:"#d9d9de",name:"Chrome"}],
+  printful:{products:["T-shirt Bella+Canvas 3001","Hoodie Gildan 18500"],placement:"Poitrine centrée",
+    print_size_cm:"30x38 cm",technique:"DTG",color_garment:"Noir"},
+  verdict:"C'est net. C'est porté. On ne touche plus.",
+  svg:`<svg viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3f3f5"/><stop offset="1" stop-color="#9a9aa2"/></linearGradient></defs><circle cx="500" cy="430" r="250" fill="none" stroke="#ff3d7f" stroke-width="10"/><text x="500" y="420" font-family="Arial Black,sans-serif" font-size="170" font-weight="900" fill="url(#c)" text-anchor="middle" letter-spacing="-8">EL</text><text x="500" y="560" font-family="Arial Black,sans-serif" font-size="110" font-weight="900" fill="#ff3d7f" text-anchor="middle" letter-spacing="6">TALON</text><text x="500" y="760" font-family="Arial,sans-serif" font-size="38" fill="#d9d9de" text-anchor="middle" letter-spacing="14">SCUDERIA · AYPONA</text></svg>`
+};
+
+/* ---------------- Pont Aypona OS ---------------- */
+window.addEventListener("message",e=>{ if(e.data?.type==="aypona:ping")
+  e.source?.postMessage({type:"aypona:pong",app:"AyKarl"},"*"); });
+window.parent && window.parent.postMessage({type:"aypona:ready",app:"AyKarl"},"*");
+</script>
+</body>
+</html>

@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Aypona OS — Keynote</title>
+<meta name="description" content="The Aypona OS Keynote. 25 versions. 84 apps. One vision." />
+<meta name="theme-color" content="#000000" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+
+<style>
+  /* ============ TOKENS ============ */
+  :root{
+    --bg:#000;
+    --ink:#f5f5f7;
+    --ink-dim:#86868b;
+    --ink-subtle:rgba(245,245,247,.55);
+    --line:rgba(255,255,255,.08);
+    --line-strong:rgba(255,255,255,.18);
+
+    --display:'Geist',-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;
+    --serif:'Instrument Serif',ui-serif,Georgia,serif;
+
+    --pad:clamp(24px,5vw,96px);
+    --ease-out:cubic-bezier(.16,1,.3,1);
+
+    --current-glow:#ffffff;
+  }
+
+  /* ============ RESET — Pas de flottement horizontal ============ */
+  *,*::before,*::after{box-sizing:border-box;min-width:0}
+
+  html,body{
+    margin:0;padding:0;
+    width:100%;
+    max-width:100%;
+    overflow-x:hidden;
+    overflow-x:clip;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--display);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    letter-spacing:-.01em;
+    scroll-behavior:smooth;
+    -webkit-text-size-adjust:100%;
+    text-rendering:optimizeLegibility;
+  }
+  body{position:relative;min-height:100vh;min-height:100svh;touch-action:pan-y;overscroll-behavior:contain}
+  ::selection{background:#fff;color:#000}
+  button{font-family:inherit;color:inherit;border:none;background:none;cursor:pointer}
+  img,svg{max-width:100%;display:block}
+
+  /* ============ FOND ANIMÉ — transition fluide ============ */
+  @property --glow{
+    syntax:'<color>';
+    initial-value:#ffffff;
+    inherits:false;
+  }
+
+  .bg{
+    position:fixed;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+    overflow:hidden;
+  }
+
+  .bg-mesh{
+    position:absolute;
+    inset:-30%;
+    --glow:#ffffff;
+    background:
+      radial-gradient(40% 36% at 25% 30%,var(--glow),transparent 64%),
+      radial-gradient(38% 34% at 78% 70%,var(--glow),transparent 64%),
+      radial-gradient(28% 30% at 50% 50%,var(--glow),transparent 60%);
+    opacity:.16;
+    filter:blur(80px) saturate(1.3);
+    transition:--glow 1.4s cubic-bezier(.4,0,.2,1);
+  }
+
+  .bg-vignette{
+    position:absolute;inset:0;
+    background:radial-gradient(circle at 50% 40%,transparent 30%,rgba(0,0,0,.5) 100%);
+  }
+
+  .bg-grain{
+    position:absolute;inset:0;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence baseFrequency='.9' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .35 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    opacity:.035;
+    mix-blend-mode:overlay;
+  }
+
+  /* ============ HUD ============ */
+  .hud{
+    position:fixed;top:0;left:0;right:0;
+    display:flex;justify-content:space-between;align-items:center;
+    padding:22px 32px;
+    z-index:50;
+    pointer-events:none;
+    font-size:12px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--ink-subtle);
+    font-weight:600;
+    background:linear-gradient(180deg,rgba(0,0,0,.4),transparent);
+  }
+  .hud-brand{display:flex;align-items:center;gap:12px}
+  .hud-brand .mark{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,#fff,#888);position:relative;overflow:hidden;flex-shrink:0}
+  .hud-brand .mark::after{content:"";position:absolute;inset:5px;border-radius:4px;background:radial-gradient(circle at 30% 30%,#fff,#444)}
+  .hud-version{
+    font-variant-numeric:tabular-nums;
+    color:var(--ink);
+    opacity:0;
+    transform:translateX(8px);
+    transition:opacity .5s var(--ease-out),transform .5s var(--ease-out);
+    text-align:right;
+    line-height:1.4;
+  }
+  .hud-version.show{opacity:1;transform:none}
+  .hud-version .vnum{display:block;font-size:13px;letter-spacing:.04em;text-transform:none;font-weight:700}
+  .hud-version .vdate{display:block;font-size:10px;letter-spacing:.18em;color:var(--ink-subtle);font-weight:500;margin-top:2px}
+
+  /* ============ SCÈNES ============ */
+  .scene{
+    position:relative;
+    width:100%;
+    max-width:100%;
+    min-height:100vh;
+    min-height:100svh;
+    padding:max(var(--pad),100px) var(--pad) var(--pad);
+    display:flex;
+    align-items:center;
+    z-index:2;
+  }
+
+  .scene-inner{
+    width:100%;
+    max-width:1400px;
+    margin:0 auto;
+  }
+
+  .scene.center .scene-inner,
+  .scene.cover .scene-inner{
+    text-align:center;
+    display:flex;flex-direction:column;align-items:center;
+  }
+
+  /* ============ TYPO ============ */
+  .eyebrow{
+    font-size:clamp(11px,1vw,13px);
+    font-weight:600;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--ink-subtle);
+    margin:0 0 28px;
+    display:flex;align-items:center;gap:10px;
+    flex-wrap:wrap;
+  }
+  .scene.center .eyebrow,
+  .scene.cover .eyebrow{justify-content:center}
+  .eyebrow .dot{
+    display:inline-block;width:6px;height:6px;border-radius:50%;
+    background:var(--current-glow,#fff);
+    box-shadow:0 0 14px var(--current-glow,#fff);
+    transition:background .8s,box-shadow .8s;
+    flex-shrink:0;
+  }
+
+  .title{
+    font-family:var(--display);
+    font-weight:700;
+    line-height:.94;
+    letter-spacing:-.04em;
+    margin:0;
+    font-size:clamp(40px,8.5vw,150px);
+    word-wrap:break-word;
+    overflow-wrap:break-word;
+  }
+  .title.huge{
+    font-size:clamp(54px,12vw,220px);
+    font-weight:800;
+    letter-spacing:-.055em;
+  }
+  .title em{
+    font-style:normal;
+    background:linear-gradient(90deg,var(--ink),#fff 60%,var(--ink));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .title .it{
+    font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.01em;
+  }
+
+  .subtitle{
+    font-size:clamp(17px,2vw,26px);
+    font-weight:400;
+    color:var(--ink-dim);
+    margin:32px 0 0;
+    max-width:46ch;
+    line-height:1.4;
+    letter-spacing:-.005em;
+  }
+  .scene.center .subtitle,
+  .scene.cover .subtitle{margin-left:auto;margin-right:auto}
+
+  .lede{
+    font-family:var(--serif);
+    font-style:italic;
+    font-size:clamp(28px,5vw,72px);
+    line-height:1.05;
+    color:var(--ink);
+    margin:0;
+    letter-spacing:-.02em;
+    max-width:22ch;
+  }
+
+  /* ============ REVEAL ============ */
+  .reveal{
+    opacity:0;
+    transform:translateY(28px);
+    filter:blur(8px);
+    transition:opacity .9s var(--ease-out),transform 1s var(--ease-out),filter .9s var(--ease-out);
+  }
+  .in-view .reveal{opacity:1;transform:none;filter:none}
+  .in-view .reveal-1{transition-delay:.05s}
+  .in-view .reveal-2{transition-delay:.18s}
+  .in-view .reveal-3{transition-delay:.32s}
+  .in-view .reveal-4{transition-delay:.46s}
+  .in-view .reveal-5{transition-delay:.6s}
+  .in-view .reveal-6{transition-delay:.74s}
+
+  /* ============ AY MARK ============ */
+  .ay-mark{
+    position:relative;
+    width:clamp(96px,14vw,160px);
+    height:clamp(96px,14vw,160px);
+    border-radius:32px;
+    background:conic-gradient(from 220deg at 50% 50%,#0a84ff,#bf5af2,#ff375f,#ff9f0a,#0a84ff);
+    padding:3px;
+    margin-bottom:48px;
+    animation:spin 22s linear infinite;
+    flex-shrink:0;
+  }
+  .ay-mark::before{content:"";position:absolute;inset:3px;border-radius:30px;background:#000}
+  .ay-mark::after{
+    content:"A";position:absolute;inset:0;display:grid;place-items:center;
+    font-family:var(--display);font-weight:800;
+    font-size:clamp(56px,8vw,110px);
+    background:linear-gradient(135deg,#fff,#888);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    letter-spacing:-.04em;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ============ STATS ============ */
+  .stat-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:clamp(32px,6vw,120px);
+    margin-top:48px;
+  }
+  .stat{display:flex;flex-direction:column;gap:6px}
+  .stat .n{
+    font-size:clamp(56px,9vw,180px);
+    font-weight:800;
+    letter-spacing:-.06em;
+    line-height:.92;
+    background:linear-gradient(180deg,#fff,#888);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .stat .l{
+    font-size:13px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--ink-subtle);font-weight:600;
+  }
+
+  /* ============ VERSION TAG ============ */
+  .version-tag{
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+    margin:0 0 28px;
+  }
+  .version-tag .v-pill{
+    font-family:var(--display);font-weight:600;
+    font-size:14px;letter-spacing:.04em;
+    padding:6px 14px;
+    border-radius:999px;
+    background:rgba(255,255,255,.08);
+    border:1px solid var(--line-strong);
+    color:var(--ink);
+    font-variant-numeric:tabular-nums;
+  }
+  .version-tag .v-meta{
+    font-size:13px;color:var(--ink-dim);letter-spacing:.04em;font-weight:500;
+  }
+  .version-tag .v-current{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+    padding:6px 12px;border-radius:999px;
+    background:rgba(48,209,88,.15);
+    border:1px solid rgba(48,209,88,.4);
+    color:#5dde85;
+  }
+  .version-tag .v-current::before{
+    content:"";width:6px;height:6px;border-radius:50%;
+    background:#30d158;box-shadow:0 0 12px #30d158;
+    animation:pulse 1.6s infinite;
+  }
+  @keyframes pulse{50%{opacity:.5}}
+
+  /* ============ FEATURES ============ */
+  .feature-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));
+    gap:18px;
+    margin-top:56px;
+    width:100%;
+  }
+  .feature{
+    padding:24px 28px;
+    border:1px solid var(--line);
+    border-radius:18px;
+    background:linear-gradient(180deg,rgba(255,255,255,.03),transparent);
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+    transition:border-color .3s,transform .3s;
+    min-width:0;
+  }
+  .feature:hover{border-color:var(--line-strong);transform:translateY(-2px)}
+  .feature .num{
+    font-family:var(--display);font-size:11px;font-weight:600;
+    letter-spacing:.18em;text-transform:uppercase;
+    color:var(--current-glow,var(--ink-subtle));
+    margin:0 0 12px;display:flex;align-items:center;gap:8px;
+    transition:color .8s;
+  }
+  .feature .num::before{
+    content:"";width:6px;height:6px;border-radius:50%;
+    background:currentColor;opacity:.85;
+  }
+  .feature h3{
+    margin:0 0 8px;
+    font-size:clamp(19px,1.8vw,26px);
+    font-weight:600;letter-spacing:-.02em;line-height:1.18;
+    word-wrap:break-word;
+  }
+  .feature p{
+    margin:0;color:var(--ink-dim);
+    font-size:15px;line-height:1.55;
+  }
+
+  /* ============ PRICE LIST ============ */
+  .price-list{
+    display:flex;flex-direction:column;
+    margin-top:48px;width:100%;max-width:780px;
+    border-top:1px solid var(--line);
+  }
+  .price-list .row{
+    display:flex;justify-content:space-between;align-items:baseline;
+    padding:18px 0;border-bottom:1px solid var(--line);
+    gap:16px;
+  }
+  .price-list .row .name{font-size:clamp(17px,1.6vw,22px);font-weight:500;letter-spacing:-.01em;flex:1}
+  .price-list .row .val{
+    font-size:clamp(17px,1.6vw,24px);font-weight:300;color:var(--ink-dim);
+    font-feature-settings:"tnum";white-space:nowrap;
+  }
+  .price-list .row .val em{font-style:normal;color:var(--ink);font-weight:600}
+
+  .promo{
+    font-family:'Geist',monospace;font-feature-settings:"tnum";
+    display:inline-block;padding:6px 12px;border-radius:8px;
+    border:1px dashed var(--line-strong);
+    background:rgba(255,255,255,.03);
+    font-size:14px;letter-spacing:.08em;font-weight:500;
+  }
+
+  /* ============ ONE MORE THING ============ */
+  .omt{
+    font-family:var(--serif);font-style:italic;
+    font-size:clamp(48px,9vw,180px);
+    line-height:.9;letter-spacing:-.03em;
+    margin:24px 0;
+  }
+
+  .pill{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:8px 14px;border-radius:999px;
+    border:1px solid var(--line-strong);
+    font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--ink);background:rgba(255,255,255,.04);
+    margin-top:24px;
+  }
+  .pill .d{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--current-glow,#fff);
+    box-shadow:0 0 12px var(--current-glow,#fff);
+    transition:background .8s,box-shadow .8s;
+  }
+
+  /* ============ SCROLL HINT ============ */
+  .scroll-hint{
+    display:flex;flex-direction:column;align-items:center;gap:12px;
+    margin-top:64px;
+    font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--ink-subtle);font-weight:600;
+  }
+  .scroll-hint svg{animation:bounce 2.4s infinite}
+  @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+
+  .down-arrow{
+    margin-top:48px;
+    color:var(--ink-subtle);
+    animation:bounce 2.4s infinite;
+  }
+
+  /* ============ PROGRESS BAR ============ */
+  .progress{
+    position:fixed;left:0;right:0;bottom:0;
+    height:2px;background:rgba(255,255,255,.06);z-index:60;
+  }
+  .progress > div{
+    height:100%;
+    background:linear-gradient(90deg,var(--current-glow,#fff),#fff);
+    width:0%;
+    transition:width .15s linear,background 1s var(--ease-out);
+  }
+
+  /* ============ UP BUTTON ============ */
+  .up-btn{
+    position:fixed;
+    bottom:20px;right:20px;
+    width:48px;height:48px;
+    border-radius:50%;
+    background:rgba(20,20,22,.7);
+    backdrop-filter:blur(20px) saturate(180%);
+    -webkit-backdrop-filter:blur(20px) saturate(180%);
+    border:1px solid var(--line-strong);
+    color:var(--ink);
+    display:grid;place-items:center;
+    z-index:55;
+    opacity:0;pointer-events:none;
+    transform:translateY(20px) scale(.9);
+    transition:opacity .4s,transform .4s var(--ease-out),background .2s;
+  }
+  .up-btn.show{opacity:1;pointer-events:auto;transform:none}
+  .up-btn:hover{background:rgba(40,40,42,.9);border-color:var(--ink)}
+  .up-btn:active{transform:scale(.92)}
+
+  /* ============ RAIL VERTICAL (desktop) ============ */
+  .rail{
+    position:fixed;
+    left:14px;top:50%;
+    transform:translateY(-50%);
+    z-index:45;
+    display:flex;flex-direction:column;gap:5px;
+    pointer-events:none;
+    max-height:60vh;
+    overflow:hidden;
+  }
+  .rail .r{
+    width:2px;height:14px;
+    background:rgba(255,255,255,.18);
+    border-radius:2px;
+    transition:background .4s,height .4s,box-shadow .4s;
+  }
+  .rail .r.on{
+    background:var(--current-glow,#fff);
+    height:24px;
+    box-shadow:0 0 10px var(--current-glow,#fff);
+  }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width:900px){
+    :root{--pad:clamp(20px,5vw,32px)}
+    .feature-grid{grid-template-columns:1fr;gap:12px;margin-top:36px}
+    .feature{padding:18px 20px;border-radius:14px}
+    .feature h3{font-size:19px}
+    .feature p{font-size:14px}
+    .stat-row{gap:28px;margin-top:32px}
+    .price-list{margin-top:28px}
+    .price-list .row{padding:14px 0;gap:12px}
+    .scene{padding-top:96px;min-height:100vh}
+    .ay-mark{margin-bottom:32px}
+    .version-tag{gap:8px;margin-bottom:20px}
+    .version-tag .v-meta{font-size:12px}
+    .subtitle{font-size:16px;margin-top:20px}
+    .rail{display:none}
+    .hud{padding:16px 20px}
+  }
+
+  @media (max-width:600px){
+    .hud{padding:14px 16px;font-size:10px}
+    .hud-brand .brand-text{display:none}
+    .hud-brand .mark{width:22px;height:22px}
+    .hud-version .vnum{font-size:12px}
+    .hud-version .vdate{font-size:9px}
+    .stat-row{gap:24px}
+    .feature-grid{margin-top:28px}
+    .eyebrow{margin-bottom:18px;font-size:10px}
+    .ay-mark{width:84px;height:84px;margin-bottom:24px}
+    .ay-mark::after{font-size:48px}
+    .up-btn{width:42px;height:42px;bottom:16px;right:16px}
+    .price-list .row .name{font-size:14px}
+    .price-list .row .val{font-size:14px}
+    .lede{font-size:clamp(26px,7vw,42px)}
+    .scene{padding-top:80px}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{
+      animation-duration:.01s !important;
+      transition-duration:.2s !important;
+      scroll-behavior:auto !important;
+    }
+    .ay-mark{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- FOND -->
+<div class="bg" aria-hidden="true">
+  <div class="bg-mesh" id="bgMesh"></div>
+  <div class="bg-vignette"></div>
+  <div class="bg-grain"></div>
+</div>
+
+<!-- HUD -->
+<header class="hud">
+  <div class="hud-brand">
+    <div class="mark"></div>
+    <span class="brand-text">Aypona&nbsp;OS Keynote</span>
+  </div>
+  <div class="hud-version" id="hudVer">
+    <span class="vnum"></span>
+    <span class="vdate"></span>
+  </div>
+</header>
+
+<!-- RAIL VERTICAL (desktop uniquement) -->
+<aside class="rail" id="rail" aria-hidden="true"></aside>
+
+<main class="page">
+
+  <!-- 1. COVER -->
+  <section class="scene cover" data-glow="#ffffff">
+    <div class="scene-inner">
+      <div class="ay-mark reveal reveal-1"></div>
+      <p class="eyebrow reveal reveal-2"><span class="dot"></span>Aypona OS · Avril 2026</p>
+      <h1 class="title huge reveal reveal-3">Aypona<br><em>OS.</em></h1>
+      <p class="subtitle reveal reveal-4">Le récit d'un système d'exploitation pensé pour la communauté. 25 versions. 84 apps. Une vision.</p>
+      <div class="scroll-hint reveal reveal-5">
+        <span>Faites défiler pour commencer</span>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3v10m0 0L4 9m4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. STATS -->
+  <section class="scene" data-glow="#64d2ff">
+    <div class="scene-inner">
+      <p class="eyebrow reveal reveal-1"><span class="dot"></span>Le récit en chiffres</p>
+      <h1 class="title reveal reveal-2">L'histoire d'Aypona&nbsp;OS,<br>en <span class="it">trois</span> chiffres.</h1>
+      <div class="stat-row">
+        <div class="stat reveal reveal-3"><div class="n">25</div><div class="l">Versions livrées</div></div>
+        <div class="stat reveal reveal-4"><div class="n">84</div><div class="l">Apps & jeux</div></div>
+        <div class="stat reveal reveal-5"><div class="n">76j</div><div class="l">De développement</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. LEDE -->
+  <section class="scene center" data-glow="#ffffff">
+    <div class="scene-inner">
+      <p class="eyebrow reveal reveal-1">12 février → 28 avril 2026</p>
+      <p class="lede reveal reveal-2">Tout a commencé avec quatre apps.<br>Aujourd'hui, c'est un OS.</p>
+    </div>
+  </section>
+
+  <!-- 4. SECTION DIVIDER -->
+  <section class="scene center" data-glow="#bf5af2">
+    <div class="scene-inner">
+      <p class="eyebrow reveal reveal-1"><span class="dot"></span>Le récit complet</p>
+      <h1 class="title huge reveal reveal-2">25 versions.</h1>
+      <p class="subtitle reveal reveal-3">De la plus récente à la première.<br>Chaque mise à jour, son histoire.</p>
+      <div class="down-arrow reveal reveal-4">
+        <svg width="20" height="32" viewBox="0 0 20 32" fill="none"><path d="M10 4v24m0 0L4 22m6 6 6-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. UPDATES (injection JS, du plus récent au plus ancien) -->
+  <div id="updates"></div>
+
+  <!-- 6. BUNDLES -->
+  <section class="scene" data-glow="#d4af37">
+    <div class="scene-inner">
+      <p class="eyebrow reveal reveal-1"><span class="dot"></span>Bundles & abonnements</p>
+      <h1 class="title reveal reveal-2">Deux packs.<br><em>Toute la valeur.</em></h1>
+      <div class="feature-grid">
+        <div class="feature reveal reveal-3">
+          <div class="num">Aypona Arcade</div>
+          <h3>100 crédits.</h3>
+          <p>Les 9 jeux payants, sans limite. Valeur réelle <em style="color:#fff;font-style:normal">32&nbsp;770&nbsp;cr.</em> Économie : 32 670 cr.</p>
+        </div>
+        <div class="feature reveal reveal-4">
+          <div class="num">El Talon Pack</div>
+          <h3>2 000 crédits.</h3>
+          <p>SF Light · F4 Academy · RacePulse · AI Racing. Le pack signature de la Scuderia. Économie : 4 100 cr.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. CODES -->
+  <section class="scene" data-glow="#30d158">
+    <div class="scene-inner">
+      <p class="eyebrow reveal reveal-1"><span class="dot"></span>Huit codes. Un cumul maximal.</p>
+      <h1 class="title reveal reveal-2"><em>243 500</em><br>crédits.</h1>
+      <p class="subtitle reveal reveal-3">Activation depuis App Store → 💀 → champ "Code promo". Un code par compte.</p>
+      <div class="price-list reveal reveal-4">
+        <div class="row"><span class="name"><span class="promo">AYPONA21</span></span><span class="val">1 000 cr.</span></div>
+        <div class="row"><span class="name"><span class="promo">YANISHERDA</span></span><span class="val">2 500 cr.</span></div>
+        <div class="row"><span class="name"><span class="promo">JEDDI</span></span><span class="val">5 000 cr.</span></div>
+        <div class="row"><span class="name"><span class="promo">F3CHAMPION</span></span><span class="val">10 000 cr.</span></div>
+        <div class="row"><span class="name"><span class="promo">VIPER1</span></span><span class="val">25 000 cr.</span></div>
+        <div class="row"><span class="name"><span class="promo">PADDOCK</span></span><span class="val">40 000 cr.</span></div>
+        <div class="row"><span class="name"><span class="promo">SCUDERIA</span></span><span class="val">60 000 cr.</span></div>
+        <div class="row"><span class="name"><span class="promo">GOLDPASS</span></span><span class="val"><em>100 000 cr.</em></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. CATALOGUE -->
+  <section class="scene" data-glow="#0a84ff">
+    <div class="scene-inner">
+      <p class="eyebrow reveal reveal-1"><span class="dot"></span>Catalogue v0.25</p>
+      <h1 class="title reveal reveal-2">84 raisons<br>de rester.</h1>
+      <div class="stat-row">
+        <div class="stat reveal reveal-3"><div class="n">29</div><div class="l">Apps gratuites</div></div>
+        <div class="stat reveal reveal-4"><div class="n">21</div><div class="l">Apps payantes</div></div>
+        <div class="stat reveal reveal-5"><div class="n">25</div><div class="l">Jeux gratuits</div></div>
+        <div class="stat reveal reveal-6"><div class="n">9</div><div class="l">Jeux payants</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. ONE MORE THING -->
+  <section class="scene center" data-glow="#ffffff">
+    <div class="scene-inner">
+      <p class="eyebrow reveal reveal-1">Et avant de partir...</p>
+      <p class="omt reveal reveal-2">One more thing.</p>
+      <p class="subtitle reveal reveal-3" style="text-align:center">Notifications. Widgets. Nouveaux fonds. De nouvelles apps premium chaque semaine. Et un El Talon Pack qui ne cesse de grandir.</p>
+      <span class="pill reveal reveal-4"><span class="d"></span>Roadmap · ouverte</span>
+    </div>
+  </section>
+
+  <!-- 10. OUTRO -->
+  <section class="scene cover" data-glow="#ffffff">
+    <div class="scene-inner">
+      <p class="eyebrow reveal reveal-1">Aypona OS · v0.25</p>
+      <h1 class="title huge reveal reveal-2">Merci.</h1>
+      <p class="lede reveal reveal-3" style="font-size:clamp(20px,2.4vw,32px);max-width:36ch;color:var(--ink-dim);margin-top:36px">Une expérience iOS dédiée à la communauté Aypona &amp; Scuderia El Talon Aypona.</p>
+    </div>
+  </section>
+
+</main>
+
+<!-- PROGRESS -->
+<div class="progress"><div id="pbar"></div></div>
+
+<!-- UP BUTTON -->
+<button class="up-btn" id="upBtn" aria-label="Retour en haut">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+    <path d="M8 13V3m0 0L4 7m4-4 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</button>
+
+<script>
+/* ─────────────────────────────────────────────────────────────
+   AYPONA OS — KEYNOTE (scroll edition)
+   ───────────────────────────────────────────────────────────── */
+
+const ACCENTS = {
+  white:'#ffffff', blue:'#0a84ff', pink:'#ff375f', orange:'#ff9f0a',
+  green:'#30d158', purple:'#bf5af2', teal:'#64d2ff', yellow:'#ffd60a', gold:'#d4af37'
+};
+
+const VERSIONS = [
+  { v:'v0.1',  date:'12 février 2026', tag:'Lancement initial', accent:ACCENTS.white,
+    title:'Aypona Hub.', kicker:'Le commencement.',
+    features:[
+      ['Écran d\'accueil','Une grille iOS-style 4×3, pensée pour iPhone.'],
+      ['Wallpaper signature','Le dégradé Aypona, fluide et organique.'],
+      ['Tilt parallax','Le gyroscope, mis en mouvement.'],
+      ['4 apps natives','AyMessage. Ayphoto. App Store. Réglages.']
+    ]},
+  { v:'v0.2', date:'18 février 2026', tag:'Premiers contenus', accent:ACCENTS.teal,
+    title:'Le dock. Toujours là.', kicker:'Trois pages. Plus de respiration.',
+    features:[
+      ['Dock fixe','Téléphone. Safari. Mail. FaceTime.'],
+      ['Page indicators','3 pages, navigation par swipe.'],
+      ['Spotlight','Une recherche, prête à appeler.'],
+      ['Premier batch','Streamhack +. Jeddi Music. Yanis 21.']
+    ]},
+  { v:'v0.3', date:'25 février 2026', tag:'App Store — première', accent:ACCENTS.blue,
+    title:'L\'App Store.', kicker:'Today. Apps. Games.',
+    features:[
+      ['Onglet Today','La vitrine. Tous les jours, repensée.'],
+      ['8 apps gratuites','Le premier vrai catalogue.'],
+      ['Install / Uninstall','Comme sur iOS, à la milliseconde près.'],
+      ['Persistance','localStorage. Rien ne se perd.']
+    ]},
+  { v:'v0.4', date:'4 mars 2026', tag:'Économie', accent:ACCENTS.gold,
+    title:'Crédits.', kicker:'Une nouvelle monnaie.',
+    features:[
+      ['Premières paid apps','V.I.P. SF Light. F4 Academy. AyData Max.'],
+      ['Solde Today','Un chiffre, en haut. Toujours visible.'],
+      ['Modale d\'achat','Une confirmation. Rien d\'ambigu.'],
+      ['4 codes promo','AYPONA21. YANISHERDA. BIENVENUE. JEDDI.']
+    ]},
+  { v:'v0.5', date:'10 mars 2026', tag:'Aypona Arcade', accent:ACCENTS.pink,
+    title:'Jouer. Tout simplement.', kicker:'10 jeux, 1 abonnement.',
+    features:[
+      ['10 jeux gratuits','Première vague de Free Games.'],
+      ['iRacing Cards','Le tout premier paid game.'],
+      ['Aypona Arcade','50 cr. — toutes les apps & jeux payants.'],
+      ['Search live','Tape. Trouve. Joue.']
+    ]},
+  { v:'v0.6', date:'18 mars 2026', tag:'Personnalisation', accent:ACCENTS.purple,
+    title:'Réglages, repensés.', kicker:'Clair. Sombre. Auto.',
+    features:[
+      ['Overlay iOS-style','Backdrop blur. Animations natives.'],
+      ['3 thèmes','Clair. Sombre. Auto.'],
+      ['Account panel','Accessible via 💀.'],
+      ['4 nouveaux codes','VIPER1. F3CHAMPION. PIT-LANE. PADDOCK.']
+    ]},
+  { v:'v0.7', date:'25 mars 2026', tag:'Gaming étendu', accent:ACCENTS.orange,
+    title:'15 jeux, en une fois.', kicker:'Le catalogue prend forme.',
+    features:[
+      ['Globle, PokéClicker, Drive Quest','Le casual, soigné.'],
+      ['Cards of the Undead','Pour les cœurs solides.'],
+      ['Système de tags','Pour retrouver l\'introuvable.'],
+      ['Recherche enrichie','Nom. Catégorie. Tags.']
+    ]},
+  { v:'v0.8', date:'1ᵉʳ avril 2026', tag:'Webapps & utilitaires', accent:ACCENTS.yellow,
+    title:'10 apps. Une seule règle :', kicker:'l\'inattendu.',
+    features:[
+      ['Vole WTF? · PassWeird','Le web tel qu\'il est vraiment.'],
+      ['Scroll-o-meter · Smash Walls','Le useless, mais beau.'],
+      ['Little Alchemy 2 · Tetris','Les classiques.'],
+      ['Gartic Phone','À jouer entre amis.']
+    ]},
+  { v:'v0.9', date:'5 avril 2026', tag:'Première vague AI', accent:ACCENTS.purple,
+    title:'Intelligence.', kicker:'Six manières de l\'invoquer.',
+    features:[
+      ['Password Game','Devinez les règles. Vraiment.'],
+      ['Quick Draw · Autodraw','Dessinez. Laissez la machine deviner.'],
+      ['Craiyon · Inspirobot','Génération à la demande.'],
+      ['Tag ai','Une nouvelle catégorie est née.']
+    ]},
+  { v:'v0.10', date:'8 avril 2026', tag:'Univers musical', accent:ACCENTS.teal,
+    title:'La musique entre.', kicker:'Patatap. Touch Pianist.',
+    features:[
+      ['Boxentriq · Windows 93','Décrypter. Explorer.'],
+      ['Chrome Music Lab','La musique, accessible à tous.'],
+      ['Patatap · Gnoosic','Le clavier devient instrument.'],
+      ['Tag music','Une nouvelle dimension.']
+    ]},
+  { v:'v0.11', date:'11 avril 2026', tag:'Première vague Premium', accent:ACCENTS.gold,
+    title:'Premium.', kicker:'Aypod. AypFlix. Stapona.',
+    features:[
+      ['Aypod','12 cr. — la musique signée Aypona.'],
+      ['AypFlix','14 cr. — le streaming, repensé.'],
+      ['Stapona','13 cr. — un réseau social, en boucles.'],
+      ['Limite à 14 caractères','Pour que chaque nom respire.']
+    ]},
+  { v:'v0.12', date:'14 avril 2026', tag:'Layout 5×4', accent:ACCENTS.white,
+    title:'5 par 4.', kicker:'20 apps par page. Et un long-press iOS.',
+    features:[
+      ['Grille 5×4','La densité, recalibrée.'],
+      ['Long-press','Modifier. Partager. Supprimer.'],
+      ['Effet jiggle','Comme sur iOS. Au pixel près.'],
+      ['Vibration haptique','Le retour, ressenti.']
+    ]},
+  { v:'v0.13', date:'16 avril 2026', tag:'Wallpaper picker', accent:ACCENTS.blue,
+    title:'Six fonds. Un choix.', kicker:'Aypona. Ocean. Midnight. Azure. Cobalt. Arctic.',
+    features:[
+      ['Section Fond d\'écran','Dans Réglages, comme il se doit.'],
+      ['6 options','La signature, et cinq alternatives.'],
+      ['Persistance','localStorage retient votre identité.'],
+      ['Preview ✓','Une coche. Une seule. La bonne.']
+    ]},
+  { v:'v0.14', date:'18 avril 2026', tag:'Pages dynamiques', accent:ACCENTS.green,
+    title:'Plus de limites.', kicker:'Une nouvelle page apparaît, quand il le faut.',
+    features:[
+      ['Création automatique','Toujours une page de prête.'],
+      ['Indicators dynamiques','Synchronisés au pixel près.'],
+      ['Cleanup intelligent','Les pages vides disparaissent.'],
+      ['Apps illimitées','Le système ne demande plus.']
+    ]},
+  { v:'v0.15', date:'20 avril 2026', tag:'UX du long-press', accent:ACCENTS.pink,
+    title:'Drag & drop.', kicker:'Réorganiser. Comme on veut.',
+    features:[
+      ['Anti-preview','La prévisualisation native, neutralisée.'],
+      ['Drag & drop','Chaque app trouve sa place.'],
+      ['Pastilles "−"','Un clic. Et c\'est désinstallé.'],
+      ['Effet focus blur','L\'arrière-plan s\'efface.']
+    ]},
+  { v:'v0.16', date:'22 avril 2026', tag:'Refonte économique', accent:ACCENTS.gold, isPricing:true,
+    title:'Une nouvelle économie.', kicker:'Du sens, à chaque crédit.',
+    features:[
+      ['V.I.P','4 000 cr.'],
+      ['AyData Max','10 000 cr.'],
+      ['El Talon Pack','2 000 cr. — SF Light + F4 Academy + RacePulse'],
+      ['Aypona Arcade','100 cr. — uniquement les jeux payants']
+    ]},
+  { v:'v0.17', date:'23 avril 2026', tag:'Univers AI Premium', accent:ACCENTS.purple,
+    title:'L\'IA, en suite.', kicker:'AI Open Life. Nexus AI. AI Racing.',
+    features:[
+      ['AI Open Life','2 000 cr. — votre finance, comprise.'],
+      ['Nexus AI','2 900 cr. — l\'IA premium, sans compromis.'],
+      ['AI Racing','3 900 cr. — le coaching pilote, automatisé.'],
+      ['El Talon Pack +','AI Racing entre dans le pack.']
+    ]},
+  { v:'v0.18', date:'24 avril 2026', tag:'Éducation & expansion', accent:ACCENTS.teal,
+    title:'Apprendre.', kicker:'Travailler. Coacher. Configurer.',
+    features:[
+      ['Nihongo','2 300 cr. — le japonais, jeu après jeu.'],
+      ['Ecom Brain','3 900 cr. — l\'IA e-commerce.'],
+      ['CS2 Pro','3 900 cr. — coach esports.'],
+      ['Airsoft Builder','6 000 cr. — votre réplique, en 3D.']
+    ]},
+  { v:'v0.19', date:'25 avril 2026', tag:'Optimisation iPad', accent:ACCENTS.blue,
+    title:'iPad. Enfin.', kicker:'5 par 5, en paysage.',
+    features:[
+      ['Wallpaper full-screen','Tous les viewports. Sans compromis.'],
+      ['iPad portrait','Grille 4×5, centrée.'],
+      ['iPad paysage','5×5. 25 apps par page.'],
+      ['App Store centré','Sur grands écrans, l\'aisance.']
+    ]},
+  { v:'v0.20', date:'26 avril 2026', tag:'Outils pro', accent:ACCENTS.white,
+    title:'Pour ceux qui construisent.', kicker:'Trois outils. Un standard.',
+    features:[
+      ['Observabilitai','5 000 cr. — le monitoring, augmenté.'],
+      ['Db Quick Con','3 000 cr. — toutes vos bases, connectées.'],
+      ['Passwordless','1 900 cr. — l\'authentification biométrique.'],
+      ['Catalogue tools','Cinq outils, désormais.']
+    ]},
+  { v:'v0.21', date:'27 avril 2026', tag:'CS2 & Finance', accent:ACCENTS.orange,
+    title:'CS2 entre.', kicker:'Et la finance, aussi.',
+    features:[
+      ['Inventosync','1 900 cr. — vos inventaires, synchronisés.'],
+      ['Paycon','900 cr. — connecteur de paiements.'],
+      ['Tag cs2','Une catégorie dédiée.'],
+      ['20 paid apps','Le palier, franchi.']
+    ]},
+  { v:'v0.22', date:'27 avril 2026', tag:'Jeux premium étendus', accent:ACCENTS.pink,
+    title:'Trois mondes.', kicker:'Course. Géo. Heist.',
+    features:[
+      ['Turbodrift','500 cr. — synthwave et virages.'],
+      ['Street Snap','1 900 cr. — le monde devient indice.'],
+      ['Vault Ops','13 000 cr. — un casse, en sept actes.'],
+      ['Tous dans Arcade','100 cr. débloquent l\'ensemble.']
+    ]},
+  { v:'v0.23', date:'28 avril 2026', tag:'RPG & codes hauts', accent:ACCENTS.green,
+    title:'Retro Quest.', kicker:'Et trois codes, comme jamais.',
+    features:[
+      ['Retro Quest','12 000 cr. — pixel art, narration moderne.'],
+      ['PADDOCK','40 000 cr.'],
+      ['SCUDERIA','60 000 cr.'],
+      ['GOLDPASS','100 000 cr.']
+    ]},
+  { v:'v0.24', date:'28 avril 2026', tag:'Aim & Sample', accent:ACCENTS.yellow,
+    title:'990.', kicker:'Le nouveau palier.',
+    features:[
+      ['Sample Hunter','990 cr. — la chasse aux samples.'],
+      ['Aim CS','990 cr. — le réticule, configuré.'],
+      ['Premier 990 cr.','Une entrée de gamme accessible.'],
+      ['Aypona Arcade','7 jeux désormais inclus.']
+    ]},
+  { v:'v0.25', date:'28 avril 2026', tag:'Version actuelle', accent:ACCENTS.green, current:true,
+    title:'Reaction. Idle.', kicker:'L\'esports, en deux temps.',
+    features:[
+      ['Reaction Battle','990 cr. — vos réflexes, mesurés.'],
+      ['eSport Idle','990 cr. — la progression, inarrêtable.'],
+      ['9 jeux dans Arcade','Le palier supérieur.'],
+      ['84 apps','Le catalogue actuel.']
+    ]}
+];
+
+/* ─── Construction des updates en ORDRE INVERSE (v0.25 → v0.1) ─── */
+const updatesContainer = document.getElementById('updates');
+const reversed = [...VERSIONS].reverse();
+
+reversed.forEach((vers) => {
+  const article = document.createElement('section');
+  article.className = 'scene update';
+  article.dataset.glow = vers.accent;
+  article.dataset.v = vers.v;
+  article.dataset.date = vers.date;
+
+  const featuresHtml = vers.isPricing
+    ? `<div class="price-list reveal reveal-4">
+        ${vers.features.map(f => `
+          <div class="row">
+            <span class="name">${f[0]}</span>
+            <span class="val"><em>${f[1]}</em></span>
+          </div>
+        `).join('')}
+       </div>`
+    : `<div class="feature-grid">
+        ${vers.features.map((f, j) => `
+          <div class="feature reveal reveal-${Math.min(6, j + 3)}">
+            <div class="num">0${j + 1}</div>
+            <h3>${f[0]}</h3>
+            <p>${f[1]}</p>
+          </div>
+        `).join('')}
+       </div>`;
+
+  const currentBadge = vers.current
+    ? '<span class="v-current">Version actuelle</span>'
+    : '';
+
+  article.innerHTML = `
+    <div class="scene-inner">
+      <div class="version-tag reveal reveal-1">
+        <span class="v-pill">${vers.v}</span>
+        <span class="v-meta">${vers.date} · ${vers.tag}</span>
+        ${currentBadge}
+      </div>
+      <h2 class="title reveal reveal-2">${vers.title}</h2>
+      <p class="subtitle reveal reveal-3">${vers.kicker}</p>
+      ${featuresHtml}
+    </div>
+  `;
+
+  updatesContainer.appendChild(article);
+});
+
+/* ─── Refs ─── */
+const bgMesh = document.getElementById('bgMesh');
+const hudVer = document.getElementById('hudVer');
+const hudVnum = hudVer.querySelector('.vnum');
+const hudVdate = hudVer.querySelector('.vdate');
+const pbar = document.getElementById('pbar');
+const upBtn = document.getElementById('upBtn');
+const railEl = document.getElementById('rail');
+
+/* ─── Construction du rail (un trait par mise à jour) ─── */
+reversed.forEach(() => {
+  const r = document.createElement('span');
+  r.className = 'r';
+  railEl.appendChild(r);
+});
+const rails = [...railEl.querySelectorAll('.r')];
+
+const themedSections = [...document.querySelectorAll('[data-glow]')];
+const updateSections = [...document.querySelectorAll('.update')];
+
+/* ─── Animations reveal au scroll ─── */
+const animObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('in-view');
+    }
+  });
+}, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+
+document.querySelectorAll('.scene').forEach(s => animObserver.observe(s));
+
+/* ─── Section active : couleur + HUD + rail ─── */
+let currentGlow = null;
+let currentV = null;
+
+function updateActive() {
+  const vh = window.innerHeight;
+  const center = vh / 2;
+  let active = null;
+  let closestDist = Infinity;
+
+  for (const el of themedSections) {
+    const rect = el.getBoundingClientRect();
+    if (rect.bottom < 0 || rect.top > vh) continue;
+    const elCenter = rect.top + rect.height / 2;
+    const dist = Math.abs(elCenter - center);
+    if (dist < closestDist) {
+      closestDist = dist;
+      active = el;
+    }
+  }
+
+  if (active) {
+    /* Transition couleur de fond */
+    const glow = active.dataset.glow;
+    if (glow !== currentGlow) {
+      currentGlow = glow;
+      bgMesh.style.setProperty('--glow', glow);
+      document.documentElement.style.setProperty('--current-glow', glow);
+    }
+
+    /* HUD */
+    const v = active.dataset.v;
+    const date = active.dataset.date;
+    if (v && date) {
+      if (v !== currentV) {
+        currentV = v;
+        hudVnum.textContent = v;
+        hudVdate.textContent = date;
+      }
+      hudVer.classList.add('show');
+    } else {
+      currentV = null;
+      hudVer.classList.remove('show');
+    }
+
+    /* Rail */
+    const idx = updateSections.indexOf(active);
+    rails.forEach((r, i) => r.classList.toggle('on', i === idx));
+  }
+
+  /* Progress */
+  const max = document.documentElement.scrollHeight - vh;
+  const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+  pbar.style.width = (ratio * 100) + '%';
+
+  /* Up button */
+  upBtn.classList.toggle('show', window.scrollY > vh * 0.6);
+}
+
+/* Throttle via rAF */
+let ticking = false;
+function onScroll() {
+  if (!ticking) {
+    requestAnimationFrame(() => {
+      updateActive();
+      ticking = false;
+    });
+    ticking = true;
+  }
+}
+
+window.addEventListener('scroll', onScroll, { passive: true });
+window.addEventListener('resize', onScroll, { passive: true });
+
+requestAnimationFrame(updateActive);
+
+upBtn.addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+/* Raccourcis clavier minimaux */
+document.addEventListener('keydown', e => {
+  if (e.target.matches && e.target.matches('input,textarea,select')) return;
+  if (e.key === 'Home') {
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (e.key === 'End') {
+    e.preventDefault();
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+  }
+});
+
+/* ============ EMBED (Aypona OS) ============ */
+/* Signale au parent (Aypona OS) quand la keynote est chargée. */
+if (window.parent !== window) {
+  const sendReady = () => {
+    try {
+      window.parent.postMessage({
+        source: 'aypona-keynote',
+        type: 'ready',
+        height: document.documentElement.scrollHeight
+      }, '*');
+    } catch(_) {}
+  };
+  if (document.readyState === 'complete') sendReady();
+  else window.addEventListener('load', sendReady, { once: true });
+}
+
+</script>
+
+</body>
+</html>

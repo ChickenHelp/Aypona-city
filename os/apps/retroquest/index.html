@@ -1,0 +1,2315 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0014" />
+<title>RETRO-QUEST: The Backlog Dungeon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+<script type="text/javascript" src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
+<style>
+  /* ============ RESET & BASE ============ */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #0a0014;
+    color: #e8e8f0;
+    font-family: 'VT323', monospace;
+    -webkit-font-smoothing: none;
+    -moz-osx-font-smoothing: none;
+    image-rendering: pixelated;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+  button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+
+  /* ============ CRT EFFECT ============ */
+  #crt {
+    position: fixed; inset: 0; pointer-events: none; z-index: 1000;
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,0.25) 0px, rgba(0,0,0,0.25) 1px, transparent 1px, transparent 3px),
+      radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.7) 100%);
+    mix-blend-mode: multiply;
+  }
+  #crt::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, transparent 0%, rgba(255,0,255,0.02) 50%, transparent 100%);
+    animation: scan 8s linear infinite;
+  }
+  @keyframes scan {
+    0% { transform: translateY(-100%); }
+    100% { transform: translateY(100%); }
+  }
+
+  /* ============ APP CONTAINER ============ */
+  #app {
+    position: relative;
+    width: 100%; height: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    background: #0a0014;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .screen {
+    position: absolute; inset: 0;
+    display: none;
+    flex-direction: column;
+    padding: 16px;
+  }
+  .screen.active { display: flex; }
+
+  /* ============ TYPOGRAPHY ============ */
+  .pixel { font-family: 'Press Start 2P', monospace; }
+  .vt { font-family: 'VT323', monospace; font-size: 22px; line-height: 1.2; }
+  h1, h2, h3 { font-family: 'Press Start 2P', monospace; font-weight: normal; }
+
+  /* ============ COLORS ============ */
+  :root {
+    --bg-deep: #0a0014;
+    --bg-panel: #1a0a2e;
+    --bg-panel-2: #2d1b4e;
+    --neon-magenta: #ff00aa;
+    --neon-cyan: #00f0ff;
+    --neon-yellow: #ffe600;
+    --neon-green: #00ff88;
+    --neon-red: #ff3355;
+    --text: #e8e8f0;
+    --text-dim: #8a7aaa;
+    --border: #ff00aa;
+  }
+
+  /* ============ PIXEL BORDER ============ */
+  .pbox {
+    background: var(--bg-panel);
+    border: 4px solid var(--neon-magenta);
+    box-shadow:
+      0 0 0 2px var(--bg-deep),
+      0 0 0 4px var(--neon-cyan),
+      inset 0 0 30px rgba(255, 0, 170, 0.15);
+    padding: 12px;
+    position: relative;
+  }
+  .pbox.cyan {
+    border-color: var(--neon-cyan);
+    box-shadow: 0 0 0 2px var(--bg-deep), 0 0 0 4px var(--neon-magenta), inset 0 0 30px rgba(0, 240, 255, 0.15);
+  }
+  .pbox.yellow {
+    border-color: var(--neon-yellow);
+    box-shadow: 0 0 0 2px var(--bg-deep), 0 0 0 4px var(--neon-magenta), inset 0 0 30px rgba(255, 230, 0, 0.15);
+  }
+
+  /* ============ BUTTONS ============ */
+  .btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    padding: 12px 14px;
+    background: var(--bg-panel-2);
+    color: var(--text);
+    border: 3px solid var(--neon-cyan);
+    box-shadow: 4px 4px 0 var(--neon-magenta);
+    transition: all 0.05s steps(2);
+    text-align: center;
+    line-height: 1.4;
+  }
+  .btn:hover, .btn:focus { background: var(--neon-magenta); color: var(--bg-deep); border-color: var(--neon-yellow); }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--neon-magenta); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: 4px 4px 0 #555; border-color: #555; }
+  .btn.primary { background: var(--neon-magenta); color: var(--bg-deep); border-color: var(--neon-yellow); }
+  .btn.danger { border-color: var(--neon-red); box-shadow: 4px 4px 0 var(--neon-red); }
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn-row { display: flex; flex-direction: column; gap: 8px; }
+
+  /* ============ TITLE SCREEN ============ */
+  #title-screen { justify-content: center; align-items: center; text-align: center; }
+  .logo {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 28px;
+    color: var(--neon-yellow);
+    text-shadow:
+      3px 3px 0 var(--neon-magenta),
+      6px 6px 0 var(--neon-cyan),
+      0 0 20px rgba(255, 230, 0, 0.5);
+    margin-bottom: 8px;
+    letter-spacing: 2px;
+    animation: titleFloat 3s ease-in-out infinite;
+  }
+  .logo-sub {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    color: var(--neon-cyan);
+    text-shadow: 2px 2px 0 var(--bg-deep);
+    margin-bottom: 30px;
+    letter-spacing: 1px;
+  }
+  @keyframes titleFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  .press-start {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 12px;
+    color: var(--text);
+    margin-top: 30px;
+    animation: blink 1.2s steps(2) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  .credits { font-size: 18px; color: var(--text-dim); margin-top: 20px; }
+
+  /* ============ HERO SPRITE ============ */
+  .sprite {
+    width: 96px; height: 96px;
+    display: grid;
+    grid-template-columns: repeat(16, 1fr);
+    grid-template-rows: repeat(16, 1fr);
+    margin: 0 auto;
+    image-rendering: pixelated;
+  }
+  .sprite > i { display: block; }
+  .sprite.lg { width: 128px; height: 128px; }
+  .sprite.xl { width: 160px; height: 160px; }
+
+  /* ============ CLASS SELECT ============ */
+  .class-card {
+    background: var(--bg-panel);
+    border: 3px solid var(--text-dim);
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.1s;
+    display: flex; flex-direction: column; align-items: center;
+    gap: 8px;
+    text-align: center;
+  }
+  .class-card:hover, .class-card.selected {
+    border-color: var(--neon-yellow);
+    background: var(--bg-panel-2);
+    box-shadow: 0 0 20px var(--neon-magenta);
+  }
+  .class-card .name { font-family: 'Press Start 2P', monospace; font-size: 10px; color: var(--neon-yellow); }
+  .class-card .desc { font-size: 16px; color: var(--text-dim); line-height: 1.2; }
+  .class-card .stats { font-size: 14px; color: var(--neon-cyan); }
+
+  /* ============ DUNGEON HUD ============ */
+  .hud {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding: 8px;
+    background: var(--bg-panel);
+    border: 2px solid var(--neon-cyan);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+  }
+  .hud .stats-mini { display: flex; gap: 12px; flex-wrap: wrap; }
+  .hud .lvl { color: var(--neon-yellow); }
+  .hud .floor { color: var(--neon-magenta); }
+  .hud .gold { color: var(--neon-yellow); }
+
+  .bar {
+    height: 14px;
+    background: #1a0a2e;
+    border: 2px solid #000;
+    overflow: hidden;
+    position: relative;
+  }
+  .bar-fill {
+    height: 100%;
+    transition: width 0.3s steps(8);
+    background-image: linear-gradient(180deg, rgba(255,255,255,0.3) 0%, transparent 50%);
+  }
+  .bar.hp .bar-fill { background-color: var(--neon-red); background-image: linear-gradient(180deg, #ff7799 0%, #ff3355 100%); }
+  .bar.mp .bar-fill { background-color: var(--neon-cyan); background-image: linear-gradient(180deg, #99eeff 0%, #00aacc 100%); }
+  .bar.xp .bar-fill { background-color: var(--neon-yellow); background-image: linear-gradient(180deg, #ffff99 0%, #ccaa00 100%); }
+  .bar.boss .bar-fill { background-color: var(--neon-magenta); background-image: linear-gradient(180deg, #ff77cc 0%, #aa0066 100%); }
+
+  .bar-label {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: white;
+    text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+    line-height: 1;
+  }
+
+  /* ============ DUNGEON VIEW ============ */
+  .dungeon-room {
+    flex: 1;
+    background: var(--bg-panel);
+    border: 4px solid var(--neon-magenta);
+    box-shadow: inset 0 0 40px rgba(0,0,0,0.8);
+    display: flex; flex-direction: column;
+    padding: 12px;
+    position: relative;
+    overflow: hidden;
+    min-height: 0;
+  }
+  .room-bg {
+    position: absolute; inset: 0; z-index: 0;
+    opacity: 0.4;
+  }
+  .room-content {
+    position: relative; z-index: 1;
+    flex: 1;
+    display: flex; flex-direction: column;
+    justify-content: space-between;
+  }
+  .room-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    color: var(--neon-yellow);
+    text-shadow: 2px 2px 0 var(--bg-deep);
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  .room-art {
+    flex: 1;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 140px;
+  }
+  .narration {
+    background: var(--bg-deep);
+    border: 2px solid var(--neon-cyan);
+    padding: 8px 10px;
+    font-size: 18px;
+    line-height: 1.2;
+    min-height: 80px;
+    margin-bottom: 8px;
+  }
+  .narration .speaker {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    color: var(--neon-yellow);
+    margin-bottom: 4px;
+  }
+
+  /* ============ COMBAT ============ */
+  .combat-arena {
+    flex: 1;
+    display: flex; flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+  .boss-area {
+    flex: 1;
+    background: var(--bg-panel);
+    border: 4px solid var(--neon-red);
+    padding: 12px;
+    display: flex; flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    min-height: 180px;
+    overflow: hidden;
+  }
+  .boss-name {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 12px;
+    color: var(--neon-red);
+    text-shadow: 2px 2px 0 var(--bg-deep);
+    margin-bottom: 8px;
+    text-align: center;
+  }
+  .boss-sprite-wrap { margin: 8px 0; }
+  .boss-bar-wrap { width: 100%; }
+  .player-area {
+    background: var(--bg-panel);
+    border: 3px solid var(--neon-cyan);
+    padding: 8px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .player-info { flex: 1; }
+  .player-info > div { font-family: 'Press Start 2P', monospace; font-size: 9px; margin-bottom: 4px; }
+
+  /* ============ POWER METER (mini-jeu) ============ */
+  .power-meter {
+    width: 100%;
+    height: 28px;
+    background: var(--bg-deep);
+    border: 3px solid var(--neon-yellow);
+    position: relative;
+    overflow: hidden;
+    margin: 8px 0;
+  }
+  .power-zones {
+    position: absolute; inset: 0;
+    display: flex;
+  }
+  .power-zones .zone-miss { flex: 1; background: #4a0033; }
+  .power-zones .zone-hit { flex: 1; background: #00aa44; }
+  .power-zones .zone-crit { flex: 0.4; background: var(--neon-yellow); box-shadow: 0 0 10px var(--neon-yellow); }
+  .power-cursor {
+    position: absolute; top: 0; bottom: 0;
+    width: 6px;
+    background: white;
+    box-shadow: 0 0 8px white, 0 0 16px var(--neon-cyan);
+    left: 0;
+    z-index: 2;
+  }
+
+  /* ============ MESSAGE LOG ============ */
+  .log {
+    background: var(--bg-deep);
+    border: 2px solid var(--neon-cyan);
+    padding: 6px 8px;
+    font-size: 16px;
+    line-height: 1.2;
+    height: 56px;
+    overflow-y: auto;
+  }
+  .log p { margin-bottom: 2px; }
+  .log .dmg { color: var(--neon-red); }
+  .log .heal { color: var(--neon-green); }
+  .log .crit { color: var(--neon-yellow); font-weight: bold; }
+  .log .info { color: var(--neon-cyan); }
+
+  /* ============ DAMAGE FLOATER ============ */
+  .floater {
+    position: absolute;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 18px;
+    pointer-events: none;
+    animation: float-up 1s ease-out forwards;
+    z-index: 10;
+    text-shadow: 2px 2px 0 #000, -2px -2px 0 #000;
+  }
+  .floater.dmg { color: var(--neon-red); }
+  .floater.crit { color: var(--neon-yellow); font-size: 24px; }
+  .floater.heal { color: var(--neon-green); }
+  @keyframes float-up {
+    0% { transform: translateY(0) scale(1); opacity: 1; }
+    100% { transform: translateY(-60px) scale(1.2); opacity: 0; }
+  }
+
+  /* ============ BOSS SHAKE ============ */
+  .shake { animation: shake 0.4s steps(4); }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    50% { transform: translateX(8px); }
+    75% { transform: translateX(-4px); }
+  }
+
+  /* ============ BOSS IDLE ANIM ============ */
+  .idle { animation: idle 2s steps(2) infinite; }
+  @keyframes idle {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+
+  /* ============ INVENTORY ============ */
+  .inv-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+  .inv-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px;
+    background: var(--bg-panel-2);
+    border: 2px solid var(--text-dim);
+    font-size: 16px;
+  }
+  .inv-item .icon { font-size: 22px; margin-right: 8px; }
+  .inv-item .name { flex: 1; }
+  .inv-item .qty { color: var(--neon-yellow); font-family: 'Press Start 2P', monospace; font-size: 9px; }
+  .inv-item button { font-family: 'Press Start 2P', monospace; font-size: 8px; padding: 4px 6px; background: var(--neon-cyan); color: var(--bg-deep); }
+
+  /* ============ DIALOG / OVERLAY ============ */
+  .overlay {
+    position: absolute; inset: 0;
+    background: rgba(10, 0, 20, 0.92);
+    display: none;
+    align-items: center; justify-content: center;
+    z-index: 50;
+    padding: 16px;
+  }
+  .overlay.active { display: flex; }
+  .overlay-content {
+    width: 100%;
+    max-width: 380px;
+    background: var(--bg-panel);
+    border: 4px solid var(--neon-yellow);
+    padding: 16px;
+    box-shadow: 0 0 0 4px var(--bg-deep), 0 0 0 8px var(--neon-magenta);
+  }
+  .overlay-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 12px;
+    color: var(--neon-yellow);
+    text-align: center;
+    margin-bottom: 12px;
+  }
+
+  /* ============ VICTORY / GAME OVER ============ */
+  .ending {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center;
+    gap: 20px;
+  }
+  .ending h2 { font-size: 24px; }
+  .ending.victory h2 { color: var(--neon-yellow); text-shadow: 2px 2px 0 var(--neon-magenta); }
+  .ending.gameover h2 { color: var(--neon-red); text-shadow: 2px 2px 0 var(--bg-deep); }
+  .ending p { font-size: 20px; color: var(--text-dim); padding: 0 12px; }
+
+  /* ============ SCROLLBARS ============ */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg-deep); }
+  ::-webkit-scrollbar-thumb { background: var(--neon-magenta); }
+
+  /* ============ FLEX HELPERS ============ */
+  .row { display: flex; gap: 8px; align-items: center; }
+  .col { display: flex; flex-direction: column; gap: 8px; }
+  .grow { flex: 1; }
+  .center { text-align: center; }
+  .gap-sm { gap: 6px; }
+  .mt { margin-top: 8px; }
+  .mb { margin-bottom: 8px; }
+
+  /* ============ ROOM ICONS BG ============ */
+  .floor-bg-1 { background: radial-gradient(circle at 30% 70%, #2d1b4e 0%, #0a0014 100%); }
+  .floor-bg-2 { background: radial-gradient(circle at 70% 30%, #1b3d4e 0%, #0a0014 100%); }
+  .floor-bg-3 { background: radial-gradient(circle at 50% 50%, #1b4e2d 0%, #0a0014 100%); }
+  .floor-bg-4 { background: radial-gradient(circle at 30% 30%, #4e1b1b 0%, #0a0014 100%); }
+  .floor-bg-5 { background: radial-gradient(circle at 50% 50%, #4e1b3d 0%, #0a0014 100%); animation: bossPulse 4s ease-in-out infinite; }
+  @keyframes bossPulse {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.5) hue-rotate(20deg); }
+  }
+
+  /* ============ CHOICES LIST ============ */
+  .choices { display: flex; flex-direction: column; gap: 6px; }
+
+  /* ============ FLASH ============ */
+  .flash-hit { animation: flashHit 0.3s steps(2); }
+  @keyframes flashHit {
+    0%, 100% { filter: none; }
+    50% { filter: brightness(2) hue-rotate(180deg); }
+  }
+
+  /* ============ MOBILE ============ */
+  @media (max-height: 700px) {
+    .logo { font-size: 22px; }
+    .room-art { min-height: 100px; }
+    .boss-area { min-height: 150px; }
+  }
+
+  /* ============ CLOUD PANEL ============ */
+  .cloud-panel {
+    margin-top: 16px;
+    padding: 10px 12px;
+    background: var(--bg-panel);
+    border: 2px solid var(--neon-cyan);
+    box-shadow: 3px 3px 0 var(--neon-magenta);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 320px;
+    margin-left: auto;
+    margin-right: auto;
+    width: 100%;
+  }
+  .cloud-status {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    text-align: center;
+    line-height: 1.4;
+    word-break: break-all;
+  }
+  .cloud-status.online { color: var(--neon-green); }
+  .cloud-status.offline { color: var(--text-dim); }
+  .cloud-status.syncing { color: var(--neon-yellow); animation: blink 1s steps(2) infinite; }
+  .cloud-btn-mini {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    padding: 8px 10px;
+    background: var(--bg-panel-2);
+    color: var(--text);
+    border: 2px solid var(--neon-cyan);
+    box-shadow: 2px 2px 0 var(--neon-magenta);
+  }
+  .cloud-btn-mini:hover { background: var(--neon-cyan); color: var(--bg-deep); }
+
+  /* Sync indicator floater (top right while playing) */
+  #sync-indicator {
+    position: fixed;
+    top: 8px; right: 8px;
+    z-index: 500;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    padding: 4px 8px;
+    background: var(--bg-deep);
+    border: 2px solid var(--neon-cyan);
+    color: var(--neon-cyan);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  #sync-indicator.show { opacity: 1; }
+
+  /* Conflict UI */
+  .conflict-row {
+    background: var(--bg-panel-2);
+    border: 2px solid var(--text-dim);
+    padding: 10px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: border-color 0.1s;
+  }
+  .conflict-row:hover { border-color: var(--neon-yellow); }
+  .conflict-row .label {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    color: var(--neon-cyan);
+    margin-bottom: 4px;
+  }
+  .conflict-row .meta {
+    font-size: 16px;
+    line-height: 1.3;
+  }
+  .conflict-row .when {
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+</style>
+</head>
+<body>
+<div id="crt"></div>
+<div id="app">
+
+  <!-- ============== TITLE SCREEN ============== -->
+  <div id="title-screen" class="screen active">
+    <div class="logo">RETRO</div>
+    <div class="logo">QUEST</div>
+    <div class="logo-sub">⚔ THE BACKLOG DUNGEON ⚔</div>
+    <div id="title-hero"></div>
+    <div class="press-start" id="press-start">▶ PRESS START</div>
+    <div class="credits">v1.0 — A Scuderia Production</div>
+  </div>
+
+  <!-- ============== MENU ============== -->
+  <div id="menu-screen" class="screen">
+    <h2 class="pixel center" style="font-size:14px;color:var(--neon-yellow);margin-bottom:20px;">━ MAIN MENU ━</h2>
+    <div class="btn-row" style="max-width:280px;margin:0 auto;width:100%;">
+      <button class="btn primary" data-action="new-game">NEW GAME</button>
+      <button class="btn" data-action="continue" id="continue-btn">CONTINUE</button>
+      <button class="btn" data-action="how-to-play">HOW TO PLAY</button>
+      <button class="btn danger" data-action="erase-save" id="erase-btn">ERASE SAVE</button>
+    </div>
+
+    <div class="cloud-panel" id="cloud-panel">
+      <div class="cloud-status offline" id="cloud-status">⊘ OFFLINE MODE — Local save only</div>
+      <button class="cloud-btn-mini" id="cloud-btn" data-action="cloud-signin">☁ SIGN IN TO SYNC</button>
+    </div>
+
+    <div class="vt center" style="margin-top:20px;color:var(--text-dim);">
+      <p>You fell asleep at 4 AM…</p>
+      <p>You woke up <span style="color:var(--neon-magenta)">trapped</span></p>
+      <p>inside your own backlog.</p>
+    </div>
+  </div>
+
+  <!-- ============== HOW TO PLAY ============== -->
+  <div id="howto-screen" class="screen">
+    <h2 class="pixel center" style="font-size:14px;color:var(--neon-cyan);margin-bottom:16px;">━ HOW TO PLAY ━</h2>
+    <div class="vt" style="line-height:1.3;flex:1;overflow-y:auto;padding:8px;background:var(--bg-panel);border:3px solid var(--neon-cyan);">
+      <p style="color:var(--neon-yellow)">▶ THE QUEST</p>
+      <p>Defeat <span style="color:var(--neon-magenta)">5 boss parodies</span> to escape the Backlog Dungeon and finish your games.</p>
+      <br/>
+      <p style="color:var(--neon-yellow)">▶ COMBAT</p>
+      <p><span style="color:var(--neon-cyan)">ATTACK</span> — Land hits with the Power Meter mini-game. Stop the cursor on the YELLOW zone for a CRITICAL.</p>
+      <p><span style="color:var(--neon-cyan)">DEFEND</span> — Halve incoming damage next turn.</p>
+      <p><span style="color:var(--neon-cyan)">SPECIAL</span> — Costs MP. Big damage or class effect.</p>
+      <p><span style="color:var(--neon-cyan)">ITEM</span> — Use potions from your inventory.</p>
+      <br/>
+      <p style="color:var(--neon-yellow)">▶ SAVE</p>
+      <p>The game auto-saves after each boss. Pick CONTINUE on the menu to resume.</p>
+      <br/>
+      <p style="color:var(--neon-yellow)">▶ TIP</p>
+      <p>Each class is built different. KNIGHT tanks. MAGE nukes. ROGUE crits.</p>
+    </div>
+    <button class="btn mt" data-action="back-menu">◀ BACK</button>
+  </div>
+
+  <!-- ============== CLASS SELECT ============== -->
+  <div id="class-screen" class="screen">
+    <h2 class="pixel center" style="font-size:13px;color:var(--neon-yellow);margin-bottom:14px;">━ CHOOSE YOUR CLASS ━</h2>
+    <div class="col" style="flex:1;">
+      <div class="class-card" data-class="knight">
+        <div class="row" style="width:100%;align-items:center;gap:12px;">
+          <div id="sprite-knight" style="flex-shrink:0;"></div>
+          <div style="flex:1;text-align:left;">
+            <div class="name">KNIGHT</div>
+            <div class="desc">Iron-clad. Eats damage for breakfast.</div>
+            <div class="stats">HP 120 · ATK 14 · MP 20</div>
+          </div>
+        </div>
+      </div>
+      <div class="class-card" data-class="mage">
+        <div class="row" style="width:100%;align-items:center;gap:12px;">
+          <div id="sprite-mage" style="flex-shrink:0;"></div>
+          <div style="flex:1;text-align:left;">
+            <div class="name">MAGE</div>
+            <div class="desc">Glass cannon. Big spells, small HP.</div>
+            <div class="stats">HP 80 · ATK 10 · MP 60</div>
+          </div>
+        </div>
+      </div>
+      <div class="class-card" data-class="rogue">
+        <div class="row" style="width:100%;align-items:center;gap:12px;">
+          <div id="sprite-rogue" style="flex-shrink:0;"></div>
+          <div style="flex:1;text-align:left;">
+            <div class="name">ROGUE</div>
+            <div class="desc">Fast. Slippery. Crit machine.</div>
+            <div class="stats">HP 95 · ATK 16 · MP 30</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row mt" style="gap:8px;">
+      <button class="btn" data-action="back-menu" style="flex:1;">◀ BACK</button>
+      <button class="btn primary" id="confirm-class" disabled style="flex:2;">CONFIRM ▶</button>
+    </div>
+  </div>
+
+  <!-- ============== DUNGEON SCREEN ============== -->
+  <div id="dungeon-screen" class="screen">
+    <div class="hud">
+      <div class="stats-mini">
+        <span class="lvl">LV<span id="hud-lvl">1</span></span>
+        <span class="floor">F<span id="hud-floor">1</span></span>
+        <span class="gold">$<span id="hud-gold">0</span></span>
+      </div>
+      <button class="btn" data-action="open-menu" style="font-size:8px;padding:4px 8px;box-shadow:2px 2px 0 var(--neon-magenta);">≡ MENU</button>
+    </div>
+    <div class="row gap-sm mb">
+      <span class="pixel" style="font-size:8px;width:24px;color:var(--neon-red);">HP</span>
+      <div class="bar hp grow"><div class="bar-fill" id="hud-hp-fill"></div><div class="bar-label" id="hud-hp-label"></div></div>
+    </div>
+    <div class="row gap-sm mb">
+      <span class="pixel" style="font-size:8px;width:24px;color:var(--neon-cyan);">MP</span>
+      <div class="bar mp grow"><div class="bar-fill" id="hud-mp-fill"></div><div class="bar-label" id="hud-mp-label"></div></div>
+    </div>
+    <div class="row gap-sm mb">
+      <span class="pixel" style="font-size:8px;width:24px;color:var(--neon-yellow);">XP</span>
+      <div class="bar xp grow"><div class="bar-fill" id="hud-xp-fill"></div><div class="bar-label" id="hud-xp-label"></div></div>
+    </div>
+
+    <div class="dungeon-room" id="dungeon-room">
+      <div class="room-bg" id="room-bg"></div>
+      <div class="room-content">
+        <div class="room-title" id="room-title">F1 — PIXEL PLAINS</div>
+        <div class="room-art" id="room-art"></div>
+        <div class="narration" id="dungeon-narration">
+          <div class="speaker">SYSTEM</div>
+          <div id="dungeon-text">A door pulses with magenta light. Something waits beyond.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="choices mt" id="dungeon-choices"></div>
+  </div>
+
+  <!-- ============== COMBAT SCREEN ============== -->
+  <div id="combat-screen" class="screen">
+    <div class="hud">
+      <div class="stats-mini">
+        <span class="lvl">LV<span id="c-lvl">1</span></span>
+        <span class="floor">⚔ BATTLE</span>
+      </div>
+    </div>
+
+    <div class="combat-arena">
+      <div class="boss-area" id="boss-area">
+        <div class="boss-name" id="boss-name">BOSS</div>
+        <div class="boss-sprite-wrap" id="boss-sprite-wrap">
+          <div id="boss-sprite" class="idle"></div>
+        </div>
+        <div class="boss-bar-wrap">
+          <div class="row gap-sm">
+            <span class="pixel" style="font-size:8px;width:24px;color:var(--neon-red);">HP</span>
+            <div class="bar boss grow"><div class="bar-fill" id="boss-hp-fill"></div><div class="bar-label" id="boss-hp-label"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="player-area">
+        <div id="player-sprite-mini"></div>
+        <div class="player-info">
+          <div style="color:var(--neon-yellow);" id="player-name-display">HERO</div>
+          <div class="row gap-sm">
+            <span class="pixel" style="font-size:7px;width:18px;color:var(--neon-red);">HP</span>
+            <div class="bar hp grow" style="height:10px;"><div class="bar-fill" id="c-hp-fill"></div></div>
+            <span class="pixel" style="font-size:7px;" id="c-hp-text"></span>
+          </div>
+          <div class="row gap-sm" style="margin-top:3px;">
+            <span class="pixel" style="font-size:7px;width:18px;color:var(--neon-cyan);">MP</span>
+            <div class="bar mp grow" style="height:10px;"><div class="bar-fill" id="c-mp-fill"></div></div>
+            <span class="pixel" style="font-size:7px;" id="c-mp-text"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="log" id="combat-log"></div>
+
+      <div id="combat-actions">
+        <div class="btn-grid">
+          <button class="btn" data-combat="attack">⚔ ATTACK</button>
+          <button class="btn" data-combat="defend">🛡 DEFEND</button>
+          <button class="btn" data-combat="special">✦ SPECIAL</button>
+          <button class="btn" data-combat="item">▣ ITEM</button>
+        </div>
+      </div>
+
+      <div id="power-meter-container" style="display:none;">
+        <p class="pixel center" style="font-size:9px;color:var(--neon-yellow);margin-bottom:6px;">▼ STOP THE BAR ▼</p>
+        <div class="power-meter" id="power-meter">
+          <div class="power-zones">
+            <div class="zone-miss"></div>
+            <div class="zone-hit"></div>
+            <div class="zone-crit"></div>
+            <div class="zone-hit"></div>
+            <div class="zone-miss"></div>
+          </div>
+          <div class="power-cursor" id="power-cursor"></div>
+        </div>
+        <button class="btn primary" id="power-stop" style="width:100%;">⚔ STRIKE!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== ENDING ============== -->
+  <div id="ending-screen" class="screen">
+    <div class="ending" id="ending-content"></div>
+  </div>
+
+  <!-- ============== OVERLAYS ============== -->
+  <div class="overlay" id="overlay-menu">
+    <div class="overlay-content">
+      <div class="overlay-title">━ PAUSE ━</div>
+      <div class="btn-row">
+        <button class="btn" data-action="show-inv">INVENTORY</button>
+        <button class="btn" data-action="show-stats">CHARACTER</button>
+        <button class="btn" data-action="manual-save">SAVE</button>
+        <button class="btn danger" data-action="quit-to-menu">QUIT TO MENU</button>
+        <button class="btn primary" data-action="close-overlay">▶ RESUME</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay-inv">
+    <div class="overlay-content">
+      <div class="overlay-title">━ INVENTORY ━</div>
+      <div class="inv-grid" id="inv-list"></div>
+      <button class="btn mt" data-action="close-overlay" style="width:100%;">◀ BACK</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay-stats">
+    <div class="overlay-content">
+      <div class="overlay-title">━ CHARACTER ━</div>
+      <div id="stats-body" class="vt" style="line-height:1.4;"></div>
+      <button class="btn mt" data-action="close-overlay" style="width:100%;">◀ BACK</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay-confirm">
+    <div class="overlay-content">
+      <div class="overlay-title" id="confirm-title">━ CONFIRM ━</div>
+      <p class="vt center mb" id="confirm-text"></p>
+      <div class="row" style="gap:8px;">
+        <button class="btn" data-action="confirm-no" style="flex:1;">NO</button>
+        <button class="btn danger" data-action="confirm-yes" style="flex:1;">YES</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay-levelup">
+    <div class="overlay-content">
+      <div class="overlay-title" style="color:var(--neon-yellow);">★ LEVEL UP ★</div>
+      <div id="levelup-body" class="vt center" style="line-height:1.4;"></div>
+      <button class="btn primary mt" data-action="close-overlay" style="width:100%;">CONTINUE ▶</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay-conflict">
+    <div class="overlay-content">
+      <div class="overlay-title">━ SAVE CONFLICT ━</div>
+      <p class="vt center mb" style="font-size:18px;">Two saves found. Pick one.<br/><span style="color:var(--text-dim);font-size:14px;">The other will be overwritten.</span></p>
+      <div id="conflict-cloud" class="conflict-row">
+        <div class="label">☁ CLOUD SAVE</div>
+        <div class="meta" id="conflict-cloud-meta"></div>
+        <div class="when" id="conflict-cloud-when"></div>
+      </div>
+      <div id="conflict-local" class="conflict-row">
+        <div class="label">▣ LOCAL SAVE</div>
+        <div class="meta" id="conflict-local-meta"></div>
+        <div class="when" id="conflict-local-when"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div id="sync-indicator">☁ SYNCING…</div>
+
+<script>
+/* ====================================================================
+   RETRO-QUEST: THE BACKLOG DUNGEON
+   Single-file, deployable to Netlify by uploading this index.html
+   ==================================================================== */
+
+/* ==================== AUDIO (Web Audio API chiptune) ==================== */
+const Audio = (() => {
+  let ctx = null;
+  function getCtx() {
+    if (!ctx) {
+      try { ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+      catch (e) { return null; }
+    }
+    return ctx;
+  }
+  function blip(freq, dur, type = 'square', vol = 0.08) {
+    const c = getCtx(); if (!c) return;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+    o.connect(g).connect(c.destination);
+    o.start(); o.stop(c.currentTime + dur);
+  }
+  function sweep(f1, f2, dur, type = 'square', vol = 0.08) {
+    const c = getCtx(); if (!c) return;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f1, c.currentTime);
+    o.frequency.exponentialRampToValueAtTime(f2, c.currentTime + dur);
+    g.gain.setValueAtTime(vol, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+    o.connect(g).connect(c.destination);
+    o.start(); o.stop(c.currentTime + dur);
+  }
+  return {
+    select: () => blip(660, 0.08),
+    confirm: () => { blip(523, 0.05); setTimeout(() => blip(784, 0.1), 60); },
+    cancel: () => blip(220, 0.1),
+    hit: () => sweep(880, 220, 0.15, 'sawtooth', 0.1),
+    crit: () => { sweep(440, 1760, 0.08); setTimeout(() => sweep(880, 220, 0.15, 'sawtooth', 0.12), 80); },
+    hurt: () => sweep(220, 80, 0.2, 'square', 0.1),
+    heal: () => { blip(523, 0.08); setTimeout(() => blip(659, 0.08), 80); setTimeout(() => blip(784, 0.12), 160); },
+    levelup: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => blip(f, 0.12), i * 100)); },
+    victory: () => { [392, 523, 659, 784, 1046].forEach((f, i) => setTimeout(() => blip(f, 0.15, 'square', 0.08), i * 120)); },
+    gameover: () => { [392, 349, 311, 261, 220].forEach((f, i) => setTimeout(() => blip(f, 0.25, 'sawtooth', 0.08), i * 150)); },
+    boss: () => { blip(80, 0.5, 'sawtooth', 0.12); setTimeout(() => blip(60, 0.4, 'sawtooth', 0.12), 200); }
+  };
+})();
+
+/* ==================== SAVE SYSTEM (local + cloud sync) ==================== */
+const SAVE_KEY = 'retro_quest_save_v1';
+
+const LocalStore = {
+  save(data) {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); return true; }
+    catch (e) { console.warn('Local save failed:', e); return false; }
+  },
+  load() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  },
+  clear() {
+    try { localStorage.removeItem(SAVE_KEY); return true; }
+    catch (e) { return false; }
+  },
+  has() { return !!this.load(); }
+};
+
+const CloudSync = {
+  identity: null,
+  user: null,
+  ready: false,
+  pushing: false,
+  pushQueue: null,
+
+  init() {
+    if (typeof window === 'undefined' || !window.netlifyIdentity) {
+      // Identity widget not available (offline / not deployed). Stay local-only.
+      this.ready = true;
+      return;
+    }
+    this.identity = window.netlifyIdentity;
+
+    this.identity.on('init', user => {
+      this.ready = true;
+      this.user = user || null;
+      updateAuthUI(this.user);
+      // If already logged in on init (returning user), do a soft reconciliation
+      if (this.user) this.reconcileOnLogin(true);
+    });
+    this.identity.on('login', user => {
+      this.user = user;
+      this.identity.close();
+      updateAuthUI(user);
+      this.reconcileOnLogin(false);
+    });
+    this.identity.on('logout', () => {
+      this.user = null;
+      updateAuthUI(null);
+      refreshMenu();
+    });
+    this.identity.on('error', err => {
+      console.warn('Identity error', err);
+    });
+    this.identity.init();
+  },
+
+  isAuthed() { return !!this.user; },
+
+  async getToken() {
+    if (!this.identity || !this.user) return null;
+    try {
+      const u = this.identity.currentUser();
+      if (!u) return null;
+      return await u.jwt();
+    } catch (e) { return null; }
+  },
+
+  async pull() {
+    const token = await this.getToken();
+    if (!token) return null;
+    showSyncIndicator('☁ LOADING…');
+    try {
+      const res = await fetch('/os/apps/retroquest/api/save', { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) return null;
+      const json = await res.json();
+      return json.save || null;
+    } catch (e) { return null; }
+    finally { hideSyncIndicator(); }
+  },
+
+  push(data) {
+    // Fire-and-forget. Coalesces concurrent pushes.
+    if (!this.user) return;
+    if (this.pushing) {
+      this.pushQueue = data;
+      return;
+    }
+    this.pushing = true;
+    showSyncIndicator('☁ SAVING…');
+    (async () => {
+      try {
+        const token = await this.getToken();
+        if (!token) return;
+        await fetch('/os/apps/retroquest/api/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ save: data })
+        });
+      } catch (e) { console.warn('Cloud push failed:', e); }
+      finally {
+        this.pushing = false;
+        hideSyncIndicator();
+        if (this.pushQueue) {
+          const queued = this.pushQueue;
+          this.pushQueue = null;
+          this.push(queued);
+        }
+      }
+    })();
+  },
+
+  async clearCloud() {
+    const token = await this.getToken();
+    if (!token) return;
+    try {
+      await fetch('/os/apps/retroquest/api/save', { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    } catch (e) {}
+  },
+
+  async reconcileOnLogin(silent) {
+    showSyncIndicator('☁ SYNCING…');
+    const cloud = await this.pull();
+    const local = LocalStore.load();
+    hideSyncIndicator();
+
+    if (!cloud && !local) { refreshMenu(); return; }
+    if (cloud && !local) {
+      // Cloud only -> adopt cloud
+      LocalStore.save(cloud);
+      refreshMenu();
+      flashToast('☁ Cloud save loaded', 'green');
+      return;
+    }
+    if (!cloud && local) {
+      // Local only -> push to cloud
+      this.push(local);
+      refreshMenu();
+      if (!silent) flashToast('☁ Local save uploaded', 'green');
+      return;
+    }
+    // Both exist
+    if (savesEqual(cloud, local)) { refreshMenu(); return; }
+    // Compare progress: bossesDefeated count first, then savedAt timestamp
+    const cloudProgress = (cloud.bossesDefeated || []).length;
+    const localProgress = (local.bossesDefeated || []).length;
+    if (cloudProgress === localProgress && (cloud._savedAt || 0) === (local._savedAt || 0)) {
+      refreshMenu(); return;
+    }
+    showConflict(cloud, local);
+  }
+};
+
+function savesEqual(a, b) {
+  try { return JSON.stringify(a) === JSON.stringify(b); } catch { return false; }
+}
+
+const Storage = {
+  save(data) {
+    data._savedAt = Date.now();
+    LocalStore.save(data);
+    if (CloudSync.isAuthed()) CloudSync.push(data);
+    return true;
+  },
+  load() { return LocalStore.load(); },
+  clear() {
+    LocalStore.clear();
+    if (CloudSync.isAuthed()) CloudSync.clearCloud();
+    return true;
+  },
+  has() { return LocalStore.has(); }
+};
+
+/* ==================== AUTH UI ==================== */
+function updateAuthUI(user) {
+  const status = document.getElementById('cloud-status');
+  const btn = document.getElementById('cloud-btn');
+  if (!status || !btn) return;
+  if (user) {
+    status.className = 'cloud-status online';
+    status.innerHTML = `☁ SYNCED<br/><span style="color:var(--text);font-size:8px;">${user.email || 'signed in'}</span>`;
+    btn.textContent = 'SIGN OUT';
+    btn.dataset.action = 'cloud-signout';
+  } else {
+    status.className = 'cloud-status offline';
+    status.textContent = '⊘ OFFLINE — Local save only';
+    btn.textContent = '☁ SIGN IN TO SYNC';
+    btn.dataset.action = 'cloud-signin';
+  }
+}
+
+function showSyncIndicator(text) {
+  const el = document.getElementById('sync-indicator');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.add('show');
+}
+function hideSyncIndicator() {
+  const el = document.getElementById('sync-indicator');
+  if (!el) return;
+  setTimeout(() => el.classList.remove('show'), 300);
+}
+
+function flashToast(message, color = 'green') {
+  const el = document.createElement('div');
+  el.className = 'pixel';
+  const bg = color === 'green' ? '#00ff88' : color === 'red' ? '#ff3355' : '#00f0ff';
+  el.style.cssText = `
+    position:fixed;top:20%;left:50%;transform:translateX(-50%);
+    background:${bg};color:#0a0014;
+    padding:10px 16px;font-size:10px;z-index:600;
+    border:3px solid #0a0014;box-shadow:4px 4px 0 #ff00aa;
+    max-width:80%;text-align:center;
+  `;
+  el.textContent = message;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1800);
+}
+
+/* ==================== CONFLICT UI ==================== */
+function showConflict(cloud, local) {
+  const fmt = (s) => {
+    const cls = (CLASSES[s.class] || {}).name || '?';
+    const floor = Math.min((s.floor || 0) + 1, 5);
+    const lvl = s.level || 1;
+    const bosses = (s.bossesDefeated || []).length;
+    return `${cls} · LV ${lvl} · F${floor} · ${bosses}/5 bosses`;
+  };
+  const when = (s) => {
+    if (!s._savedAt) return 'unknown date';
+    const d = new Date(s._savedAt);
+    const diff = Date.now() - s._savedAt;
+    if (diff < 60_000) return 'just now';
+    if (diff < 3600_000) return Math.floor(diff / 60_000) + ' min ago';
+    if (diff < 86_400_000) return Math.floor(diff / 3600_000) + ' hours ago';
+    return d.toLocaleDateString();
+  };
+
+  document.getElementById('conflict-cloud-meta').textContent = fmt(cloud);
+  document.getElementById('conflict-cloud-when').textContent = when(cloud);
+  document.getElementById('conflict-local-meta').textContent = fmt(local);
+  document.getElementById('conflict-local-when').textContent = when(local);
+
+  const cloudRow = document.getElementById('conflict-cloud');
+  const localRow = document.getElementById('conflict-local');
+
+  const pickCloud = () => {
+    cleanup();
+    LocalStore.save(cloud);
+    flashToast('☁ Using cloud save', 'green');
+    refreshMenu();
+  };
+  const pickLocal = () => {
+    cleanup();
+    CloudSync.push(local);
+    flashToast('▣ Using local save', 'green');
+    refreshMenu();
+  };
+  const cleanup = () => {
+    cloudRow.removeEventListener('click', pickCloud);
+    localRow.removeEventListener('click', pickLocal);
+    Overlay.hide('overlay-conflict');
+  };
+  cloudRow.addEventListener('click', pickCloud);
+  localRow.addEventListener('click', pickLocal);
+  Overlay.show('overlay-conflict');
+}
+
+/* ==================== PIXEL SPRITE RENDERER ====================
+   Builds 16x16 sprites from a string grid. Each character maps to a color. */
+function buildSprite(grid, palette, scale = 96) {
+  const wrap = document.createElement('div');
+  wrap.className = 'sprite';
+  wrap.style.width = scale + 'px';
+  wrap.style.height = scale + 'px';
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const ch = grid[y][x];
+      const cell = document.createElement('i');
+      cell.style.background = palette[ch] || 'transparent';
+      wrap.appendChild(cell);
+    }
+  }
+  return wrap;
+}
+
+/* ==================== SPRITE DEFINITIONS ==================== */
+const SPRITES = {
+  knight: [
+    '................',
+    '................',
+    '......aaaa......',
+    '.....acccca.....',
+    '....acccccca....',
+    '....cssssssc....',
+    '....csbbbbsc....',
+    '....cs....sc....',
+    '....csssssc.....',
+    '...wwccccww.....',
+    '...wwwbbwww.....',
+    '...wwbbbbww.....',
+    '...mwbbbbwm.....',
+    '...mwbbbbwm.....',
+    '...mm....mm.....',
+    '..ggg....ggg....'
+  ],
+  knight_pal: { a: '#a0a0a0', c: '#d0d0d0', s: '#fcd8a8', b: '#000', w: '#cc3333', m: '#666', g: '#444' },
+
+  mage: [
+    '................',
+    '......bbbb......',
+    '.....bbbbbb.....',
+    '....bbbbbbbb....',
+    '....bbssssbb....',
+    '.....ssssss.....',
+    '....fseyysef....',
+    '....ffssssff....',
+    '....ffwwwwff....',
+    '...fffwwwwfff...',
+    '...fffwwwwfff...',
+    '...ffggggggff...',
+    '....fgggggggf...',
+    '....m......m....',
+    '...mmm....mmm...',
+    '..gggg....gggg..'
+  ],
+  mage_pal: { b: '#3344aa', s: '#fcd8a8', f: '#5566cc', e: '#000', y: '#fff', w: '#ffaa00', g: '#2a3380', m: '#444' },
+
+  rogue: [
+    '................',
+    '......hhhh......',
+    '.....hhhhhh.....',
+    '....hhssssrh....',
+    '.....ssyyss.....',
+    '....hsssssss....',
+    '....hhwwwwhh....',
+    '....hhggggshh...',
+    '....hhggggshh...',
+    '....hwggggwh....',
+    '....mwggggwm....',
+    '....mwggggwm....',
+    '....mm....mm....',
+    '....mm....mm....',
+    '...gggg..gggg...',
+    '..gggggg.gggggg.'
+  ],
+  rogue_pal: { h: '#1a1a1a', s: '#fcd8a8', y: '#33ff77', r: '#cc0000', w: '#1a1a1a', g: '#440000', m: '#222' },
+
+  // BOSS SPRITES (16x16, scaled 2x in combat = 128px or 160px)
+
+  // 1. MARIU THE PLUMBER - Mario parody
+  mariu: [
+    '....rrrrrr......',
+    '...rrrrrrrr.....',
+    '...wwsss.r......',
+    '..wsasaasws.....',
+    '..wsabbasws.....',
+    '...sssssss......',
+    '..bbsssssbb.....',
+    '.bbbssssssbbb...',
+    '.bbbrrrrrrbbb...',
+    '.bb.rrrr..rb....',
+    '....bbssbb......',
+    '....bb..bb......',
+    '....bb..bb......',
+    '....bb..bb......',
+    '....yy..yy......',
+    '...yyyy.yyyy....'
+  ],
+  mariu_pal: { r: '#cc1111', w: '#fcd8a8', s: '#fcd8a8', a: '#fff', b: '#5d2f0f', y: '#5d2f0f' },
+
+  // 2. SONIK THE BLUE BLUR - Sonic parody
+  sonik: [
+    '...bbbbbbb......',
+    '..bbBBBBBBb.....',
+    '.bBBwbBBBBBb....',
+    'bBBwwbBBBBBBb...',
+    'bBBBwwBBBBBBb...',
+    'bBBBwwwBBBBBb...',
+    'bBBBwawaBBBBb...',
+    'bBBBwabbabBBb...',
+    '.bBBwwwwwBBb....',
+    '..bbbsssbBb.....',
+    '...rrrrrrrr.....',
+    '....rsssssr.....',
+    '....rsssssr.....',
+    '....yyyyyyy.....',
+    '...rryyyyrrr....',
+    '..rrr....rrr...'
+  ],
+  sonik_pal: { b: '#0033aa', B: '#3366ff', w: '#fcd8a8', a: '#000', r: '#cc1111', s: '#fff', y: '#fdb13a' },
+
+  // 3. LINQUE - Link/Zelda parody
+  linque: [
+    '......gggggg....',
+    '....ggggggggg...',
+    '...ggggsssgggg..',
+    '..gg.sssassg.g..',
+    '..gg.sabbassgg..',
+    '....ssssssss....',
+    '...gggssssggg...',
+    '..gggwwwwwggg...',
+    '..ggwwgggwwgg...',
+    '...gwgggggwg....',
+    '....wwwwwww.....',
+    '....bbssssbb....',
+    '....bb....bb....',
+    '....bb....bb....',
+    '....yy....yy....',
+    '...yyyy..yyyy...'
+  ],
+  linque_pal: { g: '#22aa44', s: '#fcd8a8', a: '#000', b: '#5d2f0f', w: '#33cc55', y: '#5d2f0f' },
+
+  // 4. MASTER CHEEZ - Master Chief parody
+  cheez: [
+    '...gggggggg.....',
+    '..ggggggggggg...',
+    '..gg.yyyyy..g...',
+    '..ggyyyyyyy.g...',
+    '...gyycccyy.....',
+    '...gyycccyy.....',
+    '....ggggggg.....',
+    '..ggggggggggg...',
+    '.gggggggggggggg.',
+    '.gg.gggggg..gg..',
+    '.gg.gggggg..gg..',
+    '.gg.gggggg..gg..',
+    '..g.gggggg..g...',
+    '....g....g......',
+    '...gg....gg.....',
+    '..ggg....ggg....'
+  ],
+  cheez_pal: { g: '#2a4a2a', y: '#3d6b3d', c: '#ff8800' },
+
+  // 5. GAN-DOOF, LORD OF BACKLOGS - Final boss
+  gandoof: [
+    '.rrrrrrrrrrrr...',
+    'rrkkkkkkkkkkrr..',
+    'rkkkkkkkkkkkkr..',
+    'rkkkrrrrrrkkkr..',
+    'rkkrwwwwwwrkkr..',
+    'rkkrwppppwrkkr..',
+    'rkkrwpYYpwrkkr..',
+    'rkkrwwppwwrkkr..',
+    'rkkkrrrrrrkkkr..',
+    'rkkkkmmmmkkkkr..',
+    '.rkkkmmmmkkkr...',
+    '.rkkkkkkkkkkr...',
+    'rrkkkkkkkkkkrr..',
+    'rkkrrrrrrrrkkr..',
+    'rkr..........rkr',
+    'rr.............r'
+  ],
+  gandoof_pal: { r: '#330033', k: '#1a0014', w: '#aa0066', p: '#ff00aa', Y: '#ffff00', m: '#660033' }
+};
+
+function gridToPalette(spriteId) {
+  return SPRITES[spriteId + '_pal'] || {};
+}
+
+/* ==================== GAME DATA ==================== */
+const CLASSES = {
+  knight: {
+    name: 'KNIGHT',
+    hp: 120, mp: 20, atk: 14, def: 8, spd: 4,
+    specialName: 'SHIELD BASH',
+    specialDesc: 'Heavy strike + stuns boss next turn.',
+    specialCost: 12,
+    specialDamage: (atk) => atk * 2.2,
+    specialEffect: 'stun',
+    sprite: 'knight'
+  },
+  mage: {
+    name: 'MAGE',
+    hp: 80, mp: 60, atk: 10, def: 4, spd: 6,
+    specialName: 'PIXEL BLAST',
+    specialDesc: 'Magical AoE — massive damage.',
+    specialCost: 18,
+    specialDamage: (atk) => atk * 3.5,
+    specialEffect: null,
+    sprite: 'mage'
+  },
+  rogue: {
+    name: 'ROGUE',
+    hp: 95, mp: 30, atk: 16, def: 5, spd: 9,
+    specialName: 'SHADOW STRIKE',
+    specialDesc: 'Always crits + extra hit.',
+    specialCost: 14,
+    specialDamage: (atk) => atk * 2.5,
+    specialEffect: 'doublehit',
+    sprite: 'rogue'
+  }
+};
+
+const BOSSES = [
+  {
+    id: 'mariu',
+    name: 'MARIU THE PLUMBER',
+    title: 'F1 — PIXEL PLAINS',
+    bgClass: 'floor-bg-1',
+    hp: 60, atk: 12, def: 2,
+    intro: "It's-a me! You haven't finished my game in 12 years! HOW DARE YOU!",
+    attacks: [
+      { name: 'JUMP STOMP', dmg: [10, 16], msg: 'Mariu hops on your head. WAHOO!' },
+      { name: 'FIREBALL', dmg: [12, 18], msg: 'A pixelated fireball whips past!' },
+      { name: 'PIPE SLAM', dmg: [8, 14], msg: 'Mariu chucks a green pipe.' }
+    ],
+    deathLine: "Mama mia… save state… needed…",
+    xp: 50, gold: 30,
+    drop: { id: 'pot_hp_m', qty: 1 }
+  },
+  {
+    id: 'sonik',
+    name: 'SONIK THE BLUE BLUR',
+    title: 'F2 — SPEED ZONE',
+    bgClass: 'floor-bg-2',
+    hp: 85, atk: 14, def: 3,
+    intro: "You're TOO SLOW! I'm already on chapter 4 and you're still buffering!",
+    attacks: [
+      { name: 'SPIN DASH', dmg: [13, 19], msg: 'Sonik curls into a blue ball of pain.' },
+      { name: 'HOMING ATTACK', dmg: [10, 16], msg: 'He homes in like a guided missile!' },
+      { name: 'CHILI DOG', dmg: [6, 10], msg: 'He throws… a half-eaten chili dog?' }
+    ],
+    deathLine: "Aw man, gotta… go… slow…",
+    xp: 80, gold: 50,
+    drop: { id: 'pot_mp_m', qty: 1 }
+  },
+  {
+    id: 'linque',
+    name: 'LINQUE OF KOPPA',
+    title: 'F3 — FOREST OF FORGOTTEN SAVES',
+    bgClass: 'floor-bg-3',
+    hp: 110, atk: 16, def: 5,
+    intro: "Hyaa! Hyup! Yah! [the silent protagonist refuses to negotiate]",
+    attacks: [
+      { name: 'SPIN ATTACK', dmg: [14, 22], msg: 'Linque spins like a top of doom.' },
+      { name: 'BOMB ARROW', dmg: [16, 24], msg: 'He fires an explosive arrow!' },
+      { name: 'HOOKSHOT', dmg: [10, 14], msg: 'Hookshot grabs you and yanks!' },
+      { name: 'POT THROW', dmg: [6, 10], msg: 'He throws a clay pot at your face.' }
+    ],
+    deathLine: "...HYAA. (translation: 'gg').",
+    xp: 120, gold: 80,
+    drop: { id: 'elixir', qty: 1 }
+  },
+  {
+    id: 'cheez',
+    name: 'MASTER CHEEZ',
+    title: 'F4 — UNFINISHED CAMPAIGN',
+    bgClass: 'floor-bg-4',
+    hp: 150, atk: 18, def: 6,
+    intro: "Sir. You haven't finished the campaign. The Covenant requires a refund.",
+    attacks: [
+      { name: 'PLASMA RIFLE', dmg: [14, 20], msg: 'Plasma bolts melt your pixels.' },
+      { name: 'STICKY GRENADE', dmg: [18, 26], msg: 'A grenade sticks to your sprite. RUN.' },
+      { name: 'WARTHOG RAM', dmg: [16, 22], msg: 'He runs you over with a Warthog!' },
+      { name: 'MELEE', dmg: [12, 16], msg: 'Master Cheez pistol-whips you.' }
+    ],
+    deathLine: "Wake me… when you finish… the legendary difficulty…",
+    xp: 180, gold: 120,
+    drop: { id: 'pot_hp_l', qty: 2 }
+  },
+  {
+    id: 'gandoof',
+    name: 'GAN-DOOF, LORD OF BACKLOGS',
+    title: 'F5 — THE THRONE OF UNFINISHED GAMES',
+    bgClass: 'floor-bg-5',
+    hp: 220, atk: 22, def: 8,
+    intro: "I AM THE BACKLOG INCARNATE. EVERY GAME YOU NEVER FINISHED LIVES IN ME. SUBMIT.",
+    attacks: [
+      { name: 'GUILT WAVE', dmg: [18, 26], msg: 'Waves of unfinished tutorials crash over you!' },
+      { name: 'STEAM SALE', dmg: [20, 30], msg: 'He hurls 70%-off shame missiles!' },
+      { name: 'NEW RELEASE', dmg: [22, 32], msg: 'A shiny new game appears. You hesitate. HE STRIKES.' },
+      { name: 'DLC OVERLOAD', dmg: [16, 24], msg: 'Endless DLC clutters your soul.' }
+    ],
+    deathLine: "The backlog… can never… be empty… you fool…",
+    xp: 500, gold: 999,
+    drop: null,
+    isFinal: true
+  }
+];
+
+const ITEMS = {
+  pot_hp_s: { name: 'POTION (S)', icon: '🧪', desc: 'Heal 30 HP', use: (s) => { s.hp = Math.min(s.maxHp, s.hp + 30); return 'Healed 30 HP!'; }, type: 'consumable' },
+  pot_hp_m: { name: 'POTION (M)', icon: '🧪', desc: 'Heal 60 HP', use: (s) => { s.hp = Math.min(s.maxHp, s.hp + 60); return 'Healed 60 HP!'; }, type: 'consumable' },
+  pot_hp_l: { name: 'MEGA POTION', icon: '⚗', desc: 'Heal 120 HP', use: (s) => { s.hp = Math.min(s.maxHp, s.hp + 120); return 'Healed 120 HP!'; }, type: 'consumable' },
+  pot_mp_s: { name: 'ETHER (S)', icon: '💎', desc: 'Restore 20 MP', use: (s) => { s.mp = Math.min(s.maxMp, s.mp + 20); return 'Restored 20 MP!'; }, type: 'consumable' },
+  pot_mp_m: { name: 'ETHER (M)', icon: '💎', desc: 'Restore 40 MP', use: (s) => { s.mp = Math.min(s.maxMp, s.mp + 40); return 'Restored 40 MP!'; }, type: 'consumable' },
+  elixir: { name: 'ELIXIR', icon: '✨', desc: 'Full HP & MP', use: (s) => { s.hp = s.maxHp; s.mp = s.maxMp; return 'Fully restored!'; }, type: 'consumable' }
+};
+
+/* ==================== GAME STATE ==================== */
+let state = null;
+function newState(className) {
+  const cls = CLASSES[className];
+  return {
+    class: className,
+    name: 'HERO',
+    level: 1,
+    xp: 0,
+    xpNext: 100,
+    gold: 0,
+    floor: 0, // 0 = before fight, increments after each boss kill
+    hp: cls.hp,
+    maxHp: cls.hp,
+    mp: cls.mp,
+    maxMp: cls.mp,
+    atk: cls.atk,
+    def: cls.def,
+    spd: cls.spd,
+    inventory: { pot_hp_s: 3, pot_mp_s: 2 },
+    bossesDefeated: [],
+    defending: false,
+    stunned: false
+  };
+}
+
+function xpForLevel(lvl) { return 100 * lvl + 50 * (lvl - 1) * lvl; }
+
+/* ==================== SCREEN MANAGEMENT ==================== */
+const Screens = {
+  show(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const el = document.getElementById(id);
+    if (el) el.classList.add('active');
+  }
+};
+
+const Overlay = {
+  show(id) { document.getElementById(id).classList.add('active'); },
+  hide(id) { document.getElementById(id).classList.remove('active'); },
+  hideAll() { document.querySelectorAll('.overlay').forEach(o => o.classList.remove('active')); }
+};
+
+/* ==================== INIT TITLE SPRITES ==================== */
+function initTitleSprites() {
+  const heroEl = document.getElementById('title-hero');
+  heroEl.innerHTML = '';
+  // Cycle through 3 hero sprites on title
+  const names = ['knight', 'mage', 'rogue'];
+  const pick = names[Math.floor(Math.random() * 3)];
+  heroEl.appendChild(buildSprite(SPRITES[pick], gridToPalette(pick), 96));
+
+  ['knight', 'mage', 'rogue'].forEach(c => {
+    const slot = document.getElementById('sprite-' + c);
+    if (slot) {
+      slot.innerHTML = '';
+      slot.appendChild(buildSprite(SPRITES[c], gridToPalette(c), 64));
+    }
+  });
+}
+
+/* ==================== HUD UPDATE ==================== */
+function updateHUD() {
+  if (!state) return;
+  document.getElementById('hud-lvl').textContent = state.level;
+  document.getElementById('hud-floor').textContent = Math.min(state.floor + 1, 5);
+  document.getElementById('hud-gold').textContent = state.gold;
+
+  const hpPct = (state.hp / state.maxHp) * 100;
+  document.getElementById('hud-hp-fill').style.width = hpPct + '%';
+  document.getElementById('hud-hp-label').textContent = `${state.hp}/${state.maxHp}`;
+
+  const mpPct = (state.mp / state.maxMp) * 100;
+  document.getElementById('hud-mp-fill').style.width = mpPct + '%';
+  document.getElementById('hud-mp-label').textContent = `${state.mp}/${state.maxMp}`;
+
+  const xpPct = (state.xp / state.xpNext) * 100;
+  document.getElementById('hud-xp-fill').style.width = xpPct + '%';
+  document.getElementById('hud-xp-label').textContent = `${state.xp}/${state.xpNext}`;
+}
+
+function updateCombatHUD() {
+  document.getElementById('c-lvl').textContent = state.level;
+  const hpPct = (state.hp / state.maxHp) * 100;
+  document.getElementById('c-hp-fill').style.width = hpPct + '%';
+  document.getElementById('c-hp-text').textContent = `${state.hp}/${state.maxHp}`;
+  const mpPct = (state.mp / state.maxMp) * 100;
+  document.getElementById('c-mp-fill').style.width = mpPct + '%';
+  document.getElementById('c-mp-text').textContent = `${state.mp}/${state.maxMp}`;
+}
+
+/* ==================== DUNGEON FLOW ==================== */
+function enterDungeon() {
+  Screens.show('dungeon-screen');
+  const boss = BOSSES[state.floor];
+  document.getElementById('room-title').textContent = boss.title;
+  const bg = document.getElementById('room-bg');
+  bg.className = 'room-bg ' + boss.bgClass;
+
+  // Show boss preview sprite in room art
+  const art = document.getElementById('room-art');
+  art.innerHTML = '';
+  const sp = buildSprite(SPRITES[boss.id], gridToPalette(boss.id), 128);
+  sp.classList.add('idle');
+  sp.style.opacity = '0.5';
+  sp.style.filter = 'brightness(0.5) hue-rotate(20deg)';
+  art.appendChild(sp);
+
+  document.getElementById('dungeon-text').textContent = boss.intro;
+
+  const choices = document.getElementById('dungeon-choices');
+  choices.innerHTML = '';
+  const fightBtn = document.createElement('button');
+  fightBtn.className = 'btn primary';
+  fightBtn.textContent = `⚔ FIGHT ${boss.name.split(' ')[0]} ⚔`;
+  fightBtn.addEventListener('click', () => { Audio.confirm(); startCombat(); });
+  choices.appendChild(fightBtn);
+
+  // Optional: rest button
+  if (state.hp < state.maxHp || state.mp < state.maxMp) {
+    const restBtn = document.createElement('button');
+    restBtn.className = 'btn';
+    restBtn.textContent = '🌙 REST (-10 GOLD, +30 HP/MP)';
+    if (state.gold < 10) restBtn.disabled = true;
+    restBtn.addEventListener('click', () => {
+      if (state.gold < 10) return;
+      state.gold -= 10;
+      state.hp = Math.min(state.maxHp, state.hp + 30);
+      state.mp = Math.min(state.maxMp, state.mp + 30);
+      Audio.heal();
+      updateHUD();
+      enterDungeon();
+    });
+    choices.appendChild(restBtn);
+  }
+
+  updateHUD();
+}
+
+/* ==================== COMBAT ==================== */
+let combat = null;
+
+function startCombat() {
+  const boss = BOSSES[state.floor];
+  combat = {
+    boss: { ...boss, currentHp: boss.hp, maxHp: boss.hp, stunned: false },
+    log: [],
+    powerCursorPos: 0,
+    powerDir: 1,
+    powerInterval: null,
+    awaitingAction: true
+  };
+  state.defending = false;
+
+  Screens.show('combat-screen');
+  Audio.boss();
+
+  document.getElementById('boss-name').textContent = boss.name;
+  document.getElementById('player-name-display').textContent = CLASSES[state.class].name;
+
+  const bossSprite = document.getElementById('boss-sprite');
+  bossSprite.innerHTML = '';
+  bossSprite.appendChild(buildSprite(SPRITES[boss.id], gridToPalette(boss.id), 128));
+
+  const playerMini = document.getElementById('player-sprite-mini');
+  playerMini.innerHTML = '';
+  playerMini.appendChild(buildSprite(SPRITES[CLASSES[state.class].sprite], gridToPalette(CLASSES[state.class].sprite), 56));
+
+  updateCombatHUD();
+  updateBossHUD();
+  clearLog();
+  pushLog(`<span class="info">${boss.name}</span> appears!`);
+  pushLog(`"${boss.intro}"`);
+  showActions();
+}
+
+function updateBossHUD() {
+  const pct = (combat.boss.currentHp / combat.boss.maxHp) * 100;
+  document.getElementById('boss-hp-fill').style.width = pct + '%';
+  document.getElementById('boss-hp-label').textContent = `${combat.boss.currentHp}/${combat.boss.maxHp}`;
+}
+
+function clearLog() {
+  document.getElementById('combat-log').innerHTML = '';
+  combat.log = [];
+}
+function pushLog(html) {
+  combat.log.push(html);
+  if (combat.log.length > 6) combat.log.shift();
+  const el = document.getElementById('combat-log');
+  el.innerHTML = combat.log.map(l => `<p>${l}</p>`).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+function showActions() {
+  document.getElementById('combat-actions').style.display = '';
+  document.getElementById('power-meter-container').style.display = 'none';
+  combat.awaitingAction = true;
+  // Disable special if not enough MP
+  const cls = CLASSES[state.class];
+  document.querySelector('[data-combat="special"]').disabled = state.mp < cls.specialCost;
+  // Disable item if no usable items
+  const hasItems = Object.values(state.inventory || {}).some(q => q > 0);
+  document.querySelector('[data-combat="item"]').disabled = !hasItems;
+}
+
+function hideActions() {
+  document.getElementById('combat-actions').style.display = 'none';
+  combat.awaitingAction = false;
+}
+
+/* ----- POWER METER MINI-GAME ----- */
+function startPowerMeter(callback) {
+  hideActions();
+  document.getElementById('power-meter-container').style.display = '';
+  combat.powerCursorPos = 0;
+  combat.powerDir = 1;
+  const cursor = document.getElementById('power-cursor');
+  const meter = document.getElementById('power-meter');
+
+  const speed = 1.6 + state.floor * 0.3; // gets faster each floor
+  combat.powerInterval = setInterval(() => {
+    combat.powerCursorPos += combat.powerDir * speed;
+    if (combat.powerCursorPos >= 100) { combat.powerCursorPos = 100; combat.powerDir = -1; }
+    if (combat.powerCursorPos <= 0) { combat.powerCursorPos = 0; combat.powerDir = 1; }
+    cursor.style.left = `calc(${combat.powerCursorPos}% - 3px)`;
+  }, 16);
+
+  const stopBtn = document.getElementById('power-stop');
+  const handler = () => {
+    clearInterval(combat.powerInterval);
+    stopBtn.removeEventListener('click', handler);
+    document.getElementById('power-meter-container').style.display = 'none';
+    const pos = combat.powerCursorPos;
+    let result;
+    // Zones (% of bar): 0-20 miss | 20-40 hit | 40-60 crit | 60-80 hit | 80-100 miss
+    if (pos < 20 || pos > 80) result = 'miss';
+    else if (pos >= 40 && pos <= 60) result = 'crit';
+    else result = 'hit';
+    callback(result);
+  };
+  stopBtn.addEventListener('click', handler);
+}
+
+/* ----- ACTIONS ----- */
+function actionAttack() {
+  startPowerMeter(result => {
+    const cls = CLASSES[state.class];
+    let dmg = state.atk + Math.floor(Math.random() * 4);
+    if (result === 'miss') {
+      pushLog(`<span class="info">You swung… and missed!</span>`);
+      Audio.cancel();
+    } else if (result === 'crit') {
+      dmg = Math.floor(dmg * 2.2);
+      dmg = Math.max(1, dmg - combat.boss.def);
+      combat.boss.currentHp = Math.max(0, combat.boss.currentHp - dmg);
+      pushLog(`<span class="crit">★ CRITICAL HIT! ${dmg} dmg! ★</span>`);
+      Audio.crit();
+      shakeBoss();
+      floater(dmg, 'crit', 'boss-area');
+    } else {
+      dmg = Math.max(1, dmg - combat.boss.def);
+      combat.boss.currentHp = Math.max(0, combat.boss.currentHp - dmg);
+      pushLog(`<span class="dmg">You hit for ${dmg} dmg.</span>`);
+      Audio.hit();
+      shakeBoss();
+      floater(dmg, 'dmg', 'boss-area');
+    }
+    updateBossHUD();
+    if (combat.boss.currentHp <= 0) return setTimeout(victory, 700);
+    setTimeout(bossTurn, 700);
+  });
+}
+
+function actionDefend() {
+  state.defending = true;
+  pushLog(`<span class="info">You raise your guard.</span>`);
+  Audio.select();
+  hideActions();
+  setTimeout(bossTurn, 600);
+}
+
+function actionSpecial() {
+  const cls = CLASSES[state.class];
+  if (state.mp < cls.specialCost) return;
+  state.mp -= cls.specialCost;
+  updateCombatHUD();
+  pushLog(`<span class="info">${state.name} casts ${cls.specialName}!</span>`);
+  Audio.crit();
+
+  let dmg = Math.floor(cls.specialDamage(state.atk));
+  dmg = Math.max(1, dmg - combat.boss.def);
+
+  if (cls.specialEffect === 'doublehit') {
+    combat.boss.currentHp = Math.max(0, combat.boss.currentHp - dmg);
+    pushLog(`<span class="crit">First strike: ${dmg} dmg!</span>`);
+    floater(dmg, 'crit', 'boss-area');
+    shakeBoss();
+    setTimeout(() => {
+      const dmg2 = Math.max(1, Math.floor(dmg * 0.7));
+      combat.boss.currentHp = Math.max(0, combat.boss.currentHp - dmg2);
+      pushLog(`<span class="crit">Second strike: ${dmg2} dmg!</span>`);
+      floater(dmg2, 'crit', 'boss-area');
+      shakeBoss();
+      Audio.hit();
+      updateBossHUD();
+      if (combat.boss.currentHp <= 0) return setTimeout(victory, 700);
+      setTimeout(bossTurn, 700);
+    }, 400);
+    updateBossHUD();
+    return;
+  }
+
+  combat.boss.currentHp = Math.max(0, combat.boss.currentHp - dmg);
+  pushLog(`<span class="crit">${dmg} dmg!</span>`);
+  floater(dmg, 'crit', 'boss-area');
+  shakeBoss();
+
+  if (cls.specialEffect === 'stun') {
+    combat.boss.stunned = true;
+    pushLog(`<span class="info">${combat.boss.name.split(' ')[0]} is STUNNED!</span>`);
+  }
+
+  updateBossHUD();
+  if (combat.boss.currentHp <= 0) return setTimeout(victory, 700);
+  setTimeout(bossTurn, 800);
+}
+
+function actionItem() {
+  // Show inventory overlay; item use returns to combat
+  const list = document.getElementById('inv-list');
+  list.innerHTML = '';
+  const items = Object.entries(state.inventory).filter(([k, v]) => v > 0);
+  if (items.length === 0) {
+    list.innerHTML = '<p class="vt center">No items.</p>';
+  } else {
+    items.forEach(([id, qty]) => {
+      const def = ITEMS[id]; if (!def) return;
+      const row = document.createElement('div');
+      row.className = 'inv-item';
+      row.innerHTML = `
+        <span class="icon">${def.icon}</span>
+        <div class="name">
+          <div>${def.name}</div>
+          <div style="font-size:14px;color:var(--text-dim);">${def.desc}</div>
+        </div>
+        <span class="qty">x${qty}</span>
+        <button data-use="${id}">USE</button>
+      `;
+      list.appendChild(row);
+    });
+  }
+  Overlay.show('overlay-inv');
+
+  // Bind one-time
+  list.querySelectorAll('button[data-use]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-use');
+      const def = ITEMS[id];
+      const msg = def.use(state);
+      state.inventory[id]--;
+      Audio.heal();
+      pushLog(`<span class="heal">${msg}</span>`);
+      Overlay.hide('overlay-inv');
+      updateCombatHUD();
+      hideActions();
+      setTimeout(bossTurn, 500);
+    });
+  });
+}
+
+/* ----- BOSS TURN ----- */
+function bossTurn() {
+  if (combat.boss.currentHp <= 0) return victory();
+  if (combat.boss.stunned) {
+    pushLog(`<span class="info">${combat.boss.name.split(' ')[0]} is stunned and skips!</span>`);
+    combat.boss.stunned = false;
+    state.defending = false;
+    return setTimeout(showActions, 800);
+  }
+
+  const atk = combat.boss.attacks[Math.floor(Math.random() * combat.boss.attacks.length)];
+  let dmg = atk.dmg[0] + Math.floor(Math.random() * (atk.dmg[1] - atk.dmg[0] + 1));
+  dmg = Math.max(1, dmg - state.def);
+  if (state.defending) {
+    dmg = Math.max(1, Math.floor(dmg / 2));
+    pushLog(`<span class="info">You block half!</span>`);
+  }
+  state.hp = Math.max(0, state.hp - dmg);
+  pushLog(`<span class="info">${combat.boss.name.split(' ')[0]} uses ${atk.name}!</span>`);
+  pushLog(`${atk.msg}`);
+  pushLog(`<span class="dmg">You take ${dmg} dmg.</span>`);
+  Audio.hurt();
+  flashPlayer();
+  floater(dmg, 'dmg', 'player-area');
+
+  state.defending = false;
+  updateCombatHUD();
+
+  if (state.hp <= 0) return setTimeout(gameOver, 900);
+  setTimeout(showActions, 1000);
+}
+
+/* ----- VFX ----- */
+function shakeBoss() {
+  const el = document.getElementById('boss-sprite-wrap');
+  el.classList.remove('shake');
+  void el.offsetWidth;
+  el.classList.add('shake');
+}
+function flashPlayer() {
+  const el = document.getElementById('player-sprite-mini');
+  el.classList.remove('flash-hit');
+  void el.offsetWidth;
+  el.classList.add('flash-hit');
+}
+function floater(amount, type, parentSelector) {
+  const parent = document.querySelector('.' + parentSelector) || document.querySelector('#' + parentSelector) || document.body;
+  const target = (parentSelector === 'boss-area') ? document.getElementById('boss-area') : document.querySelector('.player-area');
+  if (!target) return;
+  const f = document.createElement('div');
+  f.className = 'floater ' + type;
+  f.textContent = (type === 'heal' ? '+' : '-') + amount;
+  f.style.left = (30 + Math.random() * 40) + '%';
+  f.style.top = '20%';
+  target.style.position = 'relative';
+  target.appendChild(f);
+  setTimeout(() => f.remove(), 1000);
+}
+
+/* ----- WIN / LOSE ----- */
+function victory() {
+  const boss = combat.boss;
+  Audio.victory();
+  pushLog(`<span class="crit">★ ${boss.name} DEFEATED! ★</span>`);
+  pushLog(`"${boss.deathLine}"`);
+  pushLog(`<span class="heal">+${boss.xp} XP, +${boss.gold} GOLD</span>`);
+
+  state.xp += boss.xp;
+  state.gold += boss.gold;
+  state.bossesDefeated.push(boss.id);
+
+  if (boss.drop) {
+    state.inventory[boss.drop.id] = (state.inventory[boss.drop.id] || 0) + boss.drop.qty;
+    const def = ITEMS[boss.drop.id];
+    pushLog(`<span class="heal">+${boss.drop.qty} ${def.name}</span>`);
+  }
+
+  // Level up?
+  let leveled = [];
+  while (state.xp >= state.xpNext) {
+    state.xp -= state.xpNext;
+    state.level++;
+    state.xpNext = xpForLevel(state.level);
+    const cls = CLASSES[state.class];
+    const hpUp = Math.floor(cls.hp * 0.15);
+    const mpUp = Math.floor(cls.mp * 0.15);
+    const atkUp = 2;
+    const defUp = 1;
+    state.maxHp += hpUp;
+    state.maxMp += mpUp;
+    state.atk += atkUp;
+    state.def += defUp;
+    state.hp = state.maxHp;
+    state.mp = state.maxMp;
+    leveled.push({ lvl: state.level, hpUp, mpUp, atkUp, defUp });
+  }
+
+  state.floor++;
+  Storage.save(state);
+
+  setTimeout(() => {
+    if (leveled.length > 0) {
+      Audio.levelup();
+      const last = leveled[leveled.length - 1];
+      const body = document.getElementById('levelup-body');
+      body.innerHTML = `
+        <p style="color:var(--neon-yellow);font-size:24px;">LV ${last.lvl}!</p>
+        <p>+${last.hpUp} MAX HP</p>
+        <p>+${last.mpUp} MAX MP</p>
+        <p>+${last.atkUp} ATK · +${last.defUp} DEF</p>
+        <p style="color:var(--neon-green);margin-top:8px;">Fully restored!</p>
+      `;
+      Overlay.show('overlay-levelup');
+      // After overlay closes, advance
+      const closeBtn = document.querySelector('#overlay-levelup [data-action="close-overlay"]');
+      const onClose = () => {
+        closeBtn.removeEventListener('click', onClose);
+        afterVictory(boss);
+      };
+      closeBtn.addEventListener('click', onClose);
+    } else {
+      afterVictory(boss);
+    }
+  }, 1500);
+}
+
+function afterVictory(boss) {
+  if (boss.isFinal) return showVictoryEnding();
+  enterDungeon();
+}
+
+function gameOver() {
+  Audio.gameover();
+  Screens.show('ending-screen');
+  const c = document.getElementById('ending-content');
+  c.className = 'ending gameover';
+  c.innerHTML = `
+    <h2 class="pixel">GAME OVER</h2>
+    <p>The dungeon claims another soul.</p>
+    <p style="color:var(--neon-red);font-size:24px;">★ Defeated by ${combat.boss.name} ★</p>
+    <p>Floors cleared: ${state.bossesDefeated.length}/5</p>
+    <div class="btn-row" style="width:100%;max-width:280px;">
+      <button class="btn primary" data-action="back-menu">▶ MAIN MENU</button>
+    </div>
+  `;
+  c.querySelector('[data-action="back-menu"]').addEventListener('click', () => {
+    Audio.confirm();
+    refreshMenu();
+    Screens.show('menu-screen');
+  });
+}
+
+function showVictoryEnding() {
+  Audio.victory();
+  Screens.show('ending-screen');
+  const c = document.getElementById('ending-content');
+  c.className = 'ending victory';
+  c.innerHTML = `
+    <h2 class="pixel">YOU WIN!</h2>
+    <p style="color:var(--neon-yellow);">★ THE BACKLOG IS EMPTY ★</p>
+    <p>You step out of the dungeon, blinking at the morning light.</p>
+    <p>Your Steam library trembles in fear.</p>
+    <p style="color:var(--neon-cyan);font-size:24px;margin-top:12px;">
+      LV ${state.level} · ${CLASSES[state.class].name}<br/>
+      ${state.gold} gold collected<br/>
+      All 5 bosses defeated
+    </p>
+    <p style="color:var(--text-dim);margin-top:12px;font-size:18px;">
+      …but a new game just released.<br/>
+      The cycle continues.
+    </p>
+    <div class="btn-row" style="width:100%;max-width:280px;">
+      <button class="btn primary" data-action="back-menu">▶ MAIN MENU</button>
+    </div>
+  `;
+  c.querySelector('[data-action="back-menu"]').addEventListener('click', () => {
+    Audio.confirm();
+    Storage.clear();
+    refreshMenu();
+    Screens.show('menu-screen');
+  });
+}
+
+/* ==================== MENU / NAV ==================== */
+function refreshMenu() {
+  const continueBtn = document.getElementById('continue-btn');
+  const eraseBtn = document.getElementById('erase-btn');
+  const has = Storage.has();
+  continueBtn.disabled = !has;
+  eraseBtn.disabled = !has;
+}
+
+function newGame(className) {
+  state = newState(className);
+  Storage.save(state);
+  enterDungeon();
+}
+
+function continueGame() {
+  const saved = Storage.load();
+  if (!saved) return;
+  state = saved;
+  if (state.floor >= BOSSES.length) {
+    showVictoryEnding();
+  } else {
+    enterDungeon();
+  }
+}
+
+/* ==================== SHOW STATS ==================== */
+function showStats() {
+  const cls = CLASSES[state.class];
+  const body = document.getElementById('stats-body');
+  body.innerHTML = `
+    <p style="color:var(--neon-yellow);font-family:'Press Start 2P';font-size:11px;">${cls.name} · LV ${state.level}</p>
+    <p>HP: <span style="color:var(--neon-red);">${state.hp}/${state.maxHp}</span></p>
+    <p>MP: <span style="color:var(--neon-cyan);">${state.mp}/${state.maxMp}</span></p>
+    <p>ATK: ${state.atk}</p>
+    <p>DEF: ${state.def}</p>
+    <p>SPD: ${state.spd}</p>
+    <p>XP: ${state.xp}/${state.xpNext}</p>
+    <p>GOLD: <span style="color:var(--neon-yellow);">${state.gold}</span></p>
+    <hr style="border-color:var(--neon-magenta);margin:8px 0;">
+    <p style="color:var(--neon-cyan);">SPECIAL: ${cls.specialName}</p>
+    <p style="font-size:16px;color:var(--text-dim);">${cls.specialDesc}</p>
+    <p style="font-size:16px;">Cost: ${cls.specialCost} MP</p>
+    <hr style="border-color:var(--neon-magenta);margin:8px 0;">
+    <p>Bosses defeated: ${state.bossesDefeated.length}/5</p>
+  `;
+  Overlay.show('overlay-stats');
+}
+
+function showInventory() {
+  const list = document.getElementById('inv-list');
+  list.innerHTML = '';
+  const items = Object.entries(state.inventory).filter(([k, v]) => v > 0);
+  if (items.length === 0) {
+    list.innerHTML = '<p class="vt center" style="padding:12px;">Empty.</p>';
+  } else {
+    items.forEach(([id, qty]) => {
+      const def = ITEMS[id]; if (!def) return;
+      const row = document.createElement('div');
+      row.className = 'inv-item';
+      row.innerHTML = `
+        <span class="icon">${def.icon}</span>
+        <div class="name">
+          <div>${def.name}</div>
+          <div style="font-size:14px;color:var(--text-dim);">${def.desc}</div>
+        </div>
+        <span class="qty">x${qty}</span>
+      `;
+      // Out of combat: allow use only for HP/MP if needed
+      if (state.hp < state.maxHp || state.mp < state.maxMp) {
+        const useBtn = document.createElement('button');
+        useBtn.textContent = 'USE';
+        useBtn.addEventListener('click', () => {
+          const msg = def.use(state);
+          state.inventory[id]--;
+          Audio.heal();
+          updateHUD();
+          showInventory();
+        });
+        row.appendChild(useBtn);
+      }
+      list.appendChild(row);
+    });
+  }
+  Overlay.show('overlay-inv');
+}
+
+/* ==================== EVENT BINDINGS ==================== */
+function bindEvents() {
+  // Title screen → menu
+  document.getElementById('title-screen').addEventListener('click', () => {
+    Audio.confirm();
+    refreshMenu();
+    Screens.show('menu-screen');
+  });
+
+  // Generic data-action
+  document.body.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-action]');
+    if (!t) return;
+    const action = t.getAttribute('data-action');
+    Audio.select();
+    handleAction(action);
+  });
+
+  // Class cards
+  let chosenClass = null;
+  document.querySelectorAll('.class-card').forEach(card => {
+    card.addEventListener('click', () => {
+      Audio.select();
+      document.querySelectorAll('.class-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      chosenClass = card.getAttribute('data-class');
+      document.getElementById('confirm-class').disabled = false;
+    });
+  });
+  document.getElementById('confirm-class').addEventListener('click', () => {
+    if (!chosenClass) return;
+    Audio.confirm();
+    newGame(chosenClass);
+  });
+
+  // Combat actions
+  document.querySelectorAll('[data-combat]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!combat || !combat.awaitingAction) return;
+      Audio.select();
+      const a = btn.getAttribute('data-combat');
+      if (a === 'attack') actionAttack();
+      else if (a === 'defend') actionDefend();
+      else if (a === 'special') actionSpecial();
+      else if (a === 'item') actionItem();
+    });
+  });
+}
+
+function handleAction(action) {
+  switch (action) {
+    case 'new-game':
+      if (Storage.has()) {
+        showConfirm('OVERWRITE SAVE?', 'Starting a new game will erase your current save.', () => {
+          Storage.clear();
+          Screens.show('class-screen');
+        });
+      } else {
+        Screens.show('class-screen');
+      }
+      break;
+    case 'continue':
+      if (Storage.has()) continueGame();
+      break;
+    case 'how-to-play':
+      Screens.show('howto-screen');
+      break;
+    case 'erase-save':
+      showConfirm('ERASE SAVE?', 'This cannot be undone.', () => {
+        Storage.clear();
+        refreshMenu();
+      });
+      break;
+    case 'back-menu':
+      refreshMenu();
+      Screens.show('menu-screen');
+      break;
+    case 'open-menu':
+      Overlay.show('overlay-menu');
+      break;
+    case 'show-inv':
+      Overlay.hideAll();
+      showInventory();
+      break;
+    case 'show-stats':
+      Overlay.hideAll();
+      showStats();
+      break;
+    case 'manual-save':
+      if (Storage.save(state)) {
+        flashSaveMessage();
+      }
+      Overlay.hide('overlay-menu');
+      break;
+    case 'quit-to-menu':
+      showConfirm('QUIT?', 'Your progress is saved.', () => {
+        Storage.save(state);
+        Overlay.hideAll();
+        refreshMenu();
+        Screens.show('menu-screen');
+      });
+      break;
+    case 'close-overlay':
+      Overlay.hideAll();
+      break;
+    case 'cloud-signin':
+      if (CloudSync.identity) CloudSync.identity.open('login');
+      else flashToast('Identity unavailable. Deploy on Netlify with Identity enabled.', 'red');
+      break;
+    case 'cloud-signout':
+      if (CloudSync.identity) CloudSync.identity.logout();
+      break;
+    case 'confirm-no':
+      Overlay.hide('overlay-confirm');
+      pendingConfirm = null;
+      break;
+    case 'confirm-yes':
+      if (pendingConfirm) { pendingConfirm(); pendingConfirm = null; }
+      Overlay.hide('overlay-confirm');
+      break;
+  }
+}
+
+let pendingConfirm = null;
+function showConfirm(title, text, onYes) {
+  document.getElementById('confirm-title').textContent = '━ ' + title + ' ━';
+  document.getElementById('confirm-text').textContent = text;
+  pendingConfirm = onYes;
+  Overlay.show('overlay-confirm');
+}
+
+function flashSaveMessage() {
+  const el = document.createElement('div');
+  el.className = 'pixel';
+  el.style.cssText = `
+    position:fixed;top:20%;left:50%;transform:translateX(-50%);
+    background:var(--neon-green);color:var(--bg-deep);
+    padding:10px 16px;font-size:11px;z-index:200;
+    border:3px solid var(--bg-deep);box-shadow:4px 4px 0 var(--neon-magenta);
+  `;
+  el.textContent = '★ SAVED ★';
+  document.body.appendChild(el);
+  Audio.confirm();
+  setTimeout(() => el.remove(), 1200);
+}
+
+/* ==================== INIT ==================== */
+window.addEventListener('DOMContentLoaded', () => {
+  initTitleSprites();
+  bindEvents();
+  refreshMenu();
+  CloudSync.init();
+
+  // Resume audio context on first interaction (mobile policy)
+  document.body.addEventListener('touchstart', () => Audio.select(), { once: true });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+/* Telegram Mini App — uses Telegram theme params with sensible fallbacks */
+:root {
+  --bg: var(--tg-theme-bg-color, #0e0c0a);
+  --bg-2: var(--tg-theme-secondary-bg-color, #15120f);
+  --line: #2a2520;
+  --ink: var(--tg-theme-text-color, #ede6d8);
+  --muted: var(--tg-theme-hint-color, #7a7165);
+  --accent: var(--tg-theme-button-color, #ff5e1f);
+  --accent-ink: var(--tg-theme-button-text-color, #0e0c0a);
+  --serif: "Instrument Serif", serif;
+  --mono: "JetBrains Mono", monospace;
+  --sans: "Manrope", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 14px; }
+body { padding-bottom: 100px; }
+
+.mono { font-family: var(--mono); }
+
+.hdr {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px 20px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(20px);
+}
+.hdr-mark {
+  font-family: var(--serif); font-style: italic; font-size: 22px; line-height: 1;
+}
+.hdr-mark span { color: var(--accent); }
+
+.cart-btn {
+  background: transparent; border: 1px solid var(--line); color: var(--ink);
+  padding: 8px 14px; font-family: var(--mono); font-size: 11px;
+  text-transform: uppercase; letter-spacing: 0.1em; cursor: pointer;
+  display: flex; gap: 10px; align-items: center;
+}
+.cart-btn:active { background: var(--bg-2); }
+.cart-count {
+  background: var(--accent); color: var(--accent-ink);
+  padding: 2px 6px; min-width: 20px; text-align: center;
+  font-weight: 600;
+}
+
+.loader {
+  padding: 80px 20px; text-align: center; color: var(--muted);
+  font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.2em;
+}
+
+#view { padding: 20px; }
+
+.empty {
+  padding: 80px 24px; text-align: center;
+}
+.empty h1 {
+  font-family: var(--serif); font-style: italic; font-size: 36px; margin: 0 0 12px;
+}
+.empty p { color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+.grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+}
+
+.card {
+  background: var(--bg-2); border: 1px solid var(--line);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.card-img {
+  aspect-ratio: 1 / 1; background: #1c1814 center/cover; position: relative;
+}
+.card-img .badge {
+  position: absolute; top: 8px; left: 8px;
+  background: var(--bg); border: 1px solid var(--line);
+  padding: 3px 7px; font-family: var(--mono); font-size: 9px;
+  text-transform: uppercase; letter-spacing: 0.12em;
+}
+.card-img .badge.out { color: #e63946; border-color: rgba(230,57,70,0.4); }
+.card-img .badge.low { color: #f4a261; border-color: rgba(244,162,97,0.4); }
+.card-img .badge.ok { color: #7fb069; border-color: rgba(127,176,105,0.4); }
+.card-body { padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.card-name {
+  font-family: var(--serif); font-style: italic; font-size: 18px; line-height: 1.15;
+  color: var(--ink);
+}
+.card-price {
+  font-family: var(--mono); font-size: 12px; color: var(--accent); margin-top: auto;
+}
+.card-add {
+  background: transparent; border: 1px solid var(--line); color: var(--ink);
+  padding: 8px; font-family: var(--mono); font-size: 10px;
+  text-transform: uppercase; letter-spacing: 0.12em;
+  cursor: pointer; margin-top: 6px;
+}
+.card-add:disabled { opacity: 0.4; cursor: not-allowed; }
+.card-add:not(:disabled):active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+/* Detail (when one product is opened) */
+.detail { display: flex; flex-direction: column; gap: 16px; padding-bottom: 20px; }
+.detail .hero { aspect-ratio: 4 / 3; background: var(--bg-2) center/cover; border: 1px solid var(--line); }
+.detail h1 { font-family: var(--serif); font-style: italic; font-size: 36px; line-height: 1; margin: 0; }
+.detail .price { font-family: var(--mono); font-size: 14px; color: var(--accent); }
+.detail .desc { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.back { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--muted); background: none; border: 0; padding: 0 0 8px; cursor: pointer; }
+
+/* Cart sheet */
+.sheet {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+  display: flex; align-items: flex-end; z-index: 50;
+  animation: fade 0.18s;
+}
+@keyframes fade { from { opacity: 0; } }
+.sheet-inner {
+  width: 100%; background: var(--bg); border-top: 1px solid var(--line);
+  padding: 20px; max-height: 80vh; display: flex; flex-direction: column; gap: 16px;
+  animation: slide 0.22s;
+}
+@keyframes slide { from { transform: translateY(100%); } }
+.sheet-head { display: flex; justify-content: space-between; align-items: baseline; }
+.sheet-head h2 { font-family: var(--serif); font-style: italic; font-size: 28px; margin: 0; }
+.ghost-btn { background: none; border: 0; color: var(--muted); font-family: var(--mono); font-size: 11px;
+  text-transform: uppercase; letter-spacing: 0.1em; cursor: pointer; }
+
+#cart-lines { overflow-y: auto; max-height: 50vh; }
+.line {
+  display: grid; grid-template-columns: 56px 1fr auto; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid var(--line); align-items: center;
+}
+.line img { width: 56px; height: 56px; object-fit: cover; background: var(--bg-2); }
+.line .nm { font-family: var(--serif); font-style: italic; font-size: 18px; line-height: 1.15; }
+.line .pr { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 2px; }
+.line .qty { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; }
+.line .qty button {
+  background: var(--bg-2); border: 1px solid var(--line); color: var(--ink);
+  width: 26px; height: 26px; cursor: pointer;
+}
+
+.sheet-foot { padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+.totals { display: flex; justify-content: space-between; align-items: baseline;
+  font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--muted); }
+.totals span:last-child { font-size: 22px; color: var(--accent); letter-spacing: 0; }
+.primary {
+  background: var(--accent); color: var(--accent-ink); border: 0;
+  padding: 14px; font-family: var(--mono); font-size: 12px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.15em; cursor: pointer;
+}
+.primary:disabled { opacity: 0.5; }
+
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--bg-2); border: 1px solid var(--line); color: var(--ink);
+  padding: 10px 16px; font-family: var(--mono); font-size: 11px;
+  text-transform: uppercase; letter-spacing: 0.1em; z-index: 100;
+  animation: pop 0.2s;
+}
+.toast.err { border-color: rgba(230,57,70,0.4); color: #e63946; }
+@keyframes pop { from { opacity: 0; transform: translate(-50%, 8px); } }

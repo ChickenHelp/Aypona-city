@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="12" fill="#2B3541"/>
+  <rect x="10" y="10" width="44" height="44" rx="8" fill="none" stroke="#4DE1C1" stroke-width="2"/>
+  <text x="32" y="40" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="900" font-size="18" fill="#4DE1C1" letter-spacing="-1">SET</text>
+  <circle cx="52" cy="52" r="5" fill="#DC2626"/>
+</svg>

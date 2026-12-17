@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f5f5f7" />
+  <title>Grand Prix Live — Simulateur & Paris F1 multijoueur</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- En-tête verre dépoli -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-dot" id="liveDot"></span>
+        <h1>Grand&nbsp;Prix&nbsp;<span class="live-word">Live</span></h1>
+      </div>
+      <div class="header-right">
+        <div id="walletChip" class="wallet hidden">
+          <span class="wallet-amt num" id="walletAmt">—</span>
+        </div>
+        <button id="authBtn" class="btn-ghost">Se connecter</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app">
+
+    <!-- Bandeau de statut + compte à rebours -->
+    <div class="card status-card">
+      <div class="status-top">
+        <span id="phasePill" class="phase-pill">Connexion…</span>
+        <span id="seasonTag" class="season-tag">Saison —</span>
+      </div>
+      <div class="countdown" id="countdown">--:--</div>
+      <div class="status-sub" id="statusSub">Chargement de l'état du championnat…</div>
+      <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+    </div>
+
+    <!-- =============== PANNEAU PARIS (pause) =============== -->
+    <section id="betPanel" class="hidden">
+      <div class="card" id="myBetCard" style="display:none">
+        <div class="card-head"><h3>Votre pari</h3><span class="card-head-meta">Saison en attente</span></div>
+        <div id="myBetBody"></div>
+      </div>
+
+      <div id="betForm">
+        <div class="card stake-card">
+          <label for="stakeInput" class="stake-label">Mise par pari</label>
+          <div class="stake-field">
+            <span class="stake-currency">€</span>
+            <input id="stakeInput" type="number" min="1" step="10" value="100" inputmode="numeric" />
+          </div>
+          <p class="stake-hint">Appliquée au pilote ET à l'écurie (total débité = mise × 2).</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Pilotes</h3><span class="card-head-meta">Cote titre</span></div>
+          <ul id="driverPicker" class="pick-list"></ul>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Écuries</h3><span class="card-head-meta">Cote titre</span></div>
+          <ul id="teamPicker" class="pick-list"></ul>
+        </div>
+
+        <div class="action-bar">
+          <button id="placeBetBtn" class="btn btn-primary" disabled>Valider mon pari</button>
+          <p id="betError" class="bet-error"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =============== VUE COURSE (racing) =============== -->
+    <section id="racePanel" class="hidden">
+      <div class="card bet-summary" id="liveBetSummary" style="display:none"></div>
+
+      <div id="raceResult" class="card race-result hidden"></div>
+
+      <div class="segmented" role="tablist">
+        <button class="seg-btn active" data-tab="drivers">Pilotes</button>
+        <button class="seg-btn" data-tab="teams">Constructeurs</button>
+      </div>
+      <div class="card"><div id="standings" class="standings"></div></div>
+
+      <div class="card" id="historyCard">
+        <div class="card-head"><h3>Historique</h3><span class="card-head-meta">Saison en cours</span></div>
+        <div id="history" class="history"></div>
+      </div>
+    </section>
+
+    <!-- =============== LEADERBOARD JOUEURS =============== -->
+    <div class="card">
+      <div class="card-head">
+        <h3>Joueurs</h3>
+        <div class="segmented compact" id="boardSwitch">
+          <button class="seg-btn active" data-board="balance">Solde</button>
+          <button class="seg-btn" data-board="won">Gains cumulés</button>
+        </div>
+      </div>
+      <div id="leaderboard" class="standings"></div>
+    </div>
+
+    <!-- =============== CHAT LIVE =============== -->
+    <div class="card chat-card">
+      <div class="card-head"><h3>Chat live</h3><span class="card-head-meta" id="chatMeta"></span></div>
+      <div id="chatMessages" class="chat-messages"></div>
+      <div class="chat-input-row" id="chatInputRow" style="display:none">
+        <input id="chatInput" type="text" maxlength="300" placeholder="Votre message…" />
+        <button id="chatSend" class="chat-send">Envoyer</button>
+      </div>
+      <p id="chatLocked" class="chat-locked">Connectez-vous pour participer au chat.</p>
+    </div>
+
+  </main>
+
+  <footer class="app-footer">Simulateur fictif · multijoueur en temps réel · aucun argent réel.</footer>
+
+  <!-- ============ MODALE AUTH ============ -->
+  <div id="authModal" class="modal hidden">
+    <div class="modal-card">
+      <button class="modal-close" id="authClose" aria-label="Fermer">×</button>
+      <h2 id="authTitle">Connexion</h2>
+      <p class="modal-sub" id="authSub">Connectez-vous pour parier et entrer dans le classement.</p>
+
+      <label class="field-label">E-mail</label>
+      <input id="emailInput" class="field" type="email" autocomplete="email" placeholder="vous@exemple.com" />
+
+      <div id="nameField" style="display:none">
+        <label class="field-label">Pseudo</label>
+        <input id="nameInput" class="field" type="text" maxlength="20" placeholder="Votre pseudo" />
+      </div>
+
+      <label class="field-label">Mot de passe</label>
+      <input id="passInput" class="field" type="password" autocomplete="current-password" placeholder="••••••••" />
+
+      <button id="authSubmit" class="btn btn-primary" style="margin-top:14px">Se connecter</button>
+      <p id="authError" class="bet-error"></p>
+      <p class="modal-switch">
+        <span id="switchText">Pas encore de compte ?</span>
+        <a id="switchLink" href="#">Créer un compte</a>
+      </p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

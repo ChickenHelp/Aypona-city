@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0a0c" />
+  <meta name="description" content="AyWardrobe — ta garde-robe et ton styliste IA." />
+  <title>AyWardrobe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a2 2 0 0 0-1 3.73L4 11.5a2 2 0 0 0-1 1.73V14h18v-.77a2 2 0 0 0-1-1.73l-7-4.77A2 2 0 0 0 12 3Z"/>
+          <path d="M3 14l9 6 9-6"/>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <h1>AyWardrobe</h1>
+        <p>mode · garde-robe · IA</p>
+      </div>
+    </div>
+    <button id="weatherChip" class="chip" type="button" title="Définir la météo du jour">
+      <span id="weatherIcon">☁️</span>
+      <span id="weatherLabel">Météo</span>
+    </button>
+  </header>
+
+  <main class="stage">
+    <!-- ===== GARDE-ROBE ===== -->
+    <section class="view" id="view-closet" data-view="closet">
+      <div class="view-head">
+        <div>
+          <h2>Ma garde-robe</h2>
+          <p class="muted" id="closetCount">0 pièce</p>
+        </div>
+        <button id="addBtn" class="btn-primary" type="button">+ Ajouter</button>
+      </div>
+
+      <div class="filters" id="filters">
+        <button class="filter is-active" data-cat="all" type="button">Tout</button>
+        <button class="filter" data-cat="fav" type="button">★ Favoris</button>
+        <button class="filter" data-cat="haut" type="button">👕 Hauts</button>
+        <button class="filter" data-cat="bas" type="button">👖 Bas</button>
+        <button class="filter" data-cat="robe" type="button">👗 Robes</button>
+        <button class="filter" data-cat="veste" type="button">🧥 Vestes</button>
+        <button class="filter" data-cat="chaussures" type="button">👟 Chaussures</button>
+        <button class="filter" data-cat="accessoire" type="button">🧢 Access.</button>
+      </div>
+
+      <div class="grid" id="closetGrid"></div>
+
+      <div class="empty" id="closetEmpty" hidden>
+        <div class="empty-art" aria-hidden="true">🪞</div>
+        <h3>Ta garde-robe est vide</h3>
+        <p>Ajoute tes premières pièces pour que le styliste puisse composer tes tenues.</p>
+        <button class="btn-primary" type="button" data-action="add">Ajouter une pièce</button>
+      </div>
+    </section>
+
+    <!-- ===== TENUE IA ===== -->
+    <section class="view" id="view-outfit" data-view="outfit" hidden>
+      <div class="view-head">
+        <div>
+          <h2>Tenue IA</h2>
+          <p class="muted">Le styliste compose à partir de tes pièces.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <label class="field-label">Occasion</label>
+        <div class="occasions" id="occasions">
+          <button class="occ is-active" data-occ="Décontracté" type="button">☕ Décontracté</button>
+          <button class="occ" data-occ="Travail" type="button">💼 Travail</button>
+          <button class="occ" data-occ="Soirée" type="button">🌙 Soirée</button>
+          <button class="occ" data-occ="Sport" type="button">🏃 Sport</button>
+          <button class="occ" data-occ="Rendez-vous" type="button">💛 Rendez-vous</button>
+        </div>
+        <button id="generateBtn" class="btn-primary btn-block" type="button">Composer ma tenue</button>
+      </div>
+
+      <div id="outfitResult" class="outfit-result" hidden></div>
+    </section>
+
+    <!-- ===== LOOKBOOK ===== -->
+    <section class="view" id="view-lookbook" data-view="lookbook" hidden>
+      <div class="view-head">
+        <div>
+          <h2>Lookbook</h2>
+          <p class="muted" id="lookCount">0 tenue</p>
+        </div>
+      </div>
+
+      <div class="look-list" id="lookList"></div>
+
+      <div class="empty" id="lookEmpty" hidden>
+        <div class="empty-art" aria-hidden="true">📔</div>
+        <h3>Aucune tenue sauvegardée</h3>
+        <p>Compose une tenue avec le styliste puis appuie sur « Sauvegarder » pour la retrouver ici.</p>
+        <button class="btn-primary" type="button" data-go-btn="outfit">Composer une tenue</button>
+      </div>
+    </section>
+
+    <!-- ===== CONSEILS ===== -->
+    <section class="view" id="view-advice" data-view="advice" hidden>
+      <div class="view-head">
+        <div>
+          <h2>Conseils style</h2>
+          <p class="muted">Demande au styliste, il connaît ta garde-robe.</p>
+        </div>
+      </div>
+
+      <div class="chat" id="chat">
+        <div class="bubble bot">
+          Bonjour 👋 Je suis ton styliste. Pose-moi une question : couleurs qui te vont, quoi acheter pour compléter ta garde-robe, comment porter une pièce…
+        </div>
+      </div>
+
+      <div class="composer">
+        <input id="chatInput" type="text" placeholder="Ex. Quelle veste avec mon jean noir ?" autocomplete="off" />
+        <button id="chatSend" class="btn-send" type="button" aria-label="Envoyer">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab is-active" data-go="closet" type="button">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Garde-robe</span>
+    </button>
+    <button class="tab" data-go="outfit" type="button">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2 2 0 0 0-1 3.73L4 11.5a2 2 0 0 0-1 1.73V14h18v-.77a2 2 0 0 0-1-1.73l-7-4.77A2 2 0 0 0 12 3Z"/><path d="M3 14l9 6 9-6"/></svg>
+      <span>Tenue IA</span>
+    </button>
+    <button class="tab" data-go="lookbook" type="button">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+      <span>Lookbook</span>
+    </button>
+    <button class="tab" data-go="advice" type="button">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>
+      <span>Conseils</span>
+    </button>
+  </nav>
+
+  <!-- ===== MODALE AJOUT ===== -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle">Nouvelle pièce</h3>
+        <button class="icon-btn" id="modalClose" type="button" aria-label="Fermer">✕</button>
+      </div>
+
+      <label class="field-label">Nom</label>
+      <input id="f-nom" type="text" placeholder="Ex. Pull col roulé écru" maxlength="40" />
+
+      <label class="field-label">Catégorie</label>
+      <div class="seg" id="f-cat">
+        <button data-v="haut" class="is-active" type="button">👕</button>
+        <button data-v="bas" type="button">👖</button>
+        <button data-v="robe" type="button">👗</button>
+        <button data-v="veste" type="button">🧥</button>
+        <button data-v="chaussures" type="button">👟</button>
+        <button data-v="accessoire" type="button">🧢</button>
+      </div>
+
+      <label class="field-label">Couleur</label>
+      <div class="swatches" id="f-color"></div>
+
+      <label class="field-label">Saison</label>
+      <div class="seg seg-wide" id="f-season">
+        <button data-v="Toutes" class="is-active" type="button">Toutes</button>
+        <button data-v="Printemps" type="button">Printemps</button>
+        <button data-v="Été" type="button">Été</button>
+        <button data-v="Automne" type="button">Automne</button>
+        <button data-v="Hiver" type="button">Hiver</button>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-ghost" id="modalCancel" type="button">Annuler</button>
+        <button class="btn-primary" id="modalSave" type="button">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODALE MÉTÉO ===== -->
+  <div class="modal" id="weatherModal" hidden>
+    <div class="modal-card modal-sm">
+      <div class="modal-head">
+        <h3>Météo du jour</h3>
+        <button class="icon-btn" id="weatherClose" type="button" aria-label="Fermer">✕</button>
+      </div>
+      <div class="weather-opts" id="weatherOpts">
+        <button class="w-auto" id="weatherAuto" data-w="auto" type="button">📍 Détecter ma position</button>
+        <button data-w="Ensoleillé" data-i="☀️" type="button">☀️ Ensoleillé</button>
+        <button data-w="Nuageux" data-i="☁️" type="button">☁️ Nuageux</button>
+        <button data-w="Pluvieux" data-i="🌧️" type="button">🌧️ Pluvieux</button>
+        <button data-w="Froid" data-i="❄️" type="button">❄️ Froid</button>
+        <button data-w="Chaud" data-i="🔥" type="button">🔥 Chaud</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

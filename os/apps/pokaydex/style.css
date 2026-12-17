@@ -1,0 +1,750 @@
+/* =========================================================
+   POKAYDEX — Feuille de style
+   Inspiration : Pokédex Game Boy classique, CRT phosphore,
+   plastique rouge brique, LEDs Toshiba, scanlines.
+   ========================================================= */
+
+/* ---------- Variables de design ---------- */
+:root {
+  --red-deep:    #8e0d10;    /* rouge plastique sombre */
+  --red-main:    #c8161d;    /* rouge principal */
+  --red-light:   #ed1f24;    /* rouge clair / hautes lumières */
+  --red-shadow:  #5a0a0c;    /* ombre interne */
+
+  --screen-bg:   #9bbc0f;    /* vert phosphore Game Boy */
+  --screen-fg:   #0f380f;    /* texte sombre sur LCD */
+  --screen-mid:  #306230;    /* nuance intermédiaire */
+  --screen-glow: #c3e88d;    /* halo lumineux */
+
+  --led-cyan:    #6ed3ff;
+  --led-red:     #ff3b3b;
+  --led-yellow:  #ffd13b;
+  --led-green:   #4dff7c;
+  --led-blue:    #2b6cff;
+
+  --metal:       #2a2a2a;
+  --plastic-dk:  #1a1a1a;
+
+  --font-pixel:  'Press Start 2P', monospace;
+  --font-lcd:    'VT323', monospace;
+  --font-mono:   'Share Tech Mono', monospace;
+}
+
+/* ---------- Reset doux ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  font-family: var(--font-mono);
+  /* Fond : dégradé radial sombre + grain léger */
+  background:
+    radial-gradient(circle at 30% 20%, #2a0507 0%, #0a0203 60%, #000 100%);
+  color: #eee;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  overflow-x: hidden;
+}
+
+/* Effet grain animé en fond */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' /></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.4'/></svg>");
+  opacity: 0.06;
+  z-index: 0;
+}
+
+/* ===========================================================
+   COQUE DU POKÉDEX
+   =========================================================== */
+.pokedex {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 0;
+  width: min(960px, 100%);
+  background: linear-gradient(160deg, var(--red-light) 0%, var(--red-main) 35%, var(--red-deep) 100%);
+  border-radius: 18px 18px 70px 18px;
+  padding: 28px;
+  box-shadow:
+    /* relief externe */
+    0 30px 60px rgba(0, 0, 0, 0.7),
+    /* contour mat */
+    0 0 0 3px #4a0708,
+    /* highlight interne en haut */
+    inset 0 2px 0 rgba(255, 255, 255, 0.25),
+    /* ombre interne en bas */
+    inset 0 -8px 20px rgba(0, 0, 0, 0.4);
+  z-index: 1;
+}
+
+/* Charnière centrale (effet livre ouvert) */
+.hinge {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  transform: translateX(-50%);
+  background:
+    linear-gradient(90deg,
+      var(--red-shadow) 0%,
+      var(--red-deep) 40%,
+      #000 50%,
+      var(--red-deep) 60%,
+      var(--red-shadow) 100%);
+  box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.8);
+  z-index: 2;
+}
+
+/* ===========================================================
+   PANNEAU GAUCHE
+   =========================================================== */
+.left-panel {
+  padding-right: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ----- Barre supérieure : grosse LED + petites LEDs ----- */
+.top-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.big-led {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #fff 0%, #b8e8ff 25%, var(--led-blue) 70%, #0a2a8a 100%);
+  border: 4px solid #f3f3f3;
+  box-shadow:
+    inset 0 -4px 8px rgba(0, 0, 0, 0.4),
+    0 0 18px rgba(110, 211, 255, 0.6),
+    0 0 0 3px #4a0708;
+  position: relative;
+  overflow: hidden;
+}
+
+.big-led-inner {
+  position: absolute;
+  top: 18%;
+  left: 18%;
+  width: 30%;
+  height: 30%;
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  filter: blur(1px);
+}
+
+/* Animation : la grosse LED clignote en mode loading */
+.big-led.loading {
+  animation: bigLedBlink 0.6s ease-in-out infinite alternate;
+}
+@keyframes bigLedBlink {
+  0%   { box-shadow: inset 0 -4px 8px rgba(0,0,0,0.4), 0 0 8px  rgba(110,211,255,0.3),  0 0 0 3px #4a0708; }
+  100% { box-shadow: inset 0 -4px 8px rgba(0,0,0,0.4), 0 0 28px rgba(110,211,255,0.95), 0 0 0 3px #4a0708; }
+}
+
+/* Petites LEDs */
+.small-leds { display: flex; gap: 10px; }
+.small-led {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #f3f3f3;
+  box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.4);
+}
+.small-led.red    { background: radial-gradient(circle at 30% 30%, #ffb0b0, var(--led-red)); }
+.small-led.yellow { background: radial-gradient(circle at 30% 30%, #fff2a8, var(--led-yellow)); }
+.small-led.green  { background: radial-gradient(circle at 30% 30%, #b8ffc8, var(--led-green)); }
+
+/* Pulsation discrète des petites LEDs en idle */
+.small-led.red    { animation: pulseLed 2.4s ease-in-out infinite; }
+.small-led.yellow { animation: pulseLed 2.4s ease-in-out 0.4s infinite; }
+.small-led.green  { animation: pulseLed 2.4s ease-in-out 0.8s infinite; }
+@keyframes pulseLed {
+  0%, 100% { filter: brightness(1); }
+  50%      { filter: brightness(1.5); }
+}
+
+/* ----- Cadre écran ----- */
+.screen-frame {
+  position: relative;
+  background: linear-gradient(180deg, #ededed 0%, #c4c4c4 100%);
+  border-radius: 12px 12px 30px 12px;
+  padding: 22px 22px 36px;
+  box-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.3),
+    inset 0 -2px 0 rgba(255, 255, 255, 0.6);
+}
+
+/* Petits coins métalliques aux 4 angles de l'écran */
+.screen-corner {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--metal);
+  border-radius: 50%;
+  box-shadow: inset 0 -1px 2px rgba(255,255,255,0.3);
+}
+.screen-corner.tl { top: 8px;   left: 8px;   }
+.screen-corner.tr { top: 8px;   right: 8px;  }
+.screen-corner.bl { bottom: 28px; left: 8px;  }
+.screen-corner.br { bottom: 28px; right: 8px; }
+
+/* L'écran lui-même : LCD phosphore vert */
+.screen {
+  position: relative;
+  min-height: 280px;
+  max-height: 380px;
+  background:
+    radial-gradient(ellipse at 50% 50%, var(--screen-glow) 0%, var(--screen-bg) 60%, #7ea30c 100%);
+  border-radius: 4px;
+  padding: 16px;
+  overflow-y: auto;
+  font-family: var(--font-lcd);
+  font-size: 1.4rem;
+  line-height: 1.35;
+  color: var(--screen-fg);
+  text-shadow: 0 0 2px rgba(15, 56, 15, 0.4);
+  box-shadow:
+    inset 0 0 0 2px #3a5a0a,
+    inset 0 0 24px rgba(15, 56, 15, 0.5),
+    inset 0 0 60px rgba(195, 232, 141, 0.3);
+}
+
+/* Scrollbar sur l'écran : phosphore */
+.screen::-webkit-scrollbar { width: 8px; }
+.screen::-webkit-scrollbar-track { background: var(--screen-mid); }
+.screen::-webkit-scrollbar-thumb { background: var(--screen-fg); border-radius: 4px; }
+
+/* Scanlines CRT animées */
+.scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(15, 56, 15, 0.12) 0px,
+    rgba(15, 56, 15, 0.12) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  animation: scanShift 6s linear infinite;
+  border-radius: 4px;
+  mix-blend-mode: multiply;
+}
+@keyframes scanShift {
+  0%   { background-position: 0 0; }
+  100% { background-position: 0 6px; }
+}
+
+.screen-content { position: relative; z-index: 1; }
+
+/* Lignes de boot initiales */
+.boot-line {
+  margin: 0 0 4px;
+  font-family: var(--font-lcd);
+}
+.boot-line.blink { animation: blink 1s steps(2) infinite; }
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+/* Mise en forme des champs renvoyés par l'IA */
+.poke-field {
+  display: block;
+  margin: 6px 0;
+}
+.poke-field strong {
+  font-family: var(--font-pixel);
+  font-size: 0.65rem;
+  letter-spacing: 1px;
+  display: inline-block;
+  padding: 2px 6px;
+  background: var(--screen-fg);
+  color: var(--screen-glow);
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+/* Curseur de la machine à écrire */
+.typewriter-cursor {
+  display: inline-block;
+  width: 10px;
+  height: 1.1em;
+  background: var(--screen-fg);
+  vertical-align: text-bottom;
+  margin-left: 2px;
+  animation: blink 0.9s steps(2) infinite;
+}
+
+/* État erreur dans l'écran */
+.screen-error {
+  color: #5a0a0c;
+  font-family: var(--font-pixel);
+  font-size: 0.7rem;
+  line-height: 1.6;
+  animation: errFlash 0.4s ease-out;
+}
+@keyframes errFlash {
+  0%   { background: rgba(255, 0, 0, 0.4); }
+  100% { background: transparent; }
+}
+
+/* Label sous l'écran (faux haut-parleur stéréo) */
+.screen-label {
+  position: absolute;
+  bottom: 10px;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.screen-label .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--metal);
+  box-shadow: inset 0 -1px 1px rgba(255,255,255,0.4);
+}
+.screen-mic {
+  width: 16px;
+  height: 6px;
+  background: var(--metal);
+  border-radius: 3px;
+}
+
+/* ----- Contrôles bas du panneau gauche ----- */
+.bottom-controls {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-top: 6px;
+}
+
+.blue-button {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: 3px solid #f3f3f3;
+  background: radial-gradient(circle at 30% 30%, #a8d4ff 0%, #4a8aff 60%, #1d4ed8 100%);
+  cursor: pointer;
+  box-shadow:
+    inset 0 -3px 6px rgba(0,0,0,0.3),
+    0 0 0 3px #4a0708,
+    0 3px 0 #1a1a1a;
+  transition: transform 0.08s ease-out;
+}
+.blue-button:active { transform: translateY(2px); box-shadow: inset 0 -3px 6px rgba(0,0,0,0.3), 0 0 0 3px #4a0708, 0 1px 0 #1a1a1a; }
+
+.speaker-grille {
+  flex: 1;
+  height: 38px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.speaker-grille span {
+  display: block;
+  height: 4px;
+  background: var(--red-shadow);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.5);
+}
+
+/* ===========================================================
+   PANNEAU DROIT
+   =========================================================== */
+.right-panel {
+  padding-left: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Mini-écran ID */
+.mini-screen {
+  background: var(--screen-bg);
+  border: 3px solid #3a5a0a;
+  border-radius: 6px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-lcd);
+  color: var(--screen-fg);
+  box-shadow: inset 0 0 16px rgba(15, 56, 15, 0.4);
+}
+.mini-screen-label {
+  font-family: var(--font-pixel);
+  font-size: 0.6rem;
+}
+.mini-screen-value {
+  font-size: 1.6rem;
+  letter-spacing: 2px;
+}
+
+/* Formulaire */
+.input-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.input-label {
+  font-family: var(--font-pixel);
+  font-size: 0.6rem;
+  color: #fff;
+  letter-spacing: 1px;
+  text-shadow: 1px 1px 0 var(--red-shadow);
+}
+
+#pokemonInput {
+  font-family: var(--font-lcd);
+  font-size: 1.3rem;
+  padding: 10px 12px;
+  background: #f4f4f4;
+  border: 3px solid var(--red-shadow);
+  border-radius: 4px;
+  color: var(--plastic-dk);
+  outline: none;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+#pokemonInput::placeholder { color: #888; font-style: italic; }
+#pokemonInput:focus {
+  border-color: var(--led-blue);
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.2), 0 0 0 3px rgba(43, 108, 255, 0.35);
+}
+
+/* Bouton ANALYSER */
+.analyze-button {
+  position: relative;
+  font-family: var(--font-pixel);
+  font-size: 0.75rem;
+  letter-spacing: 1.5px;
+  padding: 14px 18px;
+  background: linear-gradient(180deg, #ffd43b 0%, #f59f00 100%);
+  color: #2a1500;
+  border: 3px solid #6a3a00;
+  border-radius: 6px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #5a3000, 0 6px 12px rgba(0,0,0,0.4);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.analyze-button:hover { filter: brightness(1.08); }
+.analyze-button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #5a3000, 0 2px 6px rgba(0,0,0,0.4);
+}
+.analyze-button:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.4) brightness(0.85);
+}
+
+.btn-text { position: relative; z-index: 1; }
+.btn-loader {
+  display: none;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.btn-loader::before,
+.btn-loader::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: var(--red-shadow);
+  border-radius: 50%;
+  animation: loaderDot 0.6s ease-in-out infinite alternate;
+}
+.btn-loader::after { animation-delay: 0.2s; }
+@keyframes loaderDot {
+  0%   { transform: translateY(0);    opacity: 0.4; }
+  100% { transform: translateY(-6px); opacity: 1; }
+}
+
+/* Quand on est en loading : on cache le texte et on montre le loader */
+.analyze-button.loading .btn-text { visibility: hidden; }
+.analyze-button.loading .btn-loader { display: flex; }
+
+/* D-Pad */
+.dpad {
+  position: relative;
+  width: 90px;
+  height: 90px;
+  margin: 4px auto 0;
+}
+.dpad-up, .dpad-down, .dpad-left, .dpad-right, .dpad-center {
+  position: absolute;
+  background: linear-gradient(180deg, #333 0%, #111 100%);
+  box-shadow: inset 0 -2px 0 rgba(255,255,255,0.05), inset 0 2px 0 rgba(255,255,255,0.15);
+}
+.dpad-up,
+.dpad-down {
+  left: 50%;
+  width: 28px;
+  height: 32px;
+  transform: translateX(-50%);
+}
+.dpad-up    { top: 0; }
+.dpad-down  { bottom: 0; }
+.dpad-left,
+.dpad-right {
+  top: 50%;
+  width: 32px;
+  height: 28px;
+  transform: translateY(-50%);
+}
+.dpad-left  { left: 0; }
+.dpad-right { right: 0; }
+.dpad-center {
+  top: 50%;
+  left: 50%;
+  width: 30px;
+  height: 30px;
+  transform: translate(-50%, -50%);
+  background: #222;
+}
+
+/* Boutons action */
+.action-buttons {
+  display: flex;
+  gap: 16px;
+  justify-content: flex-end;
+  align-items: center;
+}
+.action-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 3px solid #1a1a1a;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #000, inset 0 -2px 4px rgba(0,0,0,0.35);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.action-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #000, inset 0 -2px 4px rgba(0,0,0,0.35); }
+.action-btn.red   { background: radial-gradient(circle at 30% 30%, #ff7676, #b40020); }
+.action-btn.green { background: radial-gradient(circle at 30% 30%, #8effa0, #1d8a3f); }
+
+/* Barres décoratives */
+.deco-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: auto;
+}
+.deco-bars span {
+  display: block;
+  height: 5px;
+  background: var(--red-shadow);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.5);
+}
+.deco-bars span:nth-child(1) { width: 90%; }
+.deco-bars span:nth-child(2) { width: 70%; }
+.deco-bars span:nth-child(3) { width: 80%; }
+
+/* ===========================================================
+   FOOTER
+   =========================================================== */
+.footer {
+  margin-top: 22px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: #888;
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 1;
+}
+.footer-dot { color: var(--red-main); animation: pulseLed 2s ease-in-out infinite; }
+
+/* ===========================================================
+   REGISTRE — bouton + compteur + liste
+   =========================================================== */
+.registry-controls {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.registry-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--font-pixel);
+  font-size: 0.6rem;
+  letter-spacing: 1.5px;
+  padding: 10px 12px;
+  background: linear-gradient(180deg, #2a2a2a 0%, #0a0a0a 100%);
+  color: var(--screen-glow);
+  border: 3px solid #000;
+  border-radius: 4px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #000, inset 0 -2px 0 rgba(255,255,255,0.05);
+  transition: transform 0.08s, box-shadow 0.08s, color 0.15s;
+}
+.registry-btn:hover { color: #fff; }
+.registry-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #000, inset 0 -2px 0 rgba(255,255,255,0.05);
+}
+/* État actif (on est dans la vue registre) */
+.registry-btn[aria-pressed="true"] {
+  background: linear-gradient(180deg, var(--screen-fg) 0%, #1a3a1a 100%);
+  color: var(--screen-glow);
+  box-shadow: 0 3px 0 #000, inset 0 0 12px rgba(155, 188, 15, 0.4);
+}
+
+/* Compteur stylisé "LCD" */
+.reg-count {
+  font-family: var(--font-lcd);
+  font-size: 1.1rem;
+  letter-spacing: 2px;
+  padding: 2px 8px;
+  background: var(--screen-bg);
+  color: var(--screen-fg);
+  border-radius: 2px;
+  box-shadow: inset 0 0 6px rgba(15, 56, 15, 0.4);
+  min-width: 48px;
+  text-align: center;
+}
+
+/* Bouton EFFACER : caché par défaut, visible en mode registre */
+.registry-clear {
+  font-family: var(--font-pixel);
+  font-size: 0.55rem;
+  letter-spacing: 1px;
+  padding: 0 12px;
+  background: linear-gradient(180deg, #b40020 0%, #6a000c 100%);
+  color: #fff;
+  border: 3px solid #2a0006;
+  border-radius: 4px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #2a0006;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.registry-clear:hover { filter: brightness(1.15); }
+.registry-clear:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #2a0006;
+}
+
+/* ----- Liste du registre rendue dans l'écran LCD ----- */
+.registry-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--font-lcd);
+}
+
+.registry-empty {
+  font-family: var(--font-pixel);
+  font-size: 0.65rem;
+  line-height: 1.8;
+  padding: 12px 4px;
+  opacity: 0.8;
+}
+
+.registry-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 5px 8px;
+  background: rgba(15, 56, 15, 0.08);
+  border: 1px solid transparent;
+  border-radius: 2px;
+  cursor: pointer;
+  font-size: 1.15rem;
+  line-height: 1.1;
+  transition: background 0.12s, border-color 0.12s, transform 0.08s;
+}
+.registry-item:hover {
+  background: rgba(15, 56, 15, 0.25);
+  border-color: var(--screen-fg);
+}
+.registry-item:active { transform: translateX(2px); }
+
+.registry-item-num {
+  font-family: var(--font-pixel);
+  font-size: 0.55rem;
+  background: var(--screen-fg);
+  color: var(--screen-glow);
+  padding: 3px 5px;
+  border-radius: 2px;
+  letter-spacing: 1px;
+}
+.registry-item-name {
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.registry-item-type {
+  font-size: 0.85rem;
+  opacity: 0.75;
+  font-style: italic;
+}
+
+/* Petit indicateur "NOUVEAU" qui pulse 2 secondes après un ajout */
+.registry-item.fresh {
+  animation: freshFlash 1.8s ease-out;
+}
+@keyframes freshFlash {
+  0%   { background: rgba(195, 232, 141, 0.9); }
+  100% { background: rgba(15, 56, 15, 0.08);   }
+}
+
+/* En-tête de la liste */
+.registry-header {
+  font-family: var(--font-pixel);
+  font-size: 0.6rem;
+  letter-spacing: 1.5px;
+  padding: 4px 0 8px;
+  border-bottom: 1px dashed var(--screen-fg);
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.registry-header .meta {
+  font-family: var(--font-lcd);
+  font-size: 0.95rem;
+  opacity: 0.75;
+}
+
+/* ===========================================================
+   RESPONSIVE
+   =========================================================== */
+@media (max-width: 720px) {
+  body { padding: 1rem 0.5rem; }
+  .pokedex {
+    grid-template-columns: 1fr;
+    border-radius: 18px;
+    padding: 20px;
+  }
+  .hinge { display: none; }
+  .left-panel  { padding-right: 0; }
+  .right-panel { padding-left: 0; padding-top: 8px; }
+  .screen { min-height: 220px; font-size: 1.2rem; }
+  .footer { flex-wrap: wrap; justify-content: center; text-align: center; }
+}

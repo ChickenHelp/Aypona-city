@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Streamhack+ Admin</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#0a0a0a;--s1:#141414;--s2:#1c1c1c;--red:#e8001d;--gold:#f5c400;--border:rgba(255,255,255,0.1);--muted:#666;}
+body{background:var(--bg);color:#fff;font-family:'Inter',sans-serif;min-height:100vh;}
+.header{background:var(--s1);border-bottom:1px solid var(--border);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-word{font-size:20px;font-weight:900;font-style:italic;text-transform:uppercase;}
+.logo-cross{display:inline-flex;flex-direction:column;margin-left:3px;}
+.logo-cross span:first-child{display:block;width:14px;height:6px;background:var(--gold);}
+.logo-cross span:last-child{display:block;width:14px;height:6px;background:var(--red);}
+.admin-badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--gold);background:rgba(245,196,0,.1);padding:4px 10px;border:1px solid rgba(245,196,0,.3);border-radius:20px;}
+.container{max-width:900px;margin:0 auto;padding:32px 24px;}
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:28px;}
+.tab{padding:12px 20px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;}
+.tab.active{color:#fff;border-bottom-color:var(--red);}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.form-group{display:flex;flex-direction:column;gap:6px;}
+.form-group.full{grid-column:1/-1;}
+label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--muted);}
+input,select,textarea{background:var(--s2);border:1px solid var(--border);color:#fff;padding:11px 14px;font-size:14px;font-family:'Inter',sans-serif;border-radius:4px;transition:border-color .2s;width:100%;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red);}
+select option{background:var(--s2);}
+textarea{resize:vertical;min-height:80px;}
+/* IMAGE UPLOAD - FIXED */
+.img-upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:4px;}
+.img-upload-label-text{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px;display:block;}
+.img-drop{border:2px dashed var(--border);border-radius:6px;padding:20px;text-align:center;cursor:pointer;transition:all .2s;position:relative;background:var(--s2);}
+.img-drop:hover,.img-drop.over{border-color:var(--red);background:rgba(232,0,29,.05);}
+.img-drop input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:2;}
+.img-drop-icon{font-size:28px;opacity:.3;display:block;margin-bottom:6px;}
+.img-drop-text{font-size:12px;color:var(--muted);line-height:1.4;}
+.img-drop-text strong{color:#fff;font-weight:700;}
+.img-drop-name{font-size:11px;color:var(--gold);margin-top:6px;font-weight:600;min-height:14px;}
+.img-preview-wrap{margin-top:8px;display:none;}
+.img-preview{width:100%;border-radius:4px;object-fit:cover;display:block;}
+.img-preview.portrait{height:120px;}
+.img-preview.paysage{height:68px;}
+.cat-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+.cat-iracing{background:rgba(123,63,255,.15);color:#a78bfa;border:1px solid rgba(123,63,255,.3);}
+.cat-cs2{background:rgba(0,200,200,.1);color:#00c8c8;border:1px solid rgba(0,200,200,.2);}
+.cat-cinema{background:rgba(255,149,0,.1);color:#ff9500;border:1px solid rgba(255,149,0,.2);}
+.id-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(245,196,0,.08);border:1px solid rgba(245,196,0,.2);padding:8px 14px;border-radius:4px;}
+.id-badge-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--muted);}
+.id-badge-val{font-size:16px;font-weight:800;color:var(--gold);font-family:monospace;letter-spacing:2px;}
+.btn-row{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap;}
+.btn-primary{display:flex;align-items:center;gap:8px;padding:12px 24px;background:var(--red);color:#fff;font-size:14px;font-weight:700;border:none;cursor:pointer;border-radius:4px;}
+.btn-secondary{display:flex;align-items:center;gap:8px;padding:12px 24px;background:var(--s2);color:#fff;font-size:14px;font-weight:600;border:1px solid var(--border);cursor:pointer;border-radius:4px;}
+.btn-primary:hover{background:#cc0019;}
+.btn-secondary:hover{border-color:#fff;}
+.output-box{background:var(--s2);border:1px solid var(--border);border-radius:6px;padding:20px;margin-top:20px;display:none;}
+.output-box.show{display:block;}
+.output-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.output-title{font-size:13px;font-weight:700;color:var(--gold);}
+.copy-btn{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;padding:5px 12px;background:rgba(245,196,0,.1);border:1px solid rgba(245,196,0,.3);color:var(--gold);cursor:pointer;border-radius:3px;}
+.copy-btn.copied{color:#4ade80;border-color:#4ade80;background:rgba(74,222,128,.1);}
+pre{font-size:12px;color:#e2e8f0;overflow-x:auto;white-space:pre-wrap;line-height:1.6;}
+.notice{display:flex;gap:10px;padding:12px 14px;border-radius:4px;font-size:13px;line-height:1.5;margin-bottom:16px;}
+.notice-info{background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.2);color:#93c5fd;}
+.notice-warn{background:rgba(245,196,0,.08);border:1px solid rgba(245,196,0,.2);color:#fcd34d;}
+.divider{height:1px;background:var(--border);margin:24px 0;}
+.section-title{font-size:16px;font-weight:800;margin-bottom:16px;display:flex;align-items:center;gap:10px;}
+.section-title::before{content:'';width:3px;height:16px;background:var(--red);display:block;}
+/* SERIES UI */
+.series-list{display:flex;flex-direction:column;gap:10px;margin-bottom:24px;}
+.serie-item{background:var(--s2);border:1px solid var(--border);border-radius:6px;overflow:hidden;}
+.serie-item-header{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;}
+.serie-thumb{width:80px;height:45px;border-radius:3px;object-fit:cover;flex-shrink:0;background:#111;}
+.serie-info{flex:1;}
+.serie-name{font-size:13px;font-weight:700;}
+.serie-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+.serie-count{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--gold);flex-shrink:0;}
+.serie-videos{padding:0 14px 12px;display:flex;flex-direction:column;gap:6px;}
+.serie-vid{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--bg);border-radius:4px;}
+.serie-vid-id{font-size:10px;font-weight:800;font-family:monospace;letter-spacing:1px;color:var(--gold);flex-shrink:0;width:48px;}
+.serie-vid-title{font-size:12px;font-weight:600;flex:1;}
+/* VIDEO LIST */
+.video-list{display:flex;flex-direction:column;gap:8px;}
+.video-item{background:var(--s2);border:1px solid var(--border);border-radius:6px;padding:12px 14px;display:flex;align-items:center;gap:12px;}
+.video-item-thumb{width:60px;height:34px;border-radius:3px;object-fit:cover;flex-shrink:0;background:#111;}
+.video-item-id{font-size:11px;font-weight:800;font-family:monospace;letter-spacing:1.5px;color:var(--gold);flex-shrink:0;width:52px;}
+.video-item-info{flex:1;min-width:0;}
+.video-item-title{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.video-item-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+/* FOLDER TREE */
+.folder-tree{background:var(--s2);border:1px solid var(--border);border-radius:6px;padding:20px;overflow-x:auto;}
+.folder-tree code{font-size:12px;line-height:1.8;display:block;font-family:monospace;white-space:pre;color:#e2e8f0;}
+.folder-tree .dir{color:#60a5fa;}
+.folder-tree .fp{color:#a78bfa;}
+.folder-tree .fl{color:#60a5fa;}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="logo">
+    <span class="logo-word">Streamhack</span>
+    <span class="logo-cross"><span></span><span></span></span>
+    <span class="admin-badge">Admin</span>
+  </div>
+  <a href="index.html" style="font-size:12px;color:var(--muted);text-decoration:none;">&#8592; Retour App</a>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('ajouter')">&#43; Nouvelle vid&eacute;o</div>
+    <div class="tab" onclick="switchTab('series')">&#9776; S&eacute;ries</div>
+    <div class="tab" onclick="switchTab('catalogue')">&#9654; Catalogue</div>
+    <div class="tab" onclick="switchTab('structure')">&#128193; Structure</div>
+  </div>
+
+  <!-- AJOUTER -->
+  <div class="tab-content active" id="tab-ajouter">
+    <div class="notice notice-info">
+      <span>&#8505;</span>
+      <div>Remplis le formulaire et upload les images. Clique <strong>G&eacute;n&eacute;rer</strong> puis envoie le code &agrave; Claude pour int&eacute;gration.</div>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Cat&eacute;gorie</label>
+        <select id="f-cat" onchange="updateId()">
+          <option value="IRA">iRacing</option>
+          <option value="CS2">CS2</option>
+          <option value="CIN">Cin&eacute;ma</option>
+          <option value="DOC">Documentaire</option>
+          <option value="MUS">Musique</option>
+          <option value="DIV">Divertissement</option>
+          <option value="INFO">Info</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>ID g&eacute;n&eacute;r&eacute;</label>
+        <div class="id-badge"><span class="id-badge-label">ID</span><span class="id-badge-val" id="generated-id">IRA05</span></div>
+      </div>
+      <div class="form-group full">
+        <label>Titre</label>
+        <input type="text" id="f-title" placeholder="Ex: F3 Race Day Barcelona 2026"/>
+      </div>
+      <div class="form-group">
+        <label>Sous-titre / Auteur</label>
+        <input type="text" id="f-sub" placeholder="Ex: Scuderia El Talon Aypona"/>
+      </div>
+      <div class="form-group">
+        <label>Lien YouTube</label>
+        <input type="text" id="f-url" placeholder="https://youtu.be/..." oninput="parseUrl()"/>
+      </div>
+      <div class="form-group">
+        <label>YouTube ID (auto)</label>
+        <input type="text" id="f-ytid" placeholder="Auto-rempli" style="color:var(--gold);"/>
+      </div>
+      <div class="form-group">
+        <label>Badge</label>
+        <select id="f-badge">
+          <option>iRACING</option><option>CS2</option><option>CINEMA</option>
+          <option>COMBAT</option><option>RACING</option><option>ACTION</option>
+          <option>GUERRE</option><option>SPORT</option><option>DOC</option><option>LIVE</option><option>DIVERTISSEMENT</option><option>INFO</option><option>MUSIQUE</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>S&eacute;rie (optionnel)</label>
+        <select id="f-serie">
+          <option value="">Aucune - vid&eacute;o ind&eacute;pendante</option>
+          <optgroup label="── iRacing ──">
+          <option value="SER-F3">Formule 3 (F3)</option>
+          <option value="SER-F4">Formule 4 (F4)</option>
+          <option value="SER-ENASCAR">eNASCAR Coca-Cola Series 2026</option>
+          <option value="SER-INDYCAR">INDYCAR Thrustmaster Pro Series</option>
+          <option value="SER-F4EU">F4 European Championship</option>
+          <option value="SER-F4CH">F4 Challenge</option>
+          <option value="SER-SFL">Super Formula Lights</option>
+          <option value="SER-SF">Super Formula</option>
+          </optgroup>
+          <optgroup label="── CS2 ──">
+          <option value="SER-BLAST">BLAST Rotterdam 2026 - Highlights</option>
+          </optgroup>
+          <optgroup label="── Cinéma ──">
+          <option value="CIN-ACTION">Action</option>
+          <option value="CIN-RACING">Racing</option>
+          <option value="CIN-GUERRE">Guerre</option>
+          <option value="CIN-COMBAT">Combat</option>
+          </optgroup>
+          <option value="NEW">+ Nouvelle s&eacute;rie...</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Tags (s&eacute;par&eacute;s par virgule)</label>
+        <input type="text" id="f-tags" placeholder="iRacing, F3, Scuderia..."/>
+      </div>
+      <div class="form-group full">
+        <label>Synopsis</label>
+        <textarea id="f-syn" placeholder="Description courte..."></textarea>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="section-title">Images</div>
+    <div class="notice notice-warn">
+      <span>&#9888;</span>
+      <div>Clique sur la zone ou <strong>glisse</strong> ton image directement dessus. Portrait = vertical (affiche). Paysage = horizontal (thumbnail).</div>
+    </div>
+    <div class="img-upload-grid">
+      <div>
+        <span class="img-upload-label-text" style="color:#a78bfa">&#9660; Image Portrait</span>
+        <div class="img-drop" id="drop-port" ondragover="onDragOver(event,'drop-port')" ondragleave="onDragLeave('drop-port')" ondrop="onDrop(event,'port')">
+          <input type="file" id="file-port" accept="image/*" onchange="handleFile('port')"/>
+          <span class="img-drop-icon">&#128444;</span>
+          <div class="img-drop-text"><strong>Clique</strong> ou glisse ton image<br/>Affiche, vignette verticale</div>
+          <div class="img-drop-name" id="name-port"></div>
+        </div>
+        <div class="img-preview-wrap" id="prev-wrap-port">
+          <img id="prev-port" class="img-preview portrait" alt=""/>
+        </div>
+      </div>
+      <div>
+        <span class="img-upload-label-text" style="color:#60a5fa">&#9660; Image Paysage</span>
+        <div class="img-drop" id="drop-land" ondragover="onDragOver(event,'drop-land')" ondragleave="onDragLeave('drop-land')" ondrop="onDrop(event,'land')">
+          <input type="file" id="file-land" accept="image/*" onchange="handleFile('land')"/>
+          <span class="img-drop-icon">&#128444;</span>
+          <div class="img-drop-text"><strong>Clique</strong> ou glisse ton image<br/>Thumbnail, hero banner</div>
+          <div class="img-drop-name" id="name-land"></div>
+        </div>
+        <div class="img-preview-wrap" id="prev-wrap-land">
+          <img id="prev-land" class="img-preview paysage" alt=""/>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-primary" onclick="generate()">&#9654; G&eacute;n&eacute;rer le code</button>
+      <button class="btn-secondary" onclick="resetForm()">&#8635; R&eacute;init</button>
+    </div>
+
+    <div class="output-box" id="output-box">
+      <div class="output-header">
+        <span class="output-title">Code &agrave; envoyer &agrave; Claude</span>
+        <button class="copy-btn" id="copy-btn" onclick="copyCode()">Copier</button>
+      </div>
+      <pre id="output-code"></pre>
+    </div>
+    <div class="output-box" id="folder-box" style="margin-top:10px;">
+      <div class="output-header"><span class="output-title">&#128193; Dossiers &agrave; cr&eacute;er</span></div>
+      <pre id="folder-code"></pre>
+    </div>
+  </div>
+
+  <!-- SERIES -->
+  <div class="tab-content" id="tab-series">
+    <div class="section-title">S&eacute;ries iRacing</div>
+    <div class="series-list">
+      <div class="serie-item">
+        <div class="serie-item-header">
+          <img class="serie-thumb" src="img/IRA02/paysage/f3race_land.jpg" onerror="this.style.background='#222'" alt=""/>
+          <div class="serie-info"><div class="serie-name">Formule 3 — Scuderia El Talon Aypona</div><div class="serie-sub">Saison 2026</div></div>
+          <span class="serie-count">1 vid&eacute;o</span>
+        </div>
+        <div class="serie-videos">
+          <div class="serie-vid"><span class="serie-vid-id">IRA01</span><span class="serie-vid-title">F3 Spa Francorchamps Practice [EL]</span></div>
+        </div>
+      </div>
+      <div class="serie-item">
+        <div class="serie-item-header">
+          <img class="serie-thumb" src="img/IRA02/paysage/f3race_land.jpg" onerror="this.style.background='#222'" alt=""/>
+          <div class="serie-info"><div class="serie-name">Formule 4 — Scuderia El Talon Aypona</div><div class="serie-sub">iRacing 2026</div></div>
+          <span class="serie-count">2 vid&eacute;os</span>
+        </div>
+        <div class="serie-videos">
+          <div class="serie-vid"><span class="serie-vid-id">IRA02</span><span class="serie-vid-title">F4 Race Day Sachsenring 2026 S2 pt1 [RACE]</span></div>
+          <div class="serie-vid"><span class="serie-vid-id">IRA05</span><span class="serie-vid-title">F4 Race Day Sachsenring 2026 S2 pt2 [RACE]</span></div>
+        </div>
+      </div>
+      <div class="serie-item">
+        <div class="serie-item-header">
+          <img class="serie-thumb" src="img/IRA03/paysage/nascar_land.jpg" onerror="this.style.background='#222'" alt=""/>
+          <div class="serie-info"><div class="serie-name">eNASCAR Coca-Cola iRacing Series 2026</div><div class="serie-sub">Saison r&eacute;guli&egrave;re</div></div>
+          <span class="serie-count">1 vid&eacute;o</span>
+        </div>
+        <div class="serie-videos">
+          <div class="serie-vid"><span class="serie-vid-id">IRA03</span><span class="serie-vid-title">eNASCAR Coca-Cola Qualifying 2026</span></div>
+        </div>
+      </div>
+      <div class="serie-item">
+        <div class="serie-item-header">
+          <img class="serie-thumb" src="img/IRA04/paysage/indycar_land.jpg" onerror="this.style.background='#222'" alt=""/>
+          <div class="serie-info"><div class="serie-name">INDYCAR Thrustmaster Pro Series 2026</div><div class="serie-sub">Playoffs</div></div>
+          <span class="serie-count">1 vid&eacute;o</span>
+        </div>
+        <div class="serie-videos">
+          <div class="serie-vid"><span class="serie-vid-id">IRA04</span><span class="serie-vid-title">INDYCAR Pro Series - Laguna Seca</span></div>
+        </div>
+      </div>
+      <div class="serie-item"><div class="serie-item-header"><div class="serie-thumb ca" style="flex-shrink:0"></div><div class="serie-info"><div class="serie-name">F4 European Championship</div><div class="serie-sub">iRacing 2026</div></div><span class="serie-count" style="color:var(--muted)">Vide</span></div></div>
+      <div class="serie-item"><div class="serie-item-header"><div class="serie-thumb ca" style="flex-shrink:0"></div><div class="serie-info"><div class="serie-name">F4 Challenge</div><div class="serie-sub">iRacing 2026</div></div><span class="serie-count" style="color:var(--muted)">Vide</span></div></div>
+      <div class="serie-item"><div class="serie-item-header"><div class="serie-thumb cb" style="flex-shrink:0"></div><div class="serie-info"><div class="serie-name">Super Formula Lights</div><div class="serie-sub">iRacing 2026</div></div><span class="serie-count" style="color:var(--muted)">Vide</span></div></div>
+      <div class="serie-item"><div class="serie-item-header"><div class="serie-thumb cb" style="flex-shrink:0"></div><div class="serie-info"><div class="serie-name">Super Formula</div><div class="serie-sub">iRacing 2026</div></div><span class="serie-count" style="color:var(--muted)">Vide</span></div></div>
+      <div class="serie-item">
+        <div class="serie-item-header">
+          <div class="serie-thumb" style="background:linear-gradient(135deg,#0d0020,#1c0045)"></div>
+          <div class="serie-info"><div class="serie-name">F4 European Championship</div><div class="serie-sub">iRacing - Saison 2026</div></div>
+          <span class="serie-count" style="color:var(--muted)">Vide</span>
+        </div>
+      </div>
+      <div class="serie-item">
+        <div class="serie-item-header">
+          <div class="serie-thumb" style="background:linear-gradient(135deg,#0d0020,#1c0045)"></div>
+          <div class="serie-info"><div class="serie-name">F4 Challenge</div><div class="serie-sub">iRacing - Saison 2026</div></div>
+          <span class="serie-count" style="color:var(--muted)">Vide</span>
+        </div>
+      </div>
+      <div class="serie-item">
+        <div class="serie-item-header">
+          <div class="serie-thumb" style="background:linear-gradient(135deg,#12000a,#220015)"></div>
+          <div class="serie-info"><div class="serie-name">Super Formula Lights</div><div class="serie-sub">iRacing - Saison 2026</div></div>
+          <span class="serie-count" style="color:var(--muted)">Vide</span>
+        </div>
+      </div>
+      <div class="serie-item">
+        <div class="serie-item-header">
+          <div class="serie-thumb" style="background:linear-gradient(135deg,#12000a,#220015)"></div>
+          <div class="serie-info"><div class="serie-name">Super Formula</div><div class="serie-sub">iRacing - Saison 2026</div></div>
+          <span class="serie-count" style="color:var(--muted)">Vide</span>
+        </div>
+      </div>
+    </div>
+    <div class="section-title">S&eacute;ries CS2</div>
+    <div class="series-list">
+      <div class="serie-item">
+        <div class="serie-item-header">
+          <img class="serie-thumb" src="img/CS201/paysage/cs2_blast_land.jpg" onerror="this.style.background='#222'" alt=""/>
+          <div class="serie-info"><div class="serie-name">BLAST Rotterdam 2026 - Highlights</div><div class="serie-sub">Highlights officiels</div></div>
+          <span class="serie-count">29 vid&eacute;os</span>
+        </div>
+        <div class="serie-videos">
+          <div class="serie-vid"><span class="serie-vid-id">CS201</span><span class="serie-vid-title">Falcons vs NRG - BLAST Rotterdam 2026</span></div>
+          <div class="serie-vid"><span class="serie-vid-id">CS202</span><span class="serie-vid-title">Navi vs B8 - BLAST Rotterdam 2026</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="section-title">Cin&eacute;ma — Films ind&eacute;pendants</div>
+    <div class="video-list">
+      <div class="video-item"><img class="video-item-thumb" src="img/CIN01/portrait/nbd_port.jpg" onerror="this.style.background='#222'" alt=""/><div class="video-item-id">CIN01</div><div class="video-item-info"><div class="video-item-title">Never Back Down</div><div class="video-item-sub">Ind&eacute;pendant &middot; COMBAT</div></div></div>
+      <div class="video-item"><img class="video-item-thumb" src="img/CIN02/portrait/mrs_port.jpg" onerror="this.style.background='#222'" alt=""/><div class="video-item-id">CIN02</div><div class="video-item-info"><div class="video-item-title">Mr. &amp; Mrs. Smith</div><div class="video-item-sub">Ind&eacute;pendant &middot; ACTION</div></div></div>
+      <div class="video-item"><img class="video-item-thumb" src="img/CIN03/portrait/t34_port.jpg" onerror="this.style.background='#222'" alt=""/><div class="video-item-id">CIN03</div><div class="video-item-info"><div class="video-item-title">T-34</div><div class="video-item-sub">Ind&eacute;pendant &middot; GUERRE</div></div></div>
+      <div class="video-item"><img class="video-item-thumb" src="img/CIN04/portrait/ir_port.jpg" onerror="this.style.background='#222'" alt=""/><div class="video-item-id">CIN04</div><div class="video-item-info"><div class="video-item-title">Italian Race</div><div class="video-item-sub">Ind&eacute;pendant &middot; RACING</div></div></div>
+      <div class="video-item"><img class="video-item-thumb" src="img/CIN05/portrait/mi_port.jpg" onerror="this.style.background='#222'" alt=""/><div class="video-item-id">CIN05</div><div class="video-item-info"><div class="video-item-title">Maximum Impact</div><div class="video-item-sub">Ind&eacute;pendant &middot; ACTION</div></div></div>
+    </div>
+  </div>
+
+  <!-- CATALOGUE -->
+  <div class="tab-content" id="tab-catalogue">
+    <div class="section-title">Toutes les vid&eacute;os (11)</div>
+    <div class="video-list" id="catalogue-list"></div>
+  </div>
+
+  <!-- STRUCTURE -->
+  <div class="tab-content" id="tab-structure">
+    <div class="section-title">Structure des fichiers</div>
+    <div class="folder-tree"><code id="tree-code"></code></div>
+  </div>
+</div>
+
+<script>
+var COUNTS={IRA:5,CS2:29,CIN:5,DOC:1,MUS:0,DIV:0,INFO:0};
+var CAT_CL={IRA:'ca',CS2:'cc2c',CIN:'cnbd',DOC:'cdoc',MUS:'cmus',DIV:'cdiv',INFO:'cinfo'};
+var CAT_LABEL={IRA:'iRacing',CS2:'CS2',CIN:'Cinema',DOC:'Documentaire',MUS:'Musique',DIV:'Divertissement',INFO:'Info'};
+
+var ALL_VIDEOS=[
+  {id:'IRA01',t:'F3 Sachsenring Practice 2026',s:'Scuderia El Talon Aypona',badge:'iRACING',land:'img/IRA01/paysage/sach_land.jpg'},
+  {id:'IRA02',t:'F3 Race Day Sachsenring S2',s:'Scuderia El Talon Aypona',badge:'iRACING',land:'img/IRA02/paysage/f3race_land.jpg'},
+  {id:'IRA03',t:'eNASCAR Coca-Cola 2026',s:'Bristol Motorway',badge:'iRACING',land:'img/IRA03/paysage/nascar_land.jpg'},
+  {id:'IRA05',t:'F4 Race Day Sachsenring S2 pt2',s:'Scuderia El Talon Aypona',badge:'iRACING',land:'img/IRA05/paysage/f4race2_land.jpg'},
+  {id:'IRA04',t:'INDYCAR Pro Series Laguna Seca',s:'Thrustmaster Round 8',badge:'iRACING',land:'img/IRA04/paysage/indycar_land.jpg'},
+  {id:'CS201',t:'Falcons vs NRG BLAST Rotterdam',s:'Official Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS202',t:'Navi vs B8 BLAST Rotterdam',s:'Official Highlights',badge:'CS2',land:'img/CS202/paysage/cs2_blast_land.jpg'},
+  {id:'CS203',t:'Faze vs Aurora - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS204',t:'Furia vs Tyloo - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS205',t:'P Vision vs NiP - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS206',t:'Spirit vs Team Liquid - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS207',t:'Mouz vs The Mongolz - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS208',t:'Vitality vs 9z - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS209',t:'NRG vs B8 - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS210',t:'Faze vs Tyloo - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS211',t:'Falcons vs Navi - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS212',t:'Aurora vs Furia - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS213',t:'Team Liquid vs NiP - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS214',t:'Mouz vs 9z - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS215',t:'P Vision vs Furia - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS216',t:'Mongolz vs Furia - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS217',t:'Falcons vs Tyloo - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS218',t:'Furia vs NRG - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS219',t:'Mongolz vs Team Liquid - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS220',t:'Spirit vs 9z - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS221',t:'Aurora vs Navi - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS222',t:'Falcons vs Furia - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS223',t:'P Vision vs Vitality - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS224',t:'Mongolz vs Spirit - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS225',t:'Aurora vs Spirit - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS226',t:'P Vision vs Falcons - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS227',t:'Vitality vs Aurora - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS228',t:'Navi vs P Vision - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'CS229',t:'Vitality vs Navi - BLAST Rotterdam',s:'Highlights',badge:'CS2',land:'img/CS201/paysage/cs2_blast_land.jpg'},
+  {id:'DOC02',t:'No Perfect Formula',s:'Cadillac',badge:'DOC',land:'img/DOC02/paysage/npf_land.jpg',port:'img/DOC02/portrait/npf_port.jpg'},
+  {id:'CIN01',t:'Never Back Down',s:'Jeff Wadlow 2008',badge:'COMBAT',port:'img/CIN01/portrait/nbd_port.jpg'},
+  {id:'CIN02',t:'Mr. & Mrs. Smith',s:'Doug Liman 2005',badge:'ACTION',port:'img/CIN02/portrait/mrs_port.jpg'},
+  {id:'CIN03',t:'T-34',s:'Aleksey Sidorov 2018',badge:'GUERRE',port:'img/CIN03/portrait/t34_port.jpg'},
+  {id:'CIN04',t:'Italian Race',s:'Matteo Rovere 2016',badge:'RACING',port:'img/CIN04/portrait/ir_port.jpg'},
+  {id:'CIN05',t:'Maximum Impact',s:'Alexander Nevsky 2017',badge:'ACTION',port:'img/CIN05/portrait/mi_port.jpg'},
+  {id:'DOC01',t:'La fabrique de l ignorance',s:'ARTE 2023',badge:'DOC',land:'img/DOC01/paysage/doc01_land.jpg',port:'img/DOC01/portrait/doc01_port.jpg'},
+];
+
+var portFile=null,landFile=null;
+
+// ── TABS ─────────────────────────────────────────────────────
+function switchTab(id){
+  var ids=['ajouter','series','catalogue','structure'];
+  ids.forEach(function(tid,i){
+    document.querySelectorAll('.tab')[i].classList.toggle('active',tid===id);
+    document.getElementById('tab-'+tid).classList.toggle('active',tid===id);
+  });
+  if(id==='catalogue')buildCatalogue();
+  if(id==='structure')buildTree();
+}
+
+// ── ID ───────────────────────────────────────────────────────
+function updateId(){
+  var cat=document.getElementById('f-cat').value;
+  var n=COUNTS[cat]+1;
+  document.getElementById('generated-id').textContent=cat+(n<10?'0'+n:n);
+}
+updateId();
+
+// ── URL PARSER ────────────────────────────────────────────────
+function parseUrl(){
+  var url=document.getElementById('f-url').value.trim();
+  var m=url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|live\/|embed\/))([A-Za-z0-9_-]{11})/);
+  document.getElementById('f-ytid').value=m?m[1]:'';
+}
+
+// ── IMAGE UPLOAD (FIXED) ──────────────────────────────────────
+function handleFile(type){
+  var input=document.getElementById('file-'+type);
+  if(!input.files||!input.files[0])return;
+  var file=input.files[0];
+  showPreview(type,file);
+  if(type==='port')portFile=file;
+  else landFile=file;
+}
+function showPreview(type,file){
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var img=document.getElementById('prev-'+type);
+    var wrap=document.getElementById('prev-wrap-'+type);
+    img.src=e.target.result;
+    wrap.style.display='block';
+    document.getElementById('name-'+type).textContent=file.name;
+  };
+  reader.readAsDataURL(file);
+}
+function onDragOver(e,id){e.preventDefault();document.getElementById(id).classList.add('over');}
+function onDragLeave(id){document.getElementById(id).classList.remove('over');}
+function onDrop(e,type){
+  e.preventDefault();
+  document.getElementById('drop-'+(type==='port'?'port':'land')).classList.remove('over');
+  var files=e.dataTransfer.files;
+  if(!files||!files[0])return;
+  var file=files[0];
+  showPreview(type,file);
+  if(type==='port')portFile=file;
+  else landFile=file;
+}
+
+// ── GENERATE ─────────────────────────────────────────────────
+function generate(){
+  var cat=document.getElementById('f-cat').value;
+  var id=document.getElementById('generated-id').textContent;
+  var title=document.getElementById('f-title').value.trim();
+  var sub=document.getElementById('f-sub').value.trim();
+  var ytid=document.getElementById('f-ytid').value.trim();
+  var badge=document.getElementById('f-badge').value;
+  var serie=document.getElementById('f-serie').value;
+  var tags=document.getElementById('f-tags').value.split(',').map(function(t){return t.trim();}).filter(Boolean);
+  var syn=document.getElementById('f-syn').value.trim();
+  var portName=portFile?portFile.name:'portrait.jpg';
+  var landName=landFile?landFile.name:'paysage.jpg';
+  var portPath='img/'+id+'/portrait/'+portName;
+  var landPath='img/'+id+'/paysage/'+landName;
+  var cl=CAT_CL[cat]||'ca';
+  var tagsStr=tags.map(function(t){return"'"+t+"'";}).join(',');
+
+  var obj="  "+id+": {t:'"+title+"',s:'"+sub+"',cl:'"+cl+"',badge:'"+badge+"',src:'yt',ytId:'"+ytid+"',vid_id:'"+id+"',port:'"+portPath+"',land:'"+landPath+"'"+(tags.length?",tags:["+tagsStr+"]":"")+(syn?",syn:'"+syn.replace(/'/g,"\\'")+"'":"")+"}"
+  var slide="  {t:'"+title.toUpperCase()+"',badge:'"+CAT_LABEL[cat]+" - "+badge+"',cl:'"+cl+"',src:'yt',ytId:'"+ytid+"',vid_id:'"+id+"',hero:'"+landPath+"',s:'"+sub+"',tags:["+tagsStr+"]}";
+  var epEntry="  '"+id+"'";
+
+  var code='// ═══ VIDEO '+id+' ═══════════════════════════════════════\n\n';
+  code+='// 1. Dans VIDEOS (ajouter apres le dernier '+cat+'):\n'+obj+',\n\n';
+  if(serie&&serie!=='NEW'){
+    code+='// 2. Dans SERIES (ajouter "'+id+'" dans videos[] de la serie '+serie+'):\n';
+    code+="//    videos: [..., '"+id+"']\n\n";
+  }else if(serie==='NEW'){
+    code+='// 2. Nouvelle serie a ajouter dans SERIES[]:\n';
+    code+="  {id:'SER-"+id.toLowerCase()+"',title:'TITRE DE LA SERIE',sub:'Sous-titre',badge:'"+badge+"',cl:'"+cl+"',cover:'"+landPath+"',videos:['"+id+"']},\n\n";
+  }else{
+    code+='// 2. Video independante - pas de serie\n\n';
+  }
+  code+='// 3. Dans SLIDES (hero banniere):\n'+slide+',\n\n';
+  code+='// 4. Info dossier:\n';
+  code+='//    img/'+id+'/portrait/ -> '+portName+'\n';
+  code+='//    img/'+id+'/paysage/  -> '+landName;
+
+  var folder='Creer sur Netlify:\nimg/'+id+'/\n  portrait/  <- '+portName+'\n  paysage/   <- '+landName;
+
+  document.getElementById('output-code').textContent=code;
+  document.getElementById('folder-code').textContent=folder;
+  document.getElementById('output-box').classList.add('show');
+  document.getElementById('folder-box').classList.add('show');
+}
+
+function copyCode(){
+  navigator.clipboard.writeText(document.getElementById('output-code').textContent).then(function(){
+    var btn=document.getElementById('copy-btn');
+    btn.textContent='&#10003; Copie!';
+    btn.className='copy-btn copied';
+    setTimeout(function(){btn.textContent='Copier';btn.className='copy-btn';},2000);
+  });
+}
+function resetForm(){
+  ['f-title','f-sub','f-url','f-ytid','f-tags','f-syn'].forEach(function(id){document.getElementById(id).value='';});
+  portFile=null;landFile=null;
+  ['port','land'].forEach(function(t){
+    document.getElementById('prev-wrap-'+t).style.display='none';
+    document.getElementById('name-'+t).textContent='';
+    document.getElementById('file-'+t).value='';
+  });
+  document.getElementById('output-box').classList.remove('show');
+  document.getElementById('folder-box').classList.remove('show');
+}
+
+// ── CATALOGUE ────────────────────────────────────────────────
+function buildCatalogue(){
+  var html='';
+  ALL_VIDEOS.forEach(function(v){
+    var src=v.land||v.port||'';
+    html+='<div class="video-item">'
+      +'<img class="video-item-thumb" src="'+src+'" onerror="this.style.background=\'#222\'" alt=""/>'
+      +'<div class="video-item-id">'+v.id+'</div>'
+      +'<div class="video-item-info"><div class="video-item-title">'+v.t+'</div><div class="video-item-sub">'+v.s+' &middot; '+v.badge+'</div></div>'
+      +'</div>';
+  });
+  document.getElementById('catalogue-list').innerHTML=html;
+}
+
+// ── TREE ─────────────────────────────────────────────────────
+function buildTree(){
+  var ids=['IRA01','IRA02','IRA03','IRA04','CS201','CS202','CIN01','CIN02','CIN03','CIN04','CIN05'];
+  var names={IRA01:'F3 Sachsenring Practice',IRA02:'F3 Race Day Sachsenring',IRA03:'eNASCAR Coca-Cola',IRA04:'INDYCAR Laguna Seca',CS201:'Falcons vs NRG BLAST',CS202:'Navi vs B8 BLAST',CIN01:'Never Back Down',CIN02:'Mr. & Mrs. Smith',CIN03:'T-34',CIN04:'Italian Race',CIN05:'Maximum Impact'};
+  var t='streamhackplus/\n';
+  t+='├── index.html\n├── admin.html\n├── netlify.toml\n└── img/\n';
+  ids.forEach(function(id,i){
+    var last=i===ids.length-1;
+    var pfx=last?'    └── ':'    ├── ';
+    var cpfx=last?'        ':'    │   ';
+    t+=pfx+id+'/   ← '+names[id]+'\n';
+    t+=cpfx+'├── portrait/\n';
+    t+=cpfx+'└── paysage/\n';
+  });
+  document.getElementById('tree-code').textContent=t;
+}
+</script>
+</body>
+</html>

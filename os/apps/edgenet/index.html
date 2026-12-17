@@ -1,0 +1,1644 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#050810" />
+<title>Edge Network Manager — Grand Prix Live CDN</title>
+<meta name="description" content="Pilotez le CDN mondial de Grand Prix Live. Tracez la trajectoire idéale, déployez vos Edge Functions, évitez les Cold Starts." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Anta&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23050810'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%2300d2bd'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%2300d2bd' stroke-width='1' opacity='.5'/%3E%3C/svg%3E" />
+<style>
+/* ============================================================
+   EDGE NETWORK MANAGER — single file build
+   Aesthetic: F1 mission control × NOC telemetry
+   ============================================================ */
+
+:root {
+  --bg-0: #050810;
+  --bg-1: #0a0e1a;
+  --bg-2: #111726;
+  --grid: #16223b;
+  --land: #0d1626;
+  --land-stroke: #1a2540;
+
+  --node-dim: #45556d;
+  --node-warm: #ffa500;
+  --node-hot: #ff5b2e;
+  --origin: #ff2d2d;
+  --edge: #00d2bd;          /* Netlify teal */
+  --cold: #6cc7ff;
+  --success: #4ade80;
+  --warning: #ffb627;
+  --danger: #ef4444;
+
+  --text-0: #f1f4f9;
+  --text-1: #b8c4d6;
+  --text-2: #6e7e95;
+  --text-3: #44516a;
+
+  --font-display: "Anta", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --radius: 4px;
+  --gap: clamp(8px, 1.4vw, 16px);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  background: radial-gradient(ellipse at 50% 0%, #0e1830 0%, var(--bg-0) 55%, #02040a 100%);
+  color: var(--text-0);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+button { font-family: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+/* ---------- Layout ---------- */
+#app {
+  position: fixed; inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: 1fr;
+  gap: var(--gap);
+  padding: var(--gap);
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+  display: flex; align-items: center; gap: var(--gap);
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  flex: 0 0 auto;
+}
+.brand .logo {
+  width: 28px; height: 28px;
+  border-radius: var(--radius);
+  background:
+    radial-gradient(circle at 50% 50%, var(--edge) 0 4px, transparent 5px),
+    radial-gradient(circle at 50% 50%, transparent 7px, rgba(0,210,189,.5) 8px, transparent 9px),
+    radial-gradient(circle at 50% 50%, transparent 12px, rgba(0,210,189,.25) 13px, transparent 14px),
+    var(--bg-1);
+  position: relative;
+  flex: 0 0 auto;
+}
+.brand .logo::after {
+  content: ""; position: absolute; inset: 0;
+  border-radius: inherit;
+  border: 1px solid rgba(0,210,189,.3);
+}
+.brand h1 {
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 0.18em;
+  font-weight: 400;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.brand h1 .accent { color: var(--edge); }
+.brand .sub {
+  font-size: 9.5px; letter-spacing: 0.32em;
+  color: var(--text-2); text-transform: uppercase;
+}
+
+.stats {
+  display: flex; gap: 4px;
+  flex: 1 1 auto; justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.stat {
+  background: var(--bg-1);
+  border: 1px solid var(--land-stroke);
+  border-radius: var(--radius);
+  padding: 6px 10px;
+  display: flex; flex-direction: column;
+  min-width: 78px;
+}
+.stat .lbl {
+  font-size: 8.5px; letter-spacing: 0.22em;
+  color: var(--text-2); text-transform: uppercase;
+}
+.stat .val {
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 0.05em;
+  color: var(--text-0);
+}
+.stat.accent .val { color: var(--edge); }
+.stat.danger .val { color: var(--node-hot); }
+.stat.warn .val { color: var(--warning); }
+
+/* ---------- Stage (map) ---------- */
+.stage {
+  position: relative;
+  background: var(--bg-1);
+  border: 1px solid var(--land-stroke);
+  border-radius: var(--radius);
+  overflow: hidden;
+  min-height: 0;
+}
+.stage::before {
+  content: ""; position: absolute; inset: 0;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 calc(100% - 1px), rgba(255,255,255,.012) calc(100% - 1px) 100%),
+    repeating-linear-gradient(90deg, transparent 0 calc(100% - 1px), rgba(255,255,255,.012) calc(100% - 1px) 100%);
+  pointer-events: none;
+}
+canvas#world {
+  display: block;
+  width: 100%; height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* Stage overlays */
+.legend {
+  position: absolute; left: 12px; top: 12px;
+  display: flex; flex-direction: column; gap: 6px;
+  font-size: 10.5px;
+  background: rgba(10,14,26,.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--land-stroke);
+  padding: 9px 11px;
+  border-radius: var(--radius);
+  pointer-events: none;
+  max-width: 220px;
+}
+.legend .row { display: flex; align-items: center; gap: 8px; }
+.legend .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  flex: 0 0 auto;
+  box-shadow: 0 0 8px currentColor;
+}
+.legend .dot.origin { background: var(--origin); color: var(--origin); }
+.legend .dot.edge { background: var(--edge); color: var(--edge); }
+.legend .dot.cold { background: var(--cold); color: var(--cold); }
+.legend .dot.node { background: var(--node-dim); color: var(--node-dim); box-shadow: none; }
+.legend .label { color: var(--text-1); letter-spacing: 0.04em; }
+.legend .hint {
+  margin-top: 4px; padding-top: 6px;
+  border-top: 1px dashed var(--land-stroke);
+  color: var(--text-2);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+}
+
+.telemetry {
+  position: absolute; right: 12px; top: 12px;
+  background: rgba(10,14,26,.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--land-stroke);
+  border-radius: var(--radius);
+  padding: 9px 11px;
+  font-size: 10.5px;
+  min-width: 180px;
+  max-width: 220px;
+  pointer-events: none;
+}
+.telemetry h3 {
+  font-family: var(--font-display);
+  font-size: 9.5px; letter-spacing: 0.25em;
+  color: var(--edge);
+  font-weight: 400;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.telemetry .line {
+  display: flex; justify-content: space-between;
+  color: var(--text-1);
+  letter-spacing: 0.04em;
+  padding: 1.5px 0;
+}
+.telemetry .line .v { color: var(--text-0); font-weight: 500; }
+.telemetry .line .v.ok { color: var(--success); }
+.telemetry .line .v.warn { color: var(--warning); }
+.telemetry .line .v.bad { color: var(--danger); }
+
+.tooltip {
+  position: absolute; pointer-events: none;
+  background: rgba(8, 12, 22, 0.94);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  padding: 6px 9px;
+  font-size: 10.5px;
+  white-space: nowrap;
+  transform: translate(-50%, calc(-100% - 12px));
+  display: none;
+  box-shadow: 0 8px 24px rgba(0,0,0,.5), 0 0 0 1px rgba(0,210,189,.15);
+  z-index: 5;
+}
+.tooltip.show { display: block; }
+.tooltip strong { color: var(--edge); font-weight: 500; }
+.tooltip .meta { color: var(--text-2); }
+
+/* Floating score popups */
+.fx-layer {
+  position: absolute; inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.fx-pop {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  animation: pop 1.4s ease-out forwards;
+  text-shadow: 0 0 8px currentColor;
+}
+@keyframes pop {
+  0%   { opacity: 0; transform: translate(-50%, -30%) scale(0.85); }
+  18%  { opacity: 1; transform: translate(-50%, -55%) scale(1.05); }
+  100% { opacity: 0; transform: translate(-50%, -130%) scale(0.95); }
+}
+
+/* ---------- Bottom dock ---------- */
+.dock {
+  display: flex; gap: var(--gap);
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+.panel {
+  background: var(--bg-1);
+  border: 1px solid var(--land-stroke);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  display: flex; align-items: center; gap: 12px;
+  min-height: 52px;
+}
+.panel .ttl {
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  letter-spacing: 0.28em;
+  color: var(--text-2);
+  text-transform: uppercase;
+}
+.panel .grow { flex: 1 1 auto; }
+
+.budget {
+  display: flex; gap: 4px; align-items: center;
+}
+.budget .ef-token {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid var(--edge);
+  background: radial-gradient(circle, var(--edge) 0 35%, transparent 60%);
+  box-shadow: 0 0 6px rgba(0,210,189,.5);
+}
+.budget .ef-token.spent {
+  border-color: var(--text-3);
+  background: transparent;
+  box-shadow: none;
+}
+
+.cta {
+  background: var(--edge);
+  color: #03171a;
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  padding: 11px 22px;
+  border-radius: var(--radius);
+  font-weight: 400;
+  position: relative;
+  overflow: hidden;
+  transition: transform .12s ease, box-shadow .12s ease;
+  box-shadow: 0 0 0 0 rgba(0,210,189,.5);
+  flex: 0 0 auto;
+}
+.cta:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,210,189,.45); }
+.cta:active { transform: translateY(0); }
+.cta:disabled {
+  background: var(--bg-2); color: var(--text-3);
+  cursor: not-allowed; box-shadow: none; transform: none;
+}
+.cta.ghost {
+  background: transparent;
+  color: var(--text-1);
+  border: 1px solid var(--land-stroke);
+}
+.cta.ghost:hover { color: var(--text-0); border-color: var(--text-2); }
+
+.event-log {
+  background: var(--bg-1);
+  border: 1px solid var(--land-stroke);
+  border-radius: var(--radius);
+  padding: 7px 11px;
+  display: flex; align-items: center;
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow: hidden;
+}
+.event-log .stream {
+  display: flex; gap: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: 10.5px;
+  color: var(--text-1);
+  letter-spacing: 0.04em;
+  width: 100%;
+}
+.event-log .item {
+  display: inline-flex; gap: 6px; align-items: center;
+  flex: 0 0 auto;
+}
+.event-log .item .t { color: var(--text-3); }
+.event-log .item .ok { color: var(--success); }
+.event-log .item .warn { color: var(--warning); }
+.event-log .item .bad { color: var(--danger); }
+
+/* ---------- Modal screens ---------- */
+.screen {
+  position: fixed; inset: 0;
+  background: radial-gradient(ellipse at 50% 30%, rgba(0,210,189,.06) 0%, transparent 55%),
+              rgba(2, 4, 10, 0.92);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 50;
+  padding: 24px;
+  overflow-y: auto;
+}
+.screen.hidden { display: none; }
+.card {
+  background: var(--bg-1);
+  border: 1px solid var(--land-stroke);
+  border-radius: 6px;
+  padding: 28px 32px;
+  max-width: 560px; width: 100%;
+  position: relative;
+  box-shadow: 0 30px 80px rgba(0,0,0,.6);
+}
+.card::before {
+  content: ""; position: absolute; inset: -1px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, transparent 30%, rgba(0,210,189,.4) 50%, transparent 70%);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  padding: 1px;
+  pointer-events: none;
+  opacity: 0.6;
+}
+.card .eyebrow {
+  font-family: var(--font-display);
+  font-size: 10px; letter-spacing: 0.32em;
+  color: var(--edge);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.card h2 {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 4.5vw, 30px);
+  letter-spacing: 0.05em;
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: 1.05;
+  margin-bottom: 14px;
+}
+.card h2 .accent { color: var(--edge); }
+.card p {
+  color: var(--text-1);
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.card .small {
+  color: var(--text-2);
+  font-size: 11px;
+}
+.rules {
+  background: var(--bg-2);
+  border: 1px solid var(--land-stroke);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin: 14px 0;
+  font-size: 11.5px;
+  color: var(--text-1);
+}
+.rules .r {
+  display: grid; grid-template-columns: 16px 1fr;
+  gap: 10px; align-items: start;
+  padding: 4px 0;
+}
+.rules .r .ico {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  margin-top: 3px;
+  flex: 0 0 auto;
+}
+.rules .r .ico.origin { background: var(--origin); box-shadow: 0 0 8px var(--origin); }
+.rules .r .ico.edge { background: var(--edge); box-shadow: 0 0 8px var(--edge); }
+.rules .r .ico.cold {
+  background: var(--cold);
+  box-shadow: 0 0 8px var(--cold);
+}
+.rules .r .ico.user {
+  background: transparent;
+  border: 1.5px solid var(--text-1);
+}
+.rules .r b { color: var(--text-0); font-weight: 500; }
+
+.actions {
+  display: flex; gap: 10px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+.medals {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 14px 0 4px;
+}
+.medal {
+  text-align: center;
+  background: var(--bg-2);
+  border: 1px solid var(--land-stroke);
+  border-radius: var(--radius);
+  padding: 10px;
+}
+.medal .label {
+  font-family: var(--font-display);
+  font-size: 9.5px; letter-spacing: 0.22em;
+  color: var(--text-2); text-transform: uppercase;
+}
+.medal .v {
+  font-family: var(--font-display);
+  font-size: 18px;
+  margin-top: 4px;
+}
+.medal.gold .v { color: #ffd24a; }
+.medal.silver .v { color: #c8d3e3; }
+.medal.bronze .v { color: #d39054; }
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 14px 0 6px;
+}
+.summary .b {
+  background: var(--bg-2);
+  border: 1px solid var(--land-stroke);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.summary .lbl {
+  font-size: 9.5px; letter-spacing: 0.22em;
+  color: var(--text-2); text-transform: uppercase;
+}
+.summary .v {
+  font-family: var(--font-display);
+  font-size: 22px;
+  margin-top: 2px;
+}
+.summary .v.accent { color: var(--edge); }
+
+/* Title screen extras */
+.title-fx {
+  position: absolute; inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.title-fx .scan {
+  position: absolute; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--edge), transparent);
+  opacity: 0.35;
+  animation: scan 4.5s linear infinite;
+}
+@keyframes scan {
+  0% { top: 10%; }
+  100% { top: 90%; }
+}
+
+.boot {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-2);
+  margin: 12px 0 0;
+  line-height: 1.7;
+  white-space: pre;
+}
+.boot .ok { color: var(--success); }
+.boot .warn { color: var(--warning); }
+.boot .edge { color: var(--edge); }
+
+/* Mobile tweaks */
+@media (max-width: 720px) {
+  .legend { left: 8px; top: 8px; padding: 7px 9px; font-size: 9.5px; max-width: 160px; }
+  .telemetry { display: none; }
+  .stat { padding: 5px 8px; min-width: 64px; }
+  .stat .val { font-size: 13px; }
+  .brand .sub { display: none; }
+}
+
+@media (max-width: 480px) {
+  .legend { display: none; }
+  .panel .ttl { display: none; }
+  .cta { padding: 10px 14px; font-size: 11px; letter-spacing: 0.16em; }
+}
+
+/* Reduce motion */
+@media (prefers-reduced-motion: reduce) {
+  .title-fx .scan { animation: none; }
+  .fx-pop { animation-duration: 0.4s; }
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ============== TOP BAR ============== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <h1>EDGE <span class="accent">NETWORK</span> MANAGER</h1>
+        <div class="sub">GRAND PRIX LIVE · GLOBAL CDN OPS</div>
+      </div>
+    </div>
+    <div class="stats" role="status" aria-live="polite">
+      <div class="stat"><span class="lbl">Manche</span><span class="val" id="s-round">1 / 5</span></div>
+      <div class="stat"><span class="lbl">Requêtes</span><span class="val" id="s-req">0 / 0</span></div>
+      <div class="stat warn"><span class="lbl">Latence ⌀</span><span class="val" id="s-lat">— ms</span></div>
+      <div class="stat accent"><span class="lbl">Score</span><span class="val" id="s-score">0</span></div>
+    </div>
+  </header>
+
+  <!-- ============== STAGE ============== -->
+  <main class="stage" id="stage">
+    <canvas id="world" aria-label="Carte du réseau CDN mondial"></canvas>
+
+    <!-- Legend -->
+    <div class="legend" id="legend">
+      <div class="row"><span class="dot origin"></span><span class="label">Origine</span></div>
+      <div class="row"><span class="dot edge"></span><span class="label">Edge Function</span></div>
+      <div class="row"><span class="dot cold"></span><span class="label">Cold Start</span></div>
+      <div class="row"><span class="dot node"></span><span class="label">Edge Node</span></div>
+      <div class="hint">Clic sur un node = déployer une Edge Function</div>
+    </div>
+
+    <!-- Telemetry -->
+    <div class="telemetry" id="telemetry">
+      <h3>◢ Live Telemetry</h3>
+      <div class="line"><span>P50 latency</span><span class="v" id="t-p50">— ms</span></div>
+      <div class="line"><span>P95 latency</span><span class="v" id="t-p95">— ms</span></div>
+      <div class="line"><span>Cache hit</span><span class="v" id="t-hit">— %</span></div>
+      <div class="line"><span>Cold starts</span><span class="v" id="t-cold">0</span></div>
+      <div class="line"><span>EF actifs</span><span class="v" id="t-ef">0</span></div>
+      <div class="line"><span>Origine</span><span class="v" id="t-origin">—</span></div>
+    </div>
+
+    <!-- Tooltip -->
+    <div class="tooltip" id="tooltip" role="tooltip"></div>
+
+    <!-- Floating popups layer -->
+    <div class="fx-layer" id="fx"></div>
+  </main>
+
+  <!-- ============== DOCK ============== -->
+  <footer class="dock">
+    <div class="panel">
+      <span class="ttl">Edge Funcs</span>
+      <div class="budget" id="budget" aria-label="Budget Edge Functions"></div>
+    </div>
+    <div class="event-log">
+      <div class="stream" id="event-stream">
+        <span class="item"><span class="t">[boot]</span><span>Système prêt. Cliquez sur GO RACE pour démarrer le grand prix.</span></span>
+      </div>
+    </div>
+    <button class="cta" id="btn-go" type="button">▸ GO RACE</button>
+    <button class="cta ghost" id="btn-reset" type="button" aria-label="Réinitialiser">RESET</button>
+  </footer>
+
+</div>
+
+<!-- ============== TITLE SCREEN ============== -->
+<div class="screen" id="screen-title">
+  <div class="card">
+    <div class="title-fx" aria-hidden="true"><div class="scan"></div></div>
+    <div class="eyebrow">▸ Mission Briefing — saison 2026</div>
+    <h2>Pilotez le <span class="accent">CDN mondial</span> de Grand Prix Live</h2>
+    <p>Vous êtes Network Operations Engineer pour <strong style="color:var(--text-0)">Grand Prix Live</strong>, la plateforme publique mondiale de diffusion en direct. À chaque manche, des millions de spectateurs se connectent depuis tous les continents. Votre mission : que chaque paquet arrive plus vite que le tour précédent.</p>
+    <div class="rules">
+      <div class="r"><span class="ico origin"></span><span><b>Origine</b> — votre serveur principal. Sert tout le trafic non mis en cache.</span></div>
+      <div class="r"><span class="ico edge"></span><span><b>Edge Functions</b> — déployez-les sur des nodes pour servir le trafic régional bien plus vite. Cliquez sur un node pour en déployer une.</span></div>
+      <div class="r"><span class="ico cold"></span><span><b>Cold Start</b> — un edge inactif &gt;10s subit une pénalité de +500 ms à la prochaine requête.</span></div>
+      <div class="r"><span class="ico user"></span><span><b>Spectateurs</b> — chaque cercle qui apparaît est une requête. Le node le plus proche la sert.</span></div>
+    </div>
+    <p class="small">5 manches. Latence moyenne &lt; 200 ms = médaille d’or 🏆 — &lt; 300 ms argent — &lt; 400 ms bronze.</p>
+    <pre class="boot" id="boot">
+[<span class="ok">OK</span>] netlify edge runtime         online
+[<span class="ok">OK</span>] global pop network            16 nodes
+[<span class="ok">OK</span>] geo personalization           ready
+[<span class="warn">..</span>] origin server location       detecting…
+    </pre>
+    <div class="actions">
+      <button class="cta" id="btn-start" type="button">▸ DÉMARRER LE GRAND PRIX</button>
+      <button class="cta ghost" id="btn-skip" type="button">SKIP BRIEFING</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============== ROUND END SCREEN ============== -->
+<div class="screen hidden" id="screen-round">
+  <div class="card">
+    <div class="eyebrow" id="re-eyebrow">▸ Manche 1 — terminée</div>
+    <h2 id="re-title">CHECKERED <span class="accent">FLAG</span></h2>
+    <div class="medals">
+      <div class="medal gold"><div class="label">Or</div><div class="v">&lt; 200 ms</div></div>
+      <div class="medal silver"><div class="label">Argent</div><div class="v">&lt; 300 ms</div></div>
+      <div class="medal bronze"><div class="label">Bronze</div><div class="v">&lt; 400 ms</div></div>
+    </div>
+    <div class="summary">
+      <div class="b"><div class="lbl">Latence ⌀</div><div class="v" id="re-lat">— ms</div></div>
+      <div class="b"><div class="lbl">Cold starts</div><div class="v" id="re-cold">0</div></div>
+      <div class="b"><div class="lbl">Cache hit</div><div class="v accent" id="re-hit">— %</div></div>
+    </div>
+    <p id="re-msg" class="small">—</p>
+    <div class="actions">
+      <button class="cta" id="btn-next" type="button">▸ MANCHE SUIVANTE</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============== FINAL SCREEN ============== -->
+<div class="screen hidden" id="screen-final">
+  <div class="card">
+    <div class="eyebrow">▸ Grand Prix terminé</div>
+    <h2 id="fi-title">PODIUM <span class="accent">FINAL</span></h2>
+    <div class="summary">
+      <div class="b"><div class="lbl">Score total</div><div class="v accent" id="fi-score">0</div></div>
+      <div class="b"><div class="lbl">Latence ⌀</div><div class="v" id="fi-lat">— ms</div></div>
+      <div class="b"><div class="lbl">Médaille</div><div class="v" id="fi-medal">—</div></div>
+    </div>
+    <p id="fi-msg" class="small">—</p>
+    <div class="actions">
+      <button class="cta" id="btn-restart" type="button">▸ NOUVELLE COURSE</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   GAME ENGINE
+   ============================================================ */
+"use strict";
+
+/* ----- World data: edge nodes (lat/lon) ----- */
+const NODES = [
+  { id: "sfo", name: "San Francisco", lat: 37.77, lon: -122.42 },
+  { id: "iad", name: "Washington",    lat: 38.95, lon:  -77.45 },
+  { id: "yyz", name: "Toronto",       lat: 43.65, lon:  -79.38 },
+  { id: "mex", name: "Mexico City",   lat: 19.43, lon:  -99.13 },
+  { id: "gru", name: "São Paulo",     lat: -23.55, lon: -46.63 },
+  { id: "lhr", name: "London",        lat: 51.50, lon:   -0.12 },
+  { id: "fra", name: "Frankfurt",     lat: 50.11, lon:    8.68 },
+  { id: "mad", name: "Madrid",        lat: 40.41, lon:   -3.70 },
+  { id: "arn", name: "Stockholm",     lat: 59.33, lon:   18.07 },
+  { id: "cpt", name: "Cape Town",     lat: -33.92, lon:  18.42 },
+  { id: "los", name: "Lagos",         lat:   6.52, lon:   3.38 },
+  { id: "dxb", name: "Dubai",         lat:  25.20, lon:  55.27 },
+  { id: "bom", name: "Mumbai",        lat:  19.07, lon:  72.87 },
+  { id: "sin", name: "Singapore",     lat:   1.35, lon: 103.82 },
+  { id: "hnd", name: "Tokyo",         lat:  35.68, lon: 139.69 },
+  { id: "syd", name: "Sydney",        lat: -33.86, lon: 151.21 },
+];
+NODES.forEach((n, i) => (n.idx = i));
+
+/* ----- Continents — simplified outlines (lon/lat polygons) ----- */
+const CONTINENTS = [
+  // North America
+  [[-168, 65], [-160, 70], [-130, 70], [-95, 70], [-70, 60], [-55, 50], [-65, 45], [-75, 35], [-82, 28], [-98, 16], [-108, 22], [-115, 30], [-125, 36], [-130, 50], [-150, 60], [-165, 60]],
+  // Greenland-ish (small)
+  [[-50, 78], [-25, 80], [-22, 70], [-45, 60], [-55, 65]],
+  // South America
+  [[-80, 12], [-65, 10], [-50, 4], [-35, -8], [-38, -22], [-50, -32], [-58, -40], [-68, -55], [-72, -52], [-72, -38], [-80, -10], [-80, 4]],
+  // Europe
+  [[-10, 58], [5, 62], [18, 62], [30, 60], [35, 50], [28, 42], [12, 38], [-5, 36], [-9, 43], [-9, 52]],
+  // Africa
+  [[-17, 14], [-10, 28], [10, 32], [25, 32], [33, 30], [42, 18], [50, 11], [50, -3], [40, -22], [30, -34], [18, -34], [10, -8], [0, 5], [-15, 5]],
+  // Asia (big)
+  [[28, 60], [40, 65], [60, 70], [80, 73], [110, 73], [140, 72], [165, 65], [160, 55], [145, 48], [135, 40], [125, 32], [120, 22], [110, 10], [102, 6], [98, 16], [90, 22], [78, 8], [70, 18], [62, 25], [55, 30], [48, 38], [40, 42], [30, 50]],
+  // Oceania
+  [[112, -10], [125, -12], [140, -10], [153, -25], [148, -38], [115, -34], [113, -22]],
+  // Indonesia/Philippines clump
+  [[100, 5], [120, 4], [140, 0], [135, -8], [115, -8], [100, -2]],
+  // Madagascar (tiny)
+  [[42, -12], [50, -16], [50, -25], [44, -25]],
+  // UK / Ireland (decorative)
+  [[-10, 50], [-5, 51], [-2, 55], [-3, 58], [-8, 58], [-10, 55]],
+  // Japan (decorative)
+  [[130, 32], [140, 32], [142, 38], [145, 43], [140, 45], [135, 38]],
+];
+
+/* ----- Round configurations ----- */
+const ROUNDS = [
+  { id: 1, label: "Échauffement",         requests: 6,  duration: 24, budget: 4, regions: ["NA","EU"]                                },
+  { id: 2, label: "Qualifications",       requests: 8,  duration: 26, budget: 4, regions: ["NA","EU","ASIA"]                          },
+  { id: 3, label: "Course",               requests: 12, duration: 30, budget: 5, regions: ["NA","EU","ASIA","SA","AFR","OCE"]         },
+  { id: 4, label: "Course (rain)",        requests: 15, duration: 30, budget: 5, regions: ["NA","EU","ASIA","SA","AFR","OCE"], coldX: 1.5 },
+  { id: 5, label: "Sprint final",         requests: 20, duration: 28, budget: 6, regions: ["NA","EU","ASIA","SA","AFR","OCE"], coldX: 2 },
+];
+
+/* ----- Region centers (for spawning user requests) ----- */
+const REGIONS = {
+  NA:   { center: [40, -95],  spread: [22, 30] },
+  EU:   { center: [50,  10],  spread: [12, 30] },
+  ASIA: { center: [25,  100], spread: [22, 40] },
+  SA:   { center: [-15, -55], spread: [22, 18] },
+  AFR:  { center: [3,   22],  spread: [25, 25] },
+  OCE:  { center: [-30, 140], spread: [12, 18] },
+};
+
+/* ----- Math helpers ----- */
+const TAU = Math.PI * 2;
+const toRad = (d) => (d * Math.PI) / 180;
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+function rand(min, max) { return Math.random() * (max - min) + min; }
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+/* ----- Latency model (km → ms) -----
+   Speed of light in fiber ~ 200,000 km/s, but real internet is closer
+   to ~150,000 km/s effective with switching. Plus base processing. */
+const SPEED_KM_PER_MS = 150;        // ~ effective
+const BASE_PROCESSING_MS = 25;      // origin/edge processing
+const COLD_START_PENALTY_MS = 500;
+const COLD_AFTER_S = 10;            // seconds without request → cold
+const EF_DEPLOY_S = 3;              // seconds after placement before active
+
+function latencyMsFromKm(km) {
+  return Math.round((km / SPEED_KM_PER_MS) + BASE_PROCESSING_MS);
+}
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {
+  mode: "title", // title | prep | running | round-end | final
+  roundIdx: 0,
+  roundT: 0,
+  roundSpawnQueue: [],
+  spawnTimer: 0,
+  totalScore: 0,
+  globalLatencies: [],
+
+  origin: null,      // node id
+  geo: null,         // { lat, lon, city, country }
+  edgeFunctions: new Map(), // id -> { deployedAt, lastUsed }
+  budgetUsed: 0,
+
+  packets: [],       // active in-flight
+  popups: [],        // visual popups
+  pendingRequests: 0,
+  servedThisRound: 0,
+  latenciesThisRound: [],
+  coldStartsThisRound: 0,
+  cacheHitsThisRound: 0,
+
+  hover: null,       // node id under cursor
+  events: [],
+};
+
+/* ============================================================
+   CANVAS / RENDERING
+   ============================================================ */
+const stageEl = document.getElementById("stage");
+const canvas  = document.getElementById("world");
+const ctx     = canvas.getContext("2d");
+const fxLayer = document.getElementById("fx");
+const tooltipEl = document.getElementById("tooltip");
+
+let viewport = { w: 0, h: 0, dpr: 1 };
+function resize() {
+  const r = stageEl.getBoundingClientRect();
+  viewport.w = Math.max(320, Math.floor(r.width));
+  viewport.h = Math.max(240, Math.floor(r.height));
+  viewport.dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width  = viewport.w * viewport.dpr;
+  canvas.height = viewport.h * viewport.dpr;
+  canvas.style.width  = viewport.w + "px";
+  canvas.style.height = viewport.h + "px";
+  ctx.setTransform(viewport.dpr, 0, 0, viewport.dpr, 0, 0);
+}
+window.addEventListener("resize", resize);
+
+/* World projection — equirectangular, padded */
+function project(lat, lon) {
+  const padX = 16, padY = 24;
+  const w = viewport.w - padX * 2;
+  const h = viewport.h - padY * 2;
+  const x = padX + ((lon + 180) / 360) * w;
+  const y = padY + ((90 - lat) / 180) * h;
+  return { x, y };
+}
+
+/* ----- Drawing helpers ----- */
+function drawBackground() {
+  // Subtle grid
+  const w = viewport.w, h = viewport.h;
+  ctx.save();
+  ctx.fillStyle = "transparent";
+  ctx.fillRect(0, 0, w, h);
+
+  // Lat/lon grid
+  ctx.strokeStyle = "rgba(22,34,59,0.55)";
+  ctx.lineWidth = 1;
+  for (let lon = -180; lon <= 180; lon += 30) {
+    const p = project(0, lon);
+    ctx.beginPath(); ctx.moveTo(p.x, 0); ctx.lineTo(p.x, h); ctx.stroke();
+  }
+  for (let lat = -60; lat <= 60; lat += 30) {
+    const p = project(lat, 0);
+    ctx.beginPath(); ctx.moveTo(0, p.y); ctx.lineTo(w, p.y); ctx.stroke();
+  }
+
+  // Equator & meridian highlight
+  ctx.strokeStyle = "rgba(0,210,189,0.08)";
+  ctx.beginPath();
+  const eq = project(0, 0);
+  ctx.moveTo(0, eq.y); ctx.lineTo(w, eq.y); ctx.stroke();
+
+  // Dot grid
+  ctx.fillStyle = "rgba(255,255,255,0.025)";
+  const step = 22;
+  for (let y = step; y < h; y += step) {
+    for (let x = step; x < w; x += step) {
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  ctx.restore();
+}
+
+function drawContinents() {
+  ctx.save();
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 1;
+  for (const poly of CONTINENTS) {
+    ctx.beginPath();
+    for (let i = 0; i < poly.length; i++) {
+      const [lon, lat] = poly[i];
+      const p = project(lat, lon);
+      if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = "#0d1729";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(28,48,84,0.85)";
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawConnections(t) {
+  // Draw edge function "reach" rings
+  ctx.save();
+  for (const [id, ef] of state.edgeFunctions) {
+    const node = NODES.find((n) => n.id === id);
+    if (!node) continue;
+    const p = project(node.lat, node.lon);
+    const age = (t - ef.deployedAt) / 1000;
+    const deploying = age < EF_DEPLOY_S;
+    const radius = 16 + Math.sin(t * 0.003) * 2;
+    if (deploying) {
+      // Ring filling up
+      const prog = age / EF_DEPLOY_S;
+      ctx.strokeStyle = `rgba(255,182,39,${0.7})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, radius, -Math.PI / 2, -Math.PI / 2 + prog * TAU);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = "rgba(0,210,189,0.45)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, radius, 0, TAU);
+      ctx.stroke();
+      // Soft outer pulse
+      const pulse = 22 + ((t * 0.02) % 14);
+      const alpha = clamp(1 - (pulse - 22) / 14, 0, 1) * 0.25;
+      ctx.strokeStyle = `rgba(0,210,189,${alpha})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, pulse, 0, TAU);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawNodes(t) {
+  ctx.save();
+  ctx.font = '500 9.5px "JetBrains Mono", monospace';
+  ctx.textBaseline = "middle";
+  ctx.lineWidth = 1;
+
+  for (const node of NODES) {
+    const p = project(node.lat, node.lon);
+    const isOrigin = node.id === state.origin;
+    const ef = state.edgeFunctions.get(node.id);
+    const isEF = !!ef;
+    const efActive = isEF && (performance.now() - ef.deployedAt) / 1000 >= EF_DEPLOY_S;
+    const cold = efActive && (performance.now() - ef.lastUsed) / 1000 > COLD_AFTER_S;
+    const isHover = state.hover === node.id;
+
+    // Halo for special nodes
+    if (isOrigin) {
+      const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 22);
+      grad.addColorStop(0, "rgba(255,45,45,0.35)");
+      grad.addColorStop(1, "rgba(255,45,45,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 22, 0, TAU); ctx.fill();
+    }
+
+    // Dot
+    let r = 3.2;
+    let fill = "#5d6e87";
+    let stroke = null;
+
+    if (isOrigin) { fill = "#ff2d2d"; r = 5; }
+    if (isEF) {
+      fill = cold ? "#6cc7ff" : (efActive ? "#00d2bd" : "#ffb627");
+      r = 4.5;
+    }
+    if (isHover) { r += 1.5; stroke = "rgba(255,255,255,0.9)"; }
+
+    ctx.fillStyle = fill;
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill();
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r + 1, 0, TAU); ctx.stroke();
+    }
+
+    // Label
+    if (isHover || isOrigin || isEF) {
+      ctx.fillStyle = isHover ? "#f1f4f9" : "rgba(184,196,214,0.7)";
+      const label = node.id.toUpperCase();
+      ctx.fillText(label, p.x + 7, p.y - 7);
+    }
+
+    // Icy crystals on cold
+    if (cold) {
+      ctx.strokeStyle = "rgba(108,199,255,0.55)";
+      ctx.lineWidth = 1;
+      for (let a = 0; a < 6; a++) {
+        const ang = (a / 6) * TAU + (t * 0.0008);
+        ctx.beginPath();
+        ctx.moveTo(p.x + Math.cos(ang) * 6, p.y + Math.sin(ang) * 6);
+        ctx.lineTo(p.x + Math.cos(ang) * 10, p.y + Math.sin(ang) * 10);
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawPackets(t) {
+  ctx.save();
+  for (const pk of state.packets) {
+    // Trail
+    const segs = 14;
+    for (let i = segs; i > 0; i--) {
+      const s = i / segs;
+      const tt = clamp(pk.progress - s * 0.18, 0, 1);
+      const pt = pointOnArc(pk.from, pk.to, pk.arcSign, tt);
+      const a = (1 - s) * 0.9 * (1 - pk.progress * 0.3);
+      ctx.fillStyle = pk.fromEdge
+        ? `rgba(0,210,189,${a})`
+        : `rgba(255,165,0,${a})`;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 1.6 + (1 - s) * 1.2, 0, TAU);
+      ctx.fill();
+    }
+    // Head
+    const head = pointOnArc(pk.from, pk.to, pk.arcSign, pk.progress);
+    const headColor = pk.fromEdge ? "#00d2bd" : "#ffb627";
+    ctx.shadowColor = headColor;
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = headColor;
+    ctx.beginPath();
+    ctx.arc(head.x, head.y, 3, 0, TAU);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+  ctx.restore();
+}
+
+function drawUserRequests() {
+  // Show pending user requests as pulsing rings on map
+  ctx.save();
+  for (const req of state.pendingViz) {
+    const p = project(req.lat, req.lon);
+    const t = (performance.now() - req.spawnedAt) / 1000;
+    const radius = 6 + (t % 1.2) * 12;
+    const alpha = clamp(1 - ((t % 1.2) / 1.2), 0, 1);
+    ctx.strokeStyle = `rgba(255,255,255,${0.6 * alpha})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, radius, 0, TAU);
+    ctx.stroke();
+    // Inner dot
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 1.6, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* Bezier curve for a packet path — gives a nice "great circle"-ish arc */
+function pointOnArc(from, to, arcSign, t) {
+  const a = project(from.lat, from.lon);
+  const b = project(to.lat, to.lon);
+  // Control point perpendicular to the chord
+  const mx = (a.x + b.x) / 2;
+  const my = (a.y + b.y) / 2;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const dist = Math.hypot(dx, dy);
+  const lift = clamp(dist * 0.18, 6, 60) * arcSign;
+  // perpendicular unit vector
+  const px = -dy / (dist || 1);
+  const py =  dx / (dist || 1);
+  const cx = mx + px * lift;
+  const cy = my + py * lift;
+  // quadratic bezier
+  const u = 1 - t;
+  return {
+    x: u * u * a.x + 2 * u * t * cx + t * t * b.x,
+    y: u * u * a.y + 2 * u * t * cy + t * t * b.y,
+  };
+}
+
+/* ============================================================
+   GAME LOGIC
+   ============================================================ */
+state.pendingViz = [];
+
+function pickOriginNode(geo) {
+  // Pick the closest node to the player's geo
+  if (!geo || geo.latitude == null) return "iad";
+  let best = NODES[0], bestD = Infinity;
+  for (const n of NODES) {
+    const d = haversineKm(geo.latitude, geo.longitude, n.lat, n.lon);
+    if (d < bestD) { bestD = d; best = n; }
+  }
+  return best.id;
+}
+
+function nearestNodeTo(lat, lon) {
+  let best = NODES[0], bestD = Infinity;
+  for (const n of NODES) {
+    const d = haversineKm(lat, lon, n.lat, n.lon);
+    if (d < bestD) { bestD = d; best = n; }
+  }
+  return best;
+}
+
+function nearestServingNode(lat, lon) {
+  // Returns: {node, fromEdge: bool}
+  // Compares closest active EF vs origin
+  const t = performance.now();
+  let bestEF = null, bestEFD = Infinity;
+  for (const [id, ef] of state.edgeFunctions) {
+    const node = NODES.find((n) => n.id === id);
+    if (!node) continue;
+    const ageS = (t - ef.deployedAt) / 1000;
+    if (ageS < EF_DEPLOY_S) continue; // still deploying
+    const d = haversineKm(lat, lon, node.lat, node.lon);
+    if (d < bestEFD) { bestEFD = d; bestEF = node; }
+  }
+  const origin = NODES.find((n) => n.id === state.origin);
+  const origD = haversineKm(lat, lon, origin.lat, origin.lon);
+  if (bestEF && bestEFD < origD) {
+    return { node: bestEF, fromEdge: true, distKm: bestEFD };
+  }
+  return { node: origin, fromEdge: false, distKm: origD };
+}
+
+function spawnRequest(req) {
+  // req: { lat, lon, spawnedAt }
+  state.pendingViz.push(req);
+  // After short visual delay, dispatch packet
+  setTimeout(() => {
+    state.pendingViz = state.pendingViz.filter((r) => r !== req);
+    dispatchPacket(req);
+  }, 600);
+}
+
+function dispatchPacket(req) {
+  const { node: source, fromEdge, distKm } = nearestServingNode(req.lat, req.lon);
+  const userNode = nearestNodeTo(req.lat, req.lon);
+
+  // Determine cold start
+  const t = performance.now();
+  let coldStart = false;
+  if (fromEdge) {
+    const ef = state.edgeFunctions.get(source.id);
+    if (ef && (t - ef.lastUsed) / 1000 > COLD_AFTER_S) coldStart = true;
+    if (ef) ef.lastUsed = t;
+    state.cacheHitsThisRound++;
+  }
+
+  // Compute simulated latency in real ms (game accelerated 8x for travel)
+  const round = ROUNDS[state.roundIdx];
+  const coldMult = round?.coldX || 1;
+  const simLatency = latencyMsFromKm(distKm) + (coldStart ? COLD_START_PENALTY_MS * coldMult : 0);
+
+  // Travel duration in real time (for visual): ~ scale 8ms_sim → 1ms_real but capped
+  const travelMs = clamp(simLatency * 1.6, 350, 1800);
+  if (coldStart) state.coldStartsThisRound++;
+
+  state.packets.push({
+    from: source,
+    to: userNode,
+    fromEdge,
+    coldStart,
+    progress: 0,
+    speed: 1 / travelMs,
+    arcSign: Math.random() < 0.5 ? 1 : -1,
+    simLatency,
+    spawnedAt: t,
+    pendingArrival: true,
+    userLat: req.lat,
+    userLon: req.lon,
+  });
+
+  pushEvent(
+    fromEdge
+      ? `<span class="ok">EDGE</span> ${source.id.toUpperCase()} → ${userNode.id.toUpperCase()} ${simLatency}ms${coldStart ? ' <span class="warn">cold</span>' : ""}`
+      : `<span class="warn">ORIGIN</span> ${source.id.toUpperCase()} → ${userNode.id.toUpperCase()} ${simLatency}ms`
+  );
+}
+
+function arrivePacket(pk) {
+  state.latenciesThisRound.push(pk.simLatency);
+  state.globalLatencies.push(pk.simLatency);
+  state.servedThisRound++;
+  // Score: lower latency = more points. Base 1000 - latency, clamp [50, 1000]
+  const points = clamp(Math.round(1000 - pk.simLatency), 50, 1000);
+  state.totalScore += points;
+
+  // Visual popup
+  const userNode = pk.to;
+  const p = project(userNode.lat, userNode.lon);
+  const color = pk.simLatency < 150 ? "var(--success)" :
+                pk.simLatency < 300 ? "var(--edge)" :
+                pk.simLatency < 450 ? "var(--warning)" : "var(--danger)";
+  spawnPopup(p.x, p.y, `${pk.simLatency}ms · +${points}`, color);
+
+  updateHUD();
+}
+
+function spawnPopup(x, y, text, color) {
+  const el = document.createElement("div");
+  el.className = "fx-pop";
+  el.style.left = x + "px";
+  el.style.top = y + "px";
+  el.style.color = color;
+  el.textContent = text;
+  fxLayer.appendChild(el);
+  setTimeout(() => el.remove(), 1500);
+}
+
+function pushEvent(html) {
+  state.events.push({ html, t: Date.now() });
+  state.events = state.events.slice(-12);
+  renderEventStream();
+}
+
+function renderEventStream() {
+  const el = document.getElementById("event-stream");
+  if (!state.events.length) {
+    el.innerHTML = '<span class="item"><span class="t">[idle]</span><span>Système prêt.</span></span>';
+    return;
+  }
+  el.innerHTML = state.events
+    .slice(-6)
+    .reverse()
+    .map((e) => {
+      const sec = Math.floor((Date.now() - e.t) / 1000);
+      return `<span class="item"><span class="t">[${sec}s]</span><span>${e.html}</span></span>`;
+    })
+    .join("");
+}
+
+/* ============================================================
+   ROUND FLOW
+   ============================================================ */
+function startRound(idx) {
+  state.roundIdx = idx;
+  const round = ROUNDS[idx];
+  state.mode = "running";
+  state.roundT = 0;
+  state.servedThisRound = 0;
+  state.latenciesThisRound = [];
+  state.coldStartsThisRound = 0;
+  state.cacheHitsThisRound = 0;
+  state.pendingViz = [];
+  state.packets = [];
+
+  // Build spawn schedule
+  state.roundSpawnQueue = [];
+  for (let i = 0; i < round.requests; i++) {
+    const region = round.regions[Math.floor(Math.random() * round.regions.length)];
+    const r = REGIONS[region];
+    const lat = clamp(r.center[0] + (Math.random() - 0.5) * 2 * r.spread[0], -55, 70);
+    const lon = clamp(r.center[1] + (Math.random() - 0.5) * 2 * r.spread[1], -178, 178);
+    const at = (i / round.requests) * round.duration + Math.random() * (round.duration / round.requests) * 0.5;
+    state.roundSpawnQueue.push({ at, lat, lon });
+  }
+  state.roundSpawnQueue.sort((a, b) => a.at - b.at);
+
+  document.getElementById("btn-go").disabled = true;
+  document.getElementById("btn-go").textContent = "▸ EN COURS…";
+  document.getElementById("s-round").textContent = `${round.id} / ${ROUNDS.length}`;
+  document.getElementById("s-req").textContent = `0 / ${round.requests}`;
+  document.getElementById("s-lat").textContent = "— ms";
+  pushEvent(`<span class="ok">START</span> Manche ${round.id} — ${round.label} — ${round.requests} requêtes`);
+  updateHUD();
+}
+
+function endRound() {
+  state.mode = "round-end";
+  const round = ROUNDS[state.roundIdx];
+  const lats = state.latenciesThisRound;
+  const avg = lats.length ? Math.round(lats.reduce((a, b) => a + b, 0) / lats.length) : 0;
+
+  // Show round-end screen
+  const isLast = state.roundIdx >= ROUNDS.length - 1;
+  document.getElementById("re-eyebrow").textContent = `▸ Manche ${round.id} — ${round.label}`;
+  document.getElementById("re-title").innerHTML = avg < 200
+    ? 'CHECKERED <span class="accent">FLAG</span>'
+    : avg < 300
+    ? 'GOOD <span class="accent">RUN</span>'
+    : 'STILL <span class="accent">WORK</span> TO DO';
+
+  document.getElementById("re-lat").textContent = avg + " ms";
+  document.getElementById("re-cold").textContent = state.coldStartsThisRound;
+  const hitPct = state.servedThisRound
+    ? Math.round((state.cacheHitsThisRound / state.servedThisRound) * 100)
+    : 0;
+  document.getElementById("re-hit").textContent = hitPct + " %";
+  document.getElementById("re-msg").textContent = roundMessage(avg, hitPct);
+  document.getElementById("btn-next").textContent = isLast
+    ? "▸ VOIR LE PODIUM"
+    : "▸ MANCHE SUIVANTE";
+  document.getElementById("screen-round").classList.remove("hidden");
+
+  pushEvent(`<span class="ok">END</span> Manche ${round.id} · ⌀ ${avg} ms · cold ${state.coldStartsThisRound}`);
+}
+
+function roundMessage(avg, hitPct) {
+  if (avg < 200) return `Excellent. Vos edges absorbent l’essentiel du trafic (${hitPct}% cache hit).`;
+  if (avg < 300) return `Solide. Quelques requêtes auraient pu être servies plus près.`;
+  if (avg < 400) return `Marge de progression : déployez davantage d’Edge Functions sur les régions chaudes.`;
+  return `Trop de trafic remonte vers l’origine. Replacez vos Edge Functions au plus près des spectateurs.`;
+}
+
+function startNextOrFinal() {
+  document.getElementById("screen-round").classList.add("hidden");
+  if (state.roundIdx >= ROUNDS.length - 1) {
+    showFinal();
+    return;
+  }
+  // Reset budget for next round (but keep deployed EFs!)
+  state.budgetUsed = 0;
+  state.mode = "prep";
+  document.getElementById("btn-go").disabled = false;
+  document.getElementById("btn-go").textContent = "▸ GO RACE";
+  state.roundIdx += 1;
+  updateHUD();
+  pushEvent(`<span class="edge">PREP</span> Manche ${state.roundIdx + 1} prête — repositionnez vos EFs si besoin`);
+}
+
+function showFinal() {
+  state.mode = "final";
+  const lats = state.globalLatencies;
+  const avg = lats.length ? Math.round(lats.reduce((a, b) => a + b, 0) / lats.length) : 0;
+  document.getElementById("fi-score").textContent = state.totalScore.toLocaleString("fr-FR");
+  document.getElementById("fi-lat").textContent = avg + " ms";
+  let medal = "DNF", color = "var(--text-2)";
+  if (avg < 200) { medal = "🏆 OR"; color = "#ffd24a"; }
+  else if (avg < 300) { medal = "🥈 ARGENT"; color = "#c8d3e3"; }
+  else if (avg < 400) { medal = "🥉 BRONZE"; color = "#d39054"; }
+  const fm = document.getElementById("fi-medal");
+  fm.textContent = medal;
+  fm.style.color = color;
+  document.getElementById("fi-msg").textContent = avg < 200
+    ? "Vous êtes Network Operations Engineer du jour. La diffusion mondiale a tourné sans le moindre dropout."
+    : avg < 300
+    ? "Beau travail. Quelques régions auraient mérité une Edge Function permanente."
+    : avg < 400
+    ? "Acceptable. Le trafic origine est encore trop dense — pensez à pré-positionner avant la manche."
+    : "L’origine a saturé. Étudiez vos régions chaudes et déployez plus tôt.";
+  document.getElementById("screen-final").classList.remove("hidden");
+}
+
+/* ============================================================
+   GAME LOOP
+   ============================================================ */
+let lastT = performance.now();
+function tick(now) {
+  const dt = Math.min(64, now - lastT);
+  lastT = now;
+
+  // Update spawn schedule
+  if (state.mode === "running") {
+    state.roundT += dt / 1000;
+    while (state.roundSpawnQueue.length && state.roundSpawnQueue[0].at <= state.roundT) {
+      const r = state.roundSpawnQueue.shift();
+      spawnRequest({ lat: r.lat, lon: r.lon, spawnedAt: now });
+    }
+  }
+
+  // Update packets
+  for (const pk of state.packets) {
+    pk.progress += pk.speed * dt;
+    if (pk.progress >= 1 && pk.pendingArrival) {
+      pk.progress = 1;
+      pk.pendingArrival = false;
+      arrivePacket(pk);
+    }
+  }
+  state.packets = state.packets.filter((pk) => pk.progress < 1.05);
+
+  // Round end check
+  if (state.mode === "running" &&
+      state.roundSpawnQueue.length === 0 &&
+      state.packets.length === 0 &&
+      state.pendingViz.length === 0) {
+    endRound();
+  }
+
+  // Render
+  ctx.clearRect(0, 0, viewport.w, viewport.h);
+  drawBackground();
+  drawContinents();
+  drawConnections(now);
+  drawUserRequests();
+  drawPackets(now);
+  drawNodes(now);
+
+  requestAnimationFrame(tick);
+}
+
+/* ============================================================
+   HUD UPDATES
+   ============================================================ */
+function updateHUD() {
+  const round = ROUNDS[state.roundIdx];
+  if (!round) return;
+  // Stats
+  document.getElementById("s-round").textContent = `${round.id} / ${ROUNDS.length}`;
+  document.getElementById("s-req").textContent =
+    `${state.servedThisRound} / ${round.requests}`;
+  const lats = state.latenciesThisRound;
+  const avg = lats.length ? Math.round(lats.reduce((a, b) => a + b, 0) / lats.length) : null;
+  document.getElementById("s-lat").textContent = avg !== null ? avg + " ms" : "— ms";
+  document.getElementById("s-score").textContent = state.totalScore.toLocaleString("fr-FR");
+
+  // Telemetry
+  const sorted = [...lats].sort((a, b) => a - b);
+  const p50 = sorted.length ? sorted[Math.floor(sorted.length * 0.5)] : null;
+  const p95 = sorted.length ? sorted[Math.floor(sorted.length * 0.95)] : null;
+  const hitPct = state.servedThisRound
+    ? Math.round((state.cacheHitsThisRound / state.servedThisRound) * 100)
+    : null;
+  setT("t-p50", p50 !== null ? p50 + " ms" : "— ms", p50 < 200 ? "ok" : p50 < 350 ? "warn" : "bad");
+  setT("t-p95", p95 !== null ? p95 + " ms" : "— ms", p95 < 300 ? "ok" : p95 < 500 ? "warn" : "bad");
+  setT("t-hit", hitPct !== null ? hitPct + " %" : "— %", hitPct >= 70 ? "ok" : hitPct >= 40 ? "warn" : "bad");
+  setT("t-cold", String(state.coldStartsThisRound),
+       state.coldStartsThisRound === 0 ? "ok" : state.coldStartsThisRound < 3 ? "warn" : "bad");
+  setT("t-ef", String(state.edgeFunctions.size));
+  const origin = NODES.find((n) => n.id === state.origin);
+  setT("t-origin", origin ? `${origin.id.toUpperCase()} · ${origin.name}` : "—");
+
+  // Budget tokens
+  const total = round.budget;
+  const used = state.budgetUsed;
+  const budgetEl = document.getElementById("budget");
+  budgetEl.innerHTML = "";
+  for (let i = 0; i < total; i++) {
+    const t = document.createElement("span");
+    t.className = "ef-token" + (i < used ? " spent" : "");
+    budgetEl.appendChild(t);
+  }
+}
+function setT(id, text, klass) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text;
+  el.className = "v" + (klass ? " " + klass : "");
+}
+
+/* ============================================================
+   INPUT
+   ============================================================ */
+function nodeAt(x, y) {
+  let best = null, bestD = 16;
+  for (const n of NODES) {
+    const p = project(n.lat, n.lon);
+    const d = Math.hypot(p.x - x, p.y - y);
+    if (d < bestD) { bestD = d; best = n; }
+  }
+  return best;
+}
+
+function clientToCanvas(ev) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (ev.clientX || (ev.touches && ev.touches[0]?.clientX) || 0) - rect.left,
+    y: (ev.clientY || (ev.touches && ev.touches[0]?.clientY) || 0) - rect.top,
+  };
+}
+
+canvas.addEventListener("mousemove", (ev) => {
+  const { x, y } = clientToCanvas(ev);
+  const node = nodeAt(x, y);
+  state.hover = node?.id || null;
+  if (node) {
+    canvas.style.cursor = "pointer";
+    const ef = state.edgeFunctions.get(node.id);
+    const isOrigin = node.id === state.origin;
+    let txt = `<strong>${node.name}</strong> · ${node.id.toUpperCase()}`;
+    if (isOrigin) txt += `<br><span class="meta">Origin server (couldn't be removed)</span>`;
+    else if (ef) txt += `<br><span class="meta">Edge Function active — clic pour retirer</span>`;
+    else txt += `<br><span class="meta">Cliquer pour déployer une Edge Function</span>`;
+    tooltipEl.innerHTML = txt;
+    tooltipEl.style.left = x + "px";
+    tooltipEl.style.top = y + "px";
+    tooltipEl.classList.add("show");
+  } else {
+    canvas.style.cursor = "crosshair";
+    tooltipEl.classList.remove("show");
+  }
+});
+canvas.addEventListener("mouseleave", () => {
+  state.hover = null;
+  tooltipEl.classList.remove("show");
+});
+
+function handleClick(ev) {
+  if (state.mode === "title" || state.mode === "final") return;
+  ev.preventDefault();
+  const { x, y } = clientToCanvas(ev);
+  const node = nodeAt(x, y);
+  if (!node) return;
+  if (node.id === state.origin) {
+    pushEvent('<span class="warn">SKIP</span> origine non modifiable');
+    return;
+  }
+  const round = ROUNDS[state.roundIdx];
+  if (state.edgeFunctions.has(node.id)) {
+    // Remove (refund only if not yet started)
+    if (state.mode === "prep") {
+      state.edgeFunctions.delete(node.id);
+      state.budgetUsed = Math.max(0, state.budgetUsed - 1);
+      pushEvent(`<span class="edge">REMOVE</span> EF ${node.id.toUpperCase()} retirée`);
+      updateHUD();
+    } else {
+      pushEvent('<span class="warn">LOCK</span> EF non modifiable en course');
+    }
+    return;
+  }
+  if (!round) return;
+  if (state.budgetUsed >= round.budget) {
+    pushEvent(`<span class="bad">FULL</span> budget atteint (${round.budget})`);
+    return;
+  }
+  state.edgeFunctions.set(node.id, {
+    deployedAt: performance.now(),
+    lastUsed: performance.now(),
+  });
+  state.budgetUsed += 1;
+  pushEvent(`<span class="edge">DEPLOY</span> EF ${node.id.toUpperCase()} (${node.name})`);
+  updateHUD();
+}
+canvas.addEventListener("click", handleClick);
+canvas.addEventListener("touchend", (ev) => {
+  if (ev.changedTouches && ev.changedTouches[0]) {
+    const t = ev.changedTouches[0];
+    handleClick({ clientX: t.clientX, clientY: t.clientY, preventDefault: () => ev.preventDefault() });
+  }
+});
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+document.getElementById("btn-go").addEventListener("click", () => {
+  if (state.mode !== "prep") return;
+  startRound(state.roundIdx);
+});
+document.getElementById("btn-reset").addEventListener("click", () => {
+  if (!confirm("Tout réinitialiser ?")) return;
+  hardReset();
+});
+document.getElementById("btn-start").addEventListener("click", beginGame);
+document.getElementById("btn-skip").addEventListener("click", beginGame);
+document.getElementById("btn-next").addEventListener("click", startNextOrFinal);
+document.getElementById("btn-restart").addEventListener("click", () => {
+  document.getElementById("screen-final").classList.add("hidden");
+  hardReset();
+  beginGame();
+});
+
+function beginGame() {
+  document.getElementById("screen-title").classList.add("hidden");
+  state.mode = "prep";
+  document.getElementById("btn-go").disabled = false;
+  document.getElementById("btn-go").textContent = "▸ GO RACE";
+  state.roundIdx = 0;
+  state.budgetUsed = 0;
+  pushEvent(`<span class="edge">READY</span> Manche 1 — placez vos Edge Functions puis GO RACE`);
+  updateHUD();
+}
+
+function hardReset() {
+  state.mode = "title";
+  state.roundIdx = 0;
+  state.totalScore = 0;
+  state.globalLatencies = [];
+  state.edgeFunctions.clear();
+  state.budgetUsed = 0;
+  state.packets = [];
+  state.pendingViz = [];
+  state.events = [];
+  state.servedThisRound = 0;
+  state.latenciesThisRound = [];
+  state.coldStartsThisRound = 0;
+  state.cacheHitsThisRound = 0;
+  document.getElementById("btn-go").disabled = true;
+  document.getElementById("btn-go").textContent = "▸ GO RACE";
+  document.getElementById("screen-title").classList.remove("hidden");
+  document.getElementById("screen-round").classList.add("hidden");
+  document.getElementById("screen-final").classList.add("hidden");
+  renderEventStream();
+  updateHUD();
+}
+
+/* ============================================================
+   BOOTSTRAP — call edge function for geo, then start
+   ============================================================ */
+async function bootstrap() {
+  resize();
+  // Try to fetch real geo from our Netlify Edge Function
+  let geo = null;
+  try {
+    const r = await fetch("/api/geo", { cache: "no-store" });
+    if (r.ok) geo = await r.json();
+  } catch (e) { /* offline / not on Netlify */ }
+  state.geo = geo;
+  state.origin = pickOriginNode(geo);
+  const origin = NODES.find((n) => n.id === state.origin);
+
+  // Update boot screen
+  const boot = document.getElementById("boot");
+  if (boot) {
+    const orig = origin
+      ? `<span class="ok">OK</span>] origin server location       ${origin.id.toUpperCase()} · ${origin.name}`
+      : `<span class="warn">..</span>] origin server location       fallback (IAD)`;
+    const geoLine = geo && geo.country
+      ? `[<span class="ok">OK</span>] geo personalization           ${geo.city || ""} ${geo.country}`
+      : `[<span class="warn">..</span>] geo personalization           offline (no edge fn)`;
+    boot.innerHTML = `[<span class="ok">OK</span>] netlify edge runtime         online
+${geoLine}
+[<span class="ok">OK</span>] global pop network            ${NODES.length} nodes
+[${orig}`;
+  }
+
+  // Tick
+  requestAnimationFrame(tick);
+  updateHUD();
+
+  // Periodic event stream refresh (for "[Ns]" timestamps)
+  setInterval(renderEventStream, 1000);
+}
+bootstrap();
+
+</script>
+</body>
+</html>

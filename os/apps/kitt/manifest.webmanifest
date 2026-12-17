@@ -1,0 +1,21 @@
+{
+  "name": "K.I.T.T. — Knight Industries Two Thousand",
+  "short_name": "K.I.T.T.",
+  "description": "Assistant vocal embarqué style K2000, alimenté par Gemini.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "categories": ["productivity", "utilities", "navigation"],
+  "lang": "fr-FR"
+}

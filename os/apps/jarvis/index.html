@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="J.A.R.V.I.S — Assistant vocal IA personnel" />
+  <title>J.A.R.V.I.S // System Online</title>
+
+  <!-- Fonts : Orbitron (display HUD) + JetBrains Mono (data) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=JetBrains+Mono:wght@300;400;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Overlay grain + scanlines, purement décoratif -->
+  <div class="overlay-grain" aria-hidden="true"></div>
+  <div class="overlay-scanlines" aria-hidden="true"></div>
+
+  <!-- Grille HUD en arrière-plan -->
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <main class="hud">
+    <!-- Barre supérieure : identifiant système -->
+    <header class="hud-top">
+      <div class="hud-corner top-left">
+        <span class="dot"></span>
+        <span class="hud-label">SYS.STARK_INDUSTRIES</span>
+      </div>
+      <div class="hud-title">
+        <span class="title-bracket">[</span>
+        <h1>J.A.R.V.I.S</h1>
+        <span class="title-bracket">]</span>
+        <p class="subtitle">Just A Rather Very Intelligent System &middot; v0.1 MVP</p>
+      </div>
+      <div class="hud-corner top-right">
+        <span class="hud-label" id="clock">--:--:--</span>
+        <span class="dot dot-amber"></span>
+      </div>
+    </header>
+
+    <!-- Zone centrale : orbe + indicateurs -->
+    <section class="stage">
+      <!-- Indicateurs gauche -->
+      <aside class="hud-side left">
+        <div class="metric">
+          <span class="metric-label">STATUS</span>
+          <span class="metric-value" id="status-value">IDLE</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">LANG</span>
+          <span class="metric-value">FR-FR</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">VOICE</span>
+          <span class="metric-value" id="voice-value">—</span>
+        </div>
+      </aside>
+
+      <!-- L'ORBE -->
+      <div class="orb-wrapper" id="orb" role="button" tabindex="0"
+           aria-label="Activer l'écoute vocale">
+        <div class="orb-ring orb-ring-1"></div>
+        <div class="orb-ring orb-ring-2"></div>
+        <div class="orb-ring orb-ring-3"></div>
+        <div class="orb-core">
+          <div class="orb-glow"></div>
+          <div class="orb-inner"></div>
+        </div>
+        <!-- Bars de niveau audio, animées par JS -->
+        <div class="orb-waveform" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <!-- Indicateurs droite -->
+      <aside class="hud-side right">
+        <div class="metric">
+          <span class="metric-label">MODEL</span>
+          <span class="metric-value" id="model-value">—</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">LATENCY</span>
+          <span class="metric-value" id="latency-value">— ms</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">TURNS</span>
+          <span class="metric-value" id="turns-value">0</span>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Console : transcription utilisateur + réponse IA -->
+    <section class="console" aria-live="polite">
+      <div class="console-line user-line">
+        <span class="console-prefix">&gt; USER //</span>
+        <span class="console-text" id="user-text">En attente de commande vocale…</span>
+      </div>
+      <div class="console-line ai-line">
+        <span class="console-prefix">&gt; JARVIS //</span>
+        <span class="console-text" id="ai-text">Bonsoir Monsieur. Système en ligne.</span>
+      </div>
+    </section>
+
+    <!-- Pied : instructions + bouton fallback -->
+    <footer class="hud-bottom">
+      <div class="hint">
+        Cliquez l'orbe &middot; ou pressez <kbd>Espace</kbd> pour parler
+      </div>
+      <button class="text-fallback-btn" id="text-fallback-btn">
+        SAISIE MANUELLE
+      </button>
+    </footer>
+
+    <!-- Modale fallback texte (si pas de micro) -->
+    <div class="modal" id="text-modal" hidden>
+      <div class="modal-content">
+        <h2>SAISIE MANUELLE</h2>
+        <textarea
+          id="text-input"
+          placeholder="Tapez votre requête, Monsieur…"
+          rows="3"
+        ></textarea>
+        <div class="modal-actions">
+          <button id="text-cancel">ANNULER</button>
+          <button id="text-send" class="primary">TRANSMETTRE</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

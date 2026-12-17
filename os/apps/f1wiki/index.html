@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="fr" class="theme-dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes" />
+  <meta name="theme-color" content="#0B0E13" />
+  <meta name="description" content="Formula 1 Wiki — l'encyclopédie de la Formule 1, basée sur Wikipédia." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Formula 1 — Wiki</title>
+
+  <link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='10' fill='%230B0E13'/><text x='32' y='44' font-family='Arial Black, sans-serif' font-weight='900' font-size='32' text-anchor='middle' fill='%23E10600'>F1</text></svg>" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800;900&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Reading progress bar (visible on article view) -->
+  <div class="reading-progress" id="readingProgress" aria-hidden="true"></div>
+
+  <!-- ===== APP HEADER ===== -->
+  <header class="app-header" id="appHeader">
+    <div class="header-stripe" aria-hidden="true"></div>
+
+    <div class="header-row">
+      <button class="icon-btn back-btn" id="backBtn" aria-label="Retour" hidden>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path d="M15.5 4 8 12l7.5 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="m20 20-4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <input
+          type="search"
+          id="searchInput"
+          placeholder="Rechercher pilote, écurie, circuit…"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          enterkeyhint="search"
+          aria-label="Rechercher dans Wikipédia"
+          aria-controls="suggestions"
+          aria-expanded="false"
+        />
+        <button class="clear-btn" id="clearBtn" aria-label="Effacer" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" fill="currentColor"/>
+            <path d="m9 9 6 6m0-6-6 6" stroke="var(--color-bg)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <button class="icon-btn theme-btn" id="themeBtn" aria-label="Changer le thème">
+        <svg class="theme-icon-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/>
+        </svg>
+        <svg class="theme-icon-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" fill="currentColor"/>
+          <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>
+          </g>
+        </svg>
+        <svg class="theme-icon-auto" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Live suggestions dropdown -->
+    <div class="suggestions" id="suggestions" hidden role="listbox" aria-label="Suggestions de recherche"></div>
+  </header>
+
+  <!-- ===== MAIN ===== -->
+  <main class="main">
+
+    <!-- HOME VIEW -->
+    <section class="view view-home" id="homeView">
+      <div class="hero">
+        <div class="hero-eyebrow" aria-hidden="true">
+          <span class="eyebrow-dot"></span>
+          <span>WIKI · LIVE FROM THE PADDOCK</span>
+        </div>
+
+        <h1 class="hero-title">
+          <span class="hero-title-line">FORMULA</span>
+          <span class="hero-title-line hero-title-num">
+            <span class="hero-num">1</span>
+            <span class="hero-stripe" aria-hidden="true"></span>
+          </span>
+        </h1>
+
+        <p class="hero-subtitle">// L'encyclopédie du sport automobile</p>
+
+        <button class="random-btn" id="randomBtn" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M3 12c0-5 4-9 9-9 3 0 5.5 1.4 7 3.5L21 4v5h-5l1.7-1.7A6.6 6.6 0 0 0 12 5a7 7 0 0 0-7 7H3zm18 0c0 5-4 9-9 9-3 0-5.5-1.4-7-3.5L3 20v-5h5l-1.7 1.7A6.6 6.6 0 0 0 12 19a7 7 0 0 0 7-7h2z" fill="currentColor"/>
+          </svg>
+          <span>Au hasard du paddock</span>
+        </button>
+
+        <div class="hero-flag" aria-hidden="true"></div>
+      </div>
+
+      <!-- Favoris (visible only if user has favorites) -->
+      <section class="block" id="favoritesBlock" hidden>
+        <h2 class="block-title">
+          <span class="block-title-bar" aria-hidden="true"></span>
+          <span>Tes favoris</span>
+          <button class="block-action" id="clearFavoritesBtn" type="button">Effacer</button>
+        </h2>
+        <ul class="card-list compact" id="favoritesList"></ul>
+      </section>
+
+      <!-- Historique récent (visible only if non-empty) -->
+      <section class="block" id="historyBlock" hidden>
+        <h2 class="block-title">
+          <span class="block-title-bar" aria-hidden="true"></span>
+          <span>Vu récemment</span>
+          <button class="block-action" id="clearHistoryBtn" type="button">Effacer</button>
+        </h2>
+        <ul class="card-list compact" id="historyList"></ul>
+      </section>
+
+      <!-- Top of the grid -->
+      <section class="block">
+        <h2 class="block-title">
+          <span class="block-title-bar" aria-hidden="true"></span>
+          <span>Top of the grid</span>
+        </h2>
+        <ul class="card-list" id="popularList"></ul>
+      </section>
+
+      <!-- Browse by category -->
+      <section class="block">
+        <h2 class="block-title">
+          <span class="block-title-bar" aria-hidden="true"></span>
+          <span>Parcourir le paddock</span>
+        </h2>
+        <ul class="category-grid" id="topicsList"></ul>
+      </section>
+
+      <p class="footer-note">
+        Données fournies par <a href="https://fr.wikipedia.org" target="_blank" rel="noopener">fr.wikipedia.org</a><br/>
+        Texte sous licence <abbr title="Creative Commons Attribution-ShareAlike">CC BY-SA</abbr> · <span class="mono">v2.0</span><br/>
+        <span class="mono kbd-hint">Tip&nbsp;: appuie sur <kbd>/</kbd> pour rechercher</span>
+      </p>
+    </section>
+
+    <!-- SEARCH RESULTS VIEW -->
+    <section class="view view-search" id="searchView" hidden>
+      <h2 class="results-heading" id="resultsHeading"></h2>
+      <ul class="result-list" id="searchResults"></ul>
+      <div class="empty-state" id="emptyState" hidden>
+        <div class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="44" height="44">
+            <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <path d="m20 20-4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <p>Aucun article trouvé.</p>
+        <p class="empty-hint">Vérifie l'orthographe ou essaie d'autres mots-clés.</p>
+      </div>
+    </section>
+
+    <!-- CATEGORY VIEW -->
+    <section class="view view-category" id="categoryView" hidden>
+      <header class="category-header">
+        <p class="category-eyebrow" id="categoryEyebrow"></p>
+        <h2 class="category-title" id="categoryTitle"></h2>
+        <p class="category-count" id="categoryCount"></p>
+      </header>
+      <nav class="subcat-tabs" id="subcatTabs" role="tablist"></nav>
+      <ul class="entity-list" id="entityList"></ul>
+    </section>
+
+    <!-- ARTICLE VIEW -->
+    <article class="view view-article" id="articleView" hidden></article>
+
+    <!-- LOADER: F1 start lights -->
+    <div class="loader" id="loader" hidden aria-live="polite" aria-label="Chargement" aria-busy="true">
+      <div class="start-lights" role="status">
+        <span class="light"></span>
+        <span class="light"></span>
+        <span class="light"></span>
+        <span class="light"></span>
+        <span class="light"></span>
+      </div>
+    </div>
+
+    <!-- ERROR -->
+    <div class="error-banner" id="errorBanner" hidden role="alert"></div>
+  </main>
+
+  <!-- TOAST (action feedback) -->
+  <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+  <!-- TO TOP button -->
+  <button class="to-top" id="toTopBtn" aria-label="Haut de page" hidden>
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path d="M12 19V6m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+
+  <script src="app.js"></script>
+</body>
+</html>

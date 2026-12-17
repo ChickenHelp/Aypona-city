@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0d12" />
+  <meta name="description" content="AI-powered Counter-Strike 2 coach — improve your aim, game sense, and strategies." />
+  <title>AI CS2 COACH // tactical training assistant</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="styles/base.css" />
+  <link rel="stylesheet" href="styles/layout.css" />
+  <link rel="stylesheet" href="styles/components.css" />
+  <link rel="stylesheet" href="styles/animations.css" />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0d12'/%3E%3Cpath d='M6 8h20v3H9v10h17v3H6V8z' fill='%23f5a623'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <!-- Atmospheric background layers -->
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-scanlines" aria-hidden="true"></div>
+  <div class="bg-vignette" aria-hidden="true"></div>
+
+  <!-- Header / HUD top bar -->
+  <header class="hud-header">
+    <div class="hud-header__brand">
+      <div class="brand-mark" aria-hidden="true">
+        <span class="brand-mark__bracket">[</span>
+        <span class="brand-mark__core">AI</span>
+        <span class="brand-mark__bracket">]</span>
+      </div>
+      <div class="brand-text">
+        <h1 class="brand-text__title">CS2 COACH</h1>
+        <p class="brand-text__sub" data-typewriter>tactical_training_assistant.exe</p>
+      </div>
+    </div>
+
+    <div class="hud-header__rank">
+      <div class="rank-badge" id="rank-badge">
+        <div class="rank-badge__icon" id="rank-icon">SLV</div>
+        <div class="rank-badge__meta">
+          <span class="rank-badge__label">CURRENT RANK</span>
+          <span class="rank-badge__name" id="rank-name">Silver Recruit</span>
+        </div>
+      </div>
+
+      <div class="xp-bar" aria-label="Experience progress">
+        <div class="xp-bar__header">
+          <span class="xp-bar__label">XP</span>
+          <span class="xp-bar__value">
+            <span id="xp-current">0</span> / <span id="xp-target">100</span>
+          </span>
+        </div>
+        <div class="xp-bar__track">
+          <div class="xp-bar__fill" id="xp-fill" style="width: 0%"></div>
+          <div class="xp-bar__pulse"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main app shell -->
+  <main class="app-shell">
+    <!-- LEFT: Player dashboard -->
+    <aside class="panel panel--profile" aria-labelledby="profile-title">
+      <div class="panel__header">
+        <span class="panel__index">01</span>
+        <h2 class="panel__title" id="profile-title">PLAYER DASHBOARD</h2>
+        <span class="panel__status">
+          <span class="status-dot status-dot--live"></span>LIVE
+        </span>
+      </div>
+
+      <div class="panel__body">
+        <!-- Rank selector -->
+        <div class="field">
+          <label class="field__label" for="input-rank">CURRENT RANK</label>
+          <select class="field__input" id="input-rank">
+            <option value="silver">Silver</option>
+            <option value="gold-nova">Gold Nova</option>
+            <option value="mg" selected>Master Guardian</option>
+            <option value="dmg">Distinguished Master Guardian</option>
+            <option value="le">Legendary Eagle</option>
+            <option value="lem">Legendary Eagle Master</option>
+            <option value="supreme">Supreme Master First Class</option>
+            <option value="global">Global Elite</option>
+            <option value="faceit-1-3">Faceit 1–3</option>
+            <option value="faceit-4-7">Faceit 4–7</option>
+            <option value="faceit-8-10">Faceit 8–10</option>
+          </select>
+        </div>
+
+        <!-- Role selector -->
+        <div class="field">
+          <label class="field__label">PREFERRED ROLE</label>
+          <div class="role-grid" role="radiogroup" aria-label="Preferred role">
+            <button class="role-chip" data-role="entry" role="radio" aria-checked="false">
+              <span class="role-chip__icon">⚔</span>
+              <span class="role-chip__name">ENTRY</span>
+            </button>
+            <button class="role-chip is-active" data-role="lurker" role="radio" aria-checked="true">
+              <span class="role-chip__icon">◐</span>
+              <span class="role-chip__name">LURKER</span>
+            </button>
+            <button class="role-chip" data-role="support" role="radio" aria-checked="false">
+              <span class="role-chip__icon">✚</span>
+              <span class="role-chip__name">SUPPORT</span>
+            </button>
+            <button class="role-chip" data-role="awper" role="radio" aria-checked="false">
+              <span class="role-chip__icon">◎</span>
+              <span class="role-chip__name">AWPER</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Map -->
+        <div class="field">
+          <label class="field__label" for="input-map">MAIN MAP</label>
+          <select class="field__input" id="input-map">
+            <option value="mirage">Mirage</option>
+            <option value="dust2">Dust II</option>
+            <option value="inferno">Inferno</option>
+            <option value="nuke">Nuke</option>
+            <option value="ancient">Ancient</option>
+            <option value="anubis">Anubis</option>
+            <option value="vertigo">Vertigo</option>
+            <option value="train">Train</option>
+            <option value="overpass">Overpass</option>
+          </select>
+        </div>
+
+        <!-- Stats -->
+        <div class="field">
+          <label class="field__label">PERFORMANCE STATS</label>
+          <div class="stat-grid">
+            <div class="stat">
+              <span class="stat__label">K/D</span>
+              <input type="number" step="0.01" min="0" max="5" class="stat__input" id="stat-kd" value="1.05" />
+              <div class="stat__meter">
+                <div class="stat__meter-fill" data-stat-meter="kd"></div>
+              </div>
+            </div>
+            <div class="stat">
+              <span class="stat__label">HS%</span>
+              <input type="number" step="1" min="0" max="100" class="stat__input" id="stat-hs" value="42" />
+              <div class="stat__meter">
+                <div class="stat__meter-fill" data-stat-meter="hs"></div>
+              </div>
+            </div>
+            <div class="stat">
+              <span class="stat__label">WIN%</span>
+              <input type="number" step="1" min="0" max="100" class="stat__input" id="stat-win" value="54" />
+              <div class="stat__meter">
+                <div class="stat__meter-fill" data-stat-meter="win"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Problem text -->
+        <div class="field">
+          <label class="field__label" for="input-problem">DESCRIBE YOUR PROBLEM</label>
+          <textarea
+            class="field__input field__input--area"
+            id="input-problem"
+            placeholder="e.g. I lose every 1v1 on Mirage A site. My crosshair placement feels off and I panic-spray under pressure."
+            rows="4"
+          ></textarea>
+        </div>
+
+        <button class="btn btn--primary btn--block" id="btn-save-profile">
+          <span class="btn__label">SAVE PROFILE</span>
+          <span class="btn__shortcut">+5 XP</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- CENTER: Tab content -->
+    <section class="panel panel--main">
+      <nav class="tabs" role="tablist" aria-label="Coach sections">
+        <button class="tab is-active" role="tab" aria-selected="true" data-tab="coach">
+          <span class="tab__index">02</span>
+          <span class="tab__label">AI COACH</span>
+        </button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="maps">
+          <span class="tab__index">03</span>
+          <span class="tab__label">MAP STRATEGY</span>
+        </button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="training">
+          <span class="tab__index">04</span>
+          <span class="tab__label">TRAINING</span>
+        </button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="progress">
+          <span class="tab__index">05</span>
+          <span class="tab__label">PROGRESS</span>
+        </button>
+      </nav>
+
+      <!-- COACH TAB -->
+      <div class="tab-panel is-active" role="tabpanel" data-panel="coach">
+        <div class="chat" id="chat-window">
+          <div class="chat__messages" id="chat-messages" aria-live="polite">
+            <div class="msg msg--ai">
+              <div class="msg__avatar">AI</div>
+              <div class="msg__bubble">
+                <p class="msg__intro">// COACH ONLINE</p>
+                <p>Brief me, soldier. Fill out your dashboard on the left, then hit a preset below or describe what's holding you back. I'll route you through diagnosis → drills → ranked play.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="chat__presets">
+            <button class="preset" data-preset="aim">
+              <span class="preset__icon">◎</span>
+              <span class="preset__text">Improve my aim</span>
+            </button>
+            <button class="preset" data-preset="strategies">
+              <span class="preset__icon">⌬</span>
+              <span class="preset__text">Give me strategies</span>
+            </button>
+            <button class="preset" data-preset="mistakes">
+              <span class="preset__icon">⚠</span>
+              <span class="preset__text">Fix my mistakes</span>
+            </button>
+            <button class="preset" data-preset="clutch">
+              <span class="preset__icon">★</span>
+              <span class="preset__text">Clutch tips</span>
+            </button>
+          </div>
+
+          <form class="chat__composer" id="chat-form">
+            <input
+              class="chat__input"
+              id="chat-input"
+              type="text"
+              placeholder="Ask the coach anything..."
+              autocomplete="off"
+            />
+            <button class="btn btn--icon" type="submit" aria-label="Send message">
+              <span class="btn__arrow">→</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- MAP TAB -->
+      <div class="tab-panel" role="tabpanel" data-panel="maps">
+        <div class="map-section">
+          <div class="map-section__header">
+            <h3 class="section-title">MAP TACTICAL BREAKDOWN</h3>
+            <select class="field__input field__input--inline" id="map-select">
+              <option value="mirage">Mirage</option>
+              <option value="dust2">Dust II</option>
+              <option value="inferno">Inferno</option>
+              <option value="nuke">Nuke</option>
+              <option value="ancient">Ancient</option>
+              <option value="anubis">Anubis</option>
+              <option value="vertigo">Vertigo</option>
+              <option value="train">Train</option>
+              <option value="overpass">Overpass</option>
+            </select>
+            <select class="field__input field__input--inline" id="map-side">
+              <option value="t">T-Side</option>
+              <option value="ct">CT-Side</option>
+            </select>
+            <button class="btn btn--primary" id="btn-generate-strats">
+              <span class="btn__label">GENERATE STRATS</span>
+            </button>
+          </div>
+          <div class="map-output" id="map-output">
+            <div class="empty-state">
+              <span class="empty-state__glyph">▱▱▱</span>
+              <p>Select a map and side, then generate to see smokes, flashes, and full executes.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRAINING TAB -->
+      <div class="tab-panel" role="tabpanel" data-panel="training">
+        <div class="training-section">
+          <div class="training-section__header">
+            <h3 class="section-title">TRAINING PROTOCOL</h3>
+            <select class="field__input field__input--inline" id="training-focus">
+              <option value="aim">Aim & Reflexes</option>
+              <option value="movement">Movement & Peeks</option>
+              <option value="utility">Utility & Lineups</option>
+              <option value="game-sense">Game Sense</option>
+              <option value="full">Full Routine</option>
+            </select>
+            <select class="field__input field__input--inline" id="training-time">
+              <option value="30">30 min</option>
+              <option value="60" selected>60 min</option>
+              <option value="90">90 min</option>
+              <option value="120">2 hrs</option>
+            </select>
+            <button class="btn btn--primary" id="btn-generate-training">
+              <span class="btn__label">BUILD ROUTINE</span>
+            </button>
+          </div>
+          <div class="training-output" id="training-output">
+            <div class="empty-state">
+              <span class="empty-state__glyph">▱▱▱</span>
+              <p>Pick a focus area and session length to generate your training plan.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROGRESS TAB -->
+      <div class="tab-panel" role="tabpanel" data-panel="progress">
+        <div class="progress-section">
+          <h3 class="section-title">PROGRESSION LADDER</h3>
+
+          <div class="ladder" id="rank-ladder"></div>
+
+          <div class="achievement-grid">
+            <div class="achievement-card">
+              <span class="achievement-card__label">SESSIONS LOGGED</span>
+              <span class="achievement-card__value" id="stat-sessions">0</span>
+            </div>
+            <div class="achievement-card">
+              <span class="achievement-card__label">QUESTIONS ASKED</span>
+              <span class="achievement-card__value" id="stat-questions">0</span>
+            </div>
+            <div class="achievement-card">
+              <span class="achievement-card__label">STRATS UNLOCKED</span>
+              <span class="achievement-card__value" id="stat-strats">0</span>
+            </div>
+            <div class="achievement-card">
+              <span class="achievement-card__label">TOTAL XP</span>
+              <span class="achievement-card__value" id="stat-total-xp">0</span>
+            </div>
+          </div>
+
+          <div class="settings-block">
+            <h4 class="settings-block__title">// AI SETTINGS</h4>
+            <p class="settings-block__hint">
+              By default, the coach runs on a built-in CS2 knowledge engine (no key needed). To use OpenAI for richer responses, paste your API key — it's stored locally in your browser only.
+            </p>
+            <div class="settings-row">
+              <input
+                class="field__input"
+                id="openai-key"
+                type="password"
+                placeholder="sk-... (optional, stored locally)"
+                autocomplete="off"
+              />
+              <button class="btn btn--ghost" id="btn-save-key">SAVE KEY</button>
+              <button class="btn btn--ghost btn--danger" id="btn-clear-key">CLEAR</button>
+            </div>
+            <div class="settings-row">
+              <button class="btn btn--ghost btn--danger" id="btn-reset">RESET ALL DATA</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast container -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <!-- Scripts (modular, loaded as ES modules) -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

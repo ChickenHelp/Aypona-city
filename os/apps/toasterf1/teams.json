@@ -1,0 +1,112 @@
+[
+  {
+    "name": "Red Bull Racing",
+    "shortName": "Red Bull",
+    "status": "tension",
+    "reason": "Pression interne post-Newey, doutes sur la nouvelle ère moteur Ford et rivalités persistantes dans le garage.",
+    "lastUpdate": "2026-04-29",
+    "color": "#1E3A8A",
+    "accent": "#DC2626",
+    "size": "large"
+  },
+  {
+    "name": "Scuderia Ferrari",
+    "shortName": "Ferrari",
+    "status": "calm",
+    "reason": "Hamilton enfin à l'aise, Leclerc constant. Maranello respire après un début de saison solide.",
+    "lastUpdate": "2026-04-29",
+    "color": "#DC0000",
+    "accent": "#FFD700",
+    "size": "large"
+  },
+  {
+    "name": "McLaren",
+    "shortName": "McLaren",
+    "status": "calm",
+    "reason": "Champions en titre, ambiance papaya au beau fixe. Norris et Piastri synchronisés.",
+    "lastUpdate": "2026-04-29",
+    "color": "#FF8000",
+    "accent": "#47C7FC",
+    "size": "medium"
+  },
+  {
+    "name": "Mercedes-AMG",
+    "shortName": "Mercedes",
+    "status": "tension",
+    "reason": "Antonelli sous pression médiatique, Toto Wolff cherche un second pilote stable.",
+    "lastUpdate": "2026-04-29",
+    "color": "#00D2BE",
+    "accent": "#C0C0C0",
+    "size": "medium"
+  },
+  {
+    "name": "Aston Martin",
+    "shortName": "Aston Martin",
+    "status": "tension",
+    "reason": "L'effet Newey tarde à se concrétiser. Alonso visiblement impatient, Stroll silencieux.",
+    "lastUpdate": "2026-04-29",
+    "color": "#006F62",
+    "accent": "#CEDC00",
+    "size": "medium"
+  },
+  {
+    "name": "Alpine",
+    "shortName": "Alpine",
+    "status": "tension",
+    "reason": "Énième restructuration interne à Enstone. Le moteur Mercedes ne suffit pas à rassurer.",
+    "lastUpdate": "2026-04-29",
+    "color": "#0090D0",
+    "accent": "#FF87BC",
+    "size": "medium"
+  },
+  {
+    "name": "Williams",
+    "shortName": "Williams",
+    "status": "calm",
+    "reason": "Sainz solide, Vowles méthodique. Grove avance dans la bonne direction sans bruit.",
+    "lastUpdate": "2026-04-29",
+    "color": "#005AFF",
+    "accent": "#FFFFFF",
+    "size": "medium"
+  },
+  {
+    "name": "Racing Bulls",
+    "shortName": "Racing Bulls",
+    "status": "calm",
+    "reason": "Milieu de grille stable, jeunes pilotes en confiance. L'écurie école fait son job.",
+    "lastUpdate": "2026-04-29",
+    "color": "#1E41FF",
+    "accent": "#FFFFFF",
+    "size": "small"
+  },
+  {
+    "name": "Audi F1 Team",
+    "shortName": "Audi",
+    "status": "tension",
+    "reason": "Premiers mois compliqués pour Hinwil sous bannière allemande. Hülkenberg porte l'équipe seul.",
+    "lastUpdate": "2026-04-29",
+    "color": "#00FF7F",
+    "accent": "#000000",
+    "size": "medium"
+  },
+  {
+    "name": "Haas",
+    "shortName": "Haas",
+    "status": "calm",
+    "reason": "Komatsu maintient le cap. Bearman progresse, Ocon délivre. Saison sans drame.",
+    "lastUpdate": "2026-04-29",
+    "color": "#B6BABD",
+    "accent": "#ED1C24",
+    "size": "small"
+  },
+  {
+    "name": "Cadillac F1",
+    "shortName": "Cadillac",
+    "status": "tension",
+    "reason": "Débuts difficiles pour la nouvelle écurie américaine. Fiabilité capricieuse, courbe d'apprentissage raide.",
+    "lastUpdate": "2026-04-29",
+    "color": "#000000",
+    "accent": "#C0C0C0",
+    "size": "medium"
+  }
+]

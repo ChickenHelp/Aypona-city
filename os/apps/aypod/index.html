@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1a1a1a">
+    <title>iPod Classic</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app" id="app">
+
+        <!-- Color picker -->
+        <div class="color-picker" role="radiogroup" aria-label="Coloris">
+            <button class="color-btn active" data-color="silver" aria-label="Argent"></button>
+            <button class="color-btn"        data-color="gold"   aria-label="Or"></button>
+            <button class="color-btn"        data-color="blue"   aria-label="Bleu"></button>
+            <button class="color-btn"        data-color="pink"   aria-label="Rose"></button>
+            <button class="color-btn"        data-color="green"  aria-label="Vert"></button>
+        </div>
+
+        <!-- 3D wrapper for flip -->
+        <div class="ipod-3d" id="ipod3d">
+
+            <!-- ==================== FRONT ==================== -->
+            <div class="ipod-front">
+            <div class="ipod" id="ipod" data-color="silver">
+
+                <!-- Screen -->
+                <div class="screen" id="screen">
+                    <!-- Top bar -->
+                    <div class="top-bar">
+                        <span class="top-title" id="topTitle">iPod</span>
+                        <div class="top-icons">
+                            <span class="hold-icon" id="holdIcon" aria-label="Verrou actif" hidden>🔒</span>
+                            <span class="play-indicator" id="playIndicator" aria-hidden="true"></span>
+                            <span class="battery" aria-label="Batterie">
+                                <span class="battery-fill"></span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Content -->
+                    <div class="content">
+                        <!-- Menu view -->
+                        <div class="menu-view active" id="menuView">
+                            <div class="menu-pane">
+                                <ul class="menu-list" id="menuList"></ul>
+                            </div>
+                            <div class="preview-pane" id="previewPane">
+                                <div class="preview-tint" id="previewTint"></div>
+                                <div class="default-cover" id="defaultCover">
+                                    <div class="default-cover-bg"></div>
+                                    <div class="note-icon">♪</div>
+                                    <div class="default-cover-text">iPod</div>
+                                </div>
+                                <img class="album-art" id="albumArt" alt="" />
+                            </div>
+                        </div>
+
+                        <!-- Video view -->
+                        <div class="video-view" id="videoView">
+                            <video id="videoPlayer" playsinline webkit-playsinline></video>
+                            <div class="video-overlay" id="videoOverlay">
+                                <div class="video-progress">
+                                    <div class="video-time" id="videoCurrent">0:00</div>
+                                    <div class="video-bar"><div class="video-bar-fill" id="videoBarFill"></div></div>
+                                    <div class="video-time" id="videoRemaining">0:00</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Now playing view -->
+                        <div class="np-view" id="npView">
+                            <div class="np-tint" id="npTint"></div>
+                            <div class="np-content">
+                                <div class="np-header">En lecture</div>
+                                <div class="np-track">
+                                    <span id="npTrackNum">1 sur 1</span>
+                                    <span class="np-status" id="npStatus"></span>
+                                </div>
+                                <div class="np-cover-wrap">
+                                    <div class="np-cover" id="npCover">
+                                        <img id="npAlbumArt" alt="" />
+                                        <div class="np-default-cover" id="npDefaultCover">
+                                            <div class="default-cover-bg"></div>
+                                            <span>♪</span>
+                                        </div>
+                                    </div>
+                                    <div class="np-meta">
+                                        <div class="np-title" id="npTitle">—</div>
+                                        <div class="np-artist" id="npArtist">—</div>
+                                        <div class="np-album" id="npAlbum">—</div>
+                                    </div>
+                                </div>
+                                <div class="np-progress">
+                                    <div class="np-time" id="npCurrent">0:00</div>
+                                    <div class="np-bar"><div class="np-bar-fill" id="npBarFill"></div></div>
+                                    <div class="np-time" id="npRemaining">0:00</div>
+                                </div>
+                                <div class="np-mode-badge" id="npModeBadge"></div>
+                            </div>
+                        </div>
+
+                        <!-- Visualizer view -->
+                        <div class="viz-view" id="vizView">
+                            <canvas id="vizCanvas"></canvas>
+                            <div class="viz-label" id="vizLabel">Visualiseur</div>
+                        </div>
+
+                        <!-- Quiz view -->
+                        <div class="quiz-view" id="quizView">
+                            <div class="quiz-header" id="quizHeader">Music Quiz</div>
+                            <div class="quiz-timer-bar"><div class="quiz-timer-fill" id="quizTimerFill"></div></div>
+                            <div class="quiz-prompt">Quel est ce morceau ?</div>
+                            <ul class="quiz-options" id="quizOptions"></ul>
+                            <div class="quiz-score" id="quizScore">Score : 0</div>
+                        </div>
+
+                        <!-- Photo view -->
+                        <div class="photo-view" id="photoView">
+                            <img id="photoImg" alt="" />
+                            <div class="photo-caption" id="photoCaption">1 / 1</div>
+                        </div>
+
+                        <!-- Brick game view -->
+                        <div class="game-view" id="gameView">
+                            <canvas id="gameCanvas"></canvas>
+                            <div class="game-overlay" id="gameOverlay">
+                                <div class="game-overlay-title" id="gameOverlayTitle">BRICK</div>
+                                <div class="game-overlay-text" id="gameOverlayText">Centre pour démarrer</div>
+                            </div>
+                        </div>
+
+                        <!-- Stopwatch view -->
+                        <div class="stopwatch-view" id="stopwatchView">
+                            <div class="sw-display" id="swDisplay">00:00.00</div>
+                            <div class="sw-laps" id="swLaps"></div>
+                            <div class="sw-hint">Centre : démarrer/arrêter · ▶▶ : tour · ◀◀ : reset</div>
+                        </div>
+
+                        <!-- Volume / scrub overlay (mini-pill) -->
+                        <div class="np-overlay" id="npOverlay">
+                            <div class="np-overlay-label" id="npOverlayLabel">Volume</div>
+                            <div class="np-overlay-bar"><div class="np-overlay-fill" id="npOverlayFill"></div></div>
+                        </div>
+
+                        <!-- Engraving overlay -->
+                        <div class="engraving-overlay" id="engravingOverlay">
+                            <div class="engraving-box">
+                                <div class="engraving-title">Gravure personnalisée</div>
+                                <input type="text" id="engravingInput" maxlength="40" placeholder="Votre nom ou message...">
+                                <div class="engraving-buttons">
+                                    <button id="engravingCancel">Annuler</button>
+                                    <button id="engravingSave">Valider</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Click Wheel -->
+                <div class="wheel-area">
+                    <div class="wheel" id="wheel">
+                        <span class="wheel-label wheel-label-top">MENU</span>
+                        <span class="wheel-label wheel-label-bottom" aria-hidden="true">
+                            <svg viewBox="0 0 24 14" width="22" height="13">
+                                <path d="M2 2 L9 7 L2 12 Z" fill="#888"/>
+                                <rect x="11" y="2" width="2.2" height="10" fill="#888"/>
+                                <rect x="14.5" y="2" width="2.2" height="10" fill="#888"/>
+                            </svg>
+                        </span>
+                        <span class="wheel-label wheel-label-left" aria-hidden="true">
+                            <svg viewBox="0 0 24 14" width="22" height="13">
+                                <rect x="2" y="2" width="2.2" height="10" fill="#888"/>
+                                <path d="M16 2 L7 7 L16 12 Z" fill="#888"/>
+                                <path d="M22 2 L13 7 L22 12 Z" fill="#888"/>
+                            </svg>
+                        </span>
+                        <span class="wheel-label wheel-label-right" aria-hidden="true">
+                            <svg viewBox="0 0 24 14" width="22" height="13">
+                                <path d="M2 2 L11 7 L2 12 Z" fill="#888"/>
+                                <path d="M8 2 L17 7 L8 12 Z" fill="#888"/>
+                                <rect x="20" y="2" width="2.2" height="10" fill="#888"/>
+                            </svg>
+                        </span>
+                        <button class="center-btn" id="centerBtn" aria-label="Sélectionner"></button>
+                    </div>
+                </div>
+            </div>
+
+            </div>
+
+            <!-- ==================== BACK ==================== -->
+            <div class="ipod-back" id="ipodBack">
+                <div class="back-inner">
+                    <div class="back-apple-logo">
+                        <svg viewBox="0 0 100 120" width="38" height="46">
+                            <path fill="rgba(0,0,0,0.42)" d="M71.4 63c-.1-12 9.8-17.7 10.2-18-5.6-8.2-14.3-9.3-17.4-9.4-7.4-.7-14.4 4.3-18.2 4.3-3.7 0-9.5-4.2-15.7-4.1-8 .1-15.4 4.7-19.5 11.8-8.3 14.4-2.1 35.7 6 47.4 4 5.8 8.7 12.2 14.9 11.9 6-.2 8.3-3.9 15.5-3.9s9.3 3.9 15.6 3.7c6.4-.1 10.5-5.8 14.5-11.6 4.6-6.7 6.5-13.2 6.6-13.5-.1-.1-12.4-4.8-12.5-19zM59.4 26.1c3.3-4 5.6-9.6 5-15.1-4.8.2-10.6 3.2-14 7.2-3.1 3.5-5.8 9.1-5.1 14.5 5.4.4 10.8-2.7 14.1-6.6z"/>
+                        </svg>
+                    </div>
+                    <div class="back-text">iPod</div>
+                    <div class="back-capacity" id="backCapacity">160GB</div>
+                    <div class="back-engraving" id="backEngraving"></div>
+                    <div class="back-legal">Designed by Apple in California<br>Assembled in China</div>
+                    <div class="back-serial" id="backSerial">SN: YM8U2A1B2C3D</div>
+                    <button class="back-flip-btn" id="backFlipBtn" aria-label="Retourner">↺</button>
+                </div>
+            </div>
+        </div>
+
+        <p class="hint">Astuce : tourne en paysage pour le Cover Flow.</p>
+    </div>
+
+    <!-- ==================== COVER FLOW (landscape overlay) ==================== -->
+    <div class="cover-flow" id="coverFlow">
+        <div class="cf-stage" id="cfStage"></div>
+        <div class="cf-meta">
+            <div class="cf-title" id="cfTitle">—</div>
+            <div class="cf-artist" id="cfArtist">—</div>
+            <div class="cf-hint">Glisse pour parcourir · tape sur la pochette pour jouer</div>
+        </div>
+        <button class="cf-close" id="cfClose" aria-label="Fermer" hidden></button>
+    </div>
+
+    <!-- File inputs -->
+    <input type="file" id="audioInput" accept=".mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.aif,.aiff,audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,audio/flac,audio/ogg,audio/*" multiple hidden>
+    <input type="file" id="videoInput" accept=".mp4,.mov,.m4v,.webm,.mkv,video/mp4,video/quicktime,video/webm,video/*" multiple hidden>
+    <input type="file" id="photoInput" accept=".jpg,.jpeg,.png,.heic,.heif,.webp,.gif,image/*" multiple hidden>
+
+    <!-- jsmediatags & ColorThief from CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/color-thief/2.3.2/color-thief.umd.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

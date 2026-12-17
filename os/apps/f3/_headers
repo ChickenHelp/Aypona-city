@@ -1,0 +1,11 @@
+# public/_headers
+# Headers Netlify — autorise l'embed iframe depuis Aypona OS
+# Ce fichier complète netlify.toml. Netlify les fusionne au déploiement.
+
+/*
+  Content-Security-Policy: frame-ancestors 'self' https://ayponaphone.netlify.app
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

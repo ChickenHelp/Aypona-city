@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Messages Aypona</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app" id="app">
+
+    <!-- ============================================================
+         VIEW : AUTH (login / register)
+         ============================================================ -->
+    <section class="view view-auth" id="view-auth">
+      <div class="auth-container">
+        <div class="auth-logo" aria-hidden="true">
+          <svg viewBox="0 0 60 60" width="64" height="64">
+            <defs>
+              <linearGradient id="ig" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stop-color="#34C759"/>
+                <stop offset="100%" stop-color="#0FAC4A"/>
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="56" height="56" rx="14" fill="url(#ig)"/>
+            <path d="M30 14c-9 0-16 6-16 14 0 4 2 7 5 9l-2 6 7-3c2 1 4 1 6 1 9 0 16-6 16-13S39 14 30 14z" fill="#fff"/>
+          </svg>
+        </div>
+        <h1 class="auth-title" id="auth-title">Bienvenue</h1>
+        <p class="auth-subtitle" id="auth-subtitle">Connecte-toi pour discuter</p>
+
+        <!-- Tabs -->
+        <div class="auth-tabs">
+          <button class="auth-tab active" data-tab="login">Connexion</button>
+          <button class="auth-tab" data-tab="register">Créer un compte</button>
+        </div>
+
+        <!-- Form login -->
+        <div class="auth-form" id="auth-login">
+          <label class="auth-field">
+            <span class="auth-label">Pseudo</span>
+            <input type="text" id="login-pseudo" autocomplete="username" placeholder="ex: jed" maxlength="20" />
+          </label>
+          <label class="auth-field">
+            <span class="auth-label">Code à 6 chiffres</span>
+            <input type="text" id="login-code" inputmode="numeric" pattern="\d{6}" maxlength="6" placeholder="••••••" autocomplete="one-time-code" />
+          </label>
+          <button class="auth-submit" id="login-btn">Se connecter</button>
+          <p class="auth-error" id="login-error" hidden></p>
+        </div>
+
+        <!-- Form register -->
+        <div class="auth-form" id="auth-register" hidden>
+          <label class="auth-field">
+            <span class="auth-label">Choisis un pseudo</span>
+            <input type="text" id="reg-pseudo" autocomplete="username" placeholder="ex: yanis" maxlength="20" />
+            <span class="auth-hint">2 à 20 caractères. Lettres, chiffres, _ et -</span>
+          </label>
+          <button class="auth-submit" id="reg-btn">Créer mon compte</button>
+          <p class="auth-error" id="reg-error" hidden></p>
+        </div>
+
+        <!-- Code généré (post-register) -->
+        <div class="auth-form" id="auth-code-shown" hidden>
+          <div class="code-card">
+            <div class="code-card-label">Voici ton code</div>
+            <div class="code-card-value" id="code-value">000000</div>
+            <div class="code-card-warning">⚠️ Note-le bien, il ne sera plus jamais affiché.<br>Tu en auras besoin pour te reconnecter.</div>
+            <button class="auth-submit" id="code-continue">J'ai noté mon code</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         VIEW : LISTE DES CONVERSATIONS
+         ============================================================ -->
+    <section class="view view-list" id="view-list">
+      <header class="list-header">
+        <button class="header-btn left" id="logout-btn">Déconnexion</button>
+        <h1 class="list-title">Messages</h1>
+        <button class="header-btn right" id="compose-btn" aria-label="Nouveau">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M16.5 3.5l4 4-12 12H4.5v-4l12-12z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </header>
+
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M16 16l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <input id="search" type="text" placeholder="Rechercher" autocomplete="off" />
+      </div>
+
+      <div class="me-banner" id="me-banner">Connecté en tant que <strong id="me-pseudo">—</strong></div>
+
+      <div class="convo-list" id="convo-list" role="list"></div>
+    </section>
+
+    <!-- ============================================================
+         VIEW : ANNUAIRE (nouveaux contacts)
+         ============================================================ -->
+    <section class="view view-directory" id="view-directory">
+      <header class="list-header">
+        <button class="header-btn left" id="dir-back">
+          <svg viewBox="0 0 24 24" width="22" height="22" style="vertical-align:middle"><path d="M15.5 4 8 12l7.5 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Annuler
+        </button>
+        <h1 class="list-title">Nouveau</h1>
+        <span class="header-btn right">&nbsp;</span>
+      </header>
+
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M16 16l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <input id="dir-search" type="text" placeholder="Rechercher un pseudo" autocomplete="off" />
+      </div>
+
+      <div class="convo-list" id="dir-list" role="list"></div>
+    </section>
+
+    <!-- ============================================================
+         VIEW : CONVERSATION
+         ============================================================ -->
+    <section class="view view-chat" id="view-chat">
+      <header class="chat-header">
+        <button class="back-btn" id="back-btn" aria-label="Retour">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M15.5 4 8 12l7.5 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="back-label">Messages</span>
+          <span class="back-badge" id="back-badge" hidden>0</span>
+        </button>
+
+        <div class="contact" id="chat-contact">
+          <div class="avatar" id="chat-avatar"><span>?</span></div>
+          <div class="contact-name" id="chat-name">—</div>
+        </div>
+
+        <button class="info-btn" id="info-btn" aria-label="Informations">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <circle cx="12" cy="8" r="1.2" fill="currentColor"/>
+            <path d="M12 11v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </header>
+
+      <main class="messages" id="messages" role="log" aria-live="polite"></main>
+
+      <footer class="composer">
+        <button class="plus-btn" aria-label="Ajouter">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M12 7v10M7 12h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+
+        <div class="input-wrap">
+          <textarea
+            id="input"
+            class="input"
+            rows="1"
+            placeholder="iMessage"
+            autocomplete="off"
+            autocapitalize="sentences"
+            spellcheck="true"
+          ></textarea>
+          <button id="send" class="send-btn" aria-label="Envoyer" disabled>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M12 19V6M6 12l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ============================================================
+         ACTION SHEET
+         ============================================================ -->
+    <div class="sheet-backdrop" id="sheet-backdrop" hidden></div>
+    <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true">
+      <div class="sheet-content" id="sheet-content"></div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast" hidden></div>
+  </div>
+
+  <script src="script.js" defer></script>
+</body>
+</html>

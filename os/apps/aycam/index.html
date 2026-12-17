@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AyCam" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="AyCam — appareil photo natif d'Aypona OS. Filtres temps réel, mode rafale, niveau gyroscopique." />
+
+  <title>AyCam — Aypona OS</title>
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+
+  <div id="splash" class="splash">
+    <div class="splash-mark">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="ay-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#9aeadf"/>
+            <stop offset="100%" stop-color="#1f6f64"/>
+          </linearGradient>
+        </defs>
+        <circle cx="32" cy="32" r="28" fill="none" stroke="url(#ay-grad)" stroke-width="2.2"/>
+        <circle cx="32" cy="32" r="14" fill="none" stroke="#fff" stroke-width="2"/>
+        <circle cx="32" cy="32" r="4" fill="#fff"/>
+        <circle cx="48" cy="18" r="2.2" fill="#fff"/>
+      </svg>
+    </div>
+    <div class="splash-title">AyCam</div>
+    <div class="splash-sub">Aypona OS · Camera</div>
+  </div>
+
+  <main id="app" class="app" aria-hidden="true">
+
+    <video id="video" class="video" autoplay playsinline muted></video>
+    <canvas id="capture-canvas" class="hidden"></canvas>
+
+    <div class="vignette" aria-hidden="true"></div>
+
+    <div id="grid" class="grid hidden" aria-hidden="true">
+      <span class="g-v" style="left:33.333%"></span>
+      <span class="g-v" style="left:66.666%"></span>
+      <span class="g-h" style="top:33.333%"></span>
+      <span class="g-h" style="top:66.666%"></span>
+      <div id="leveler" class="leveler">
+        <div class="level-bar"><i></i></div>
+      </div>
+    </div>
+
+    <div id="flash" class="flash"></div>
+
+    <div id="permission" class="permission hidden" role="dialog" aria-modal="true">
+      <div class="perm-card">
+        <div class="perm-icon">
+          <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+        </div>
+        <h2>Autoriser la caméra</h2>
+        <p id="perm-msg">AyCam a besoin d'accéder à votre caméra pour fonctionner. Aucune image ne quitte votre appareil.</p>
+        <button id="perm-btn" class="glass-btn primary">Activer la caméra</button>
+      </div>
+    </div>
+
+    <header class="topbar">
+      <button id="btn-grid" class="icon-btn" aria-label="Grille" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="1.5"/>
+          <path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>
+        </svg>
+      </button>
+
+      <div class="brand" aria-label="AyCam">
+        <span class="dot"></span>
+        <span class="brand-text">AyCam</span>
+      </div>
+
+      <button id="btn-flash" class="icon-btn" aria-label="Flash écran" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/>
+        </svg>
+      </button>
+    </header>
+
+    <aside class="hud-right">
+      <div class="hud-control">
+        <span class="hud-label">EXPO</span>
+        <input id="exposure" class="vslider" type="range" min="-1" max="1" step="0.01" value="0" orient="vertical" aria-label="Exposition" />
+        <span id="exposure-value" class="hud-value">0.0</span>
+      </div>
+    </aside>
+
+    <aside class="hud-left">
+      <div class="hud-control">
+        <span class="hud-label">ZOOM</span>
+        <input id="zoom" class="vslider" type="range" min="1" max="5" step="0.01" value="1" orient="vertical" aria-label="Zoom" />
+        <span id="zoom-value" class="hud-value">1.0×</span>
+      </div>
+    </aside>
+
+    <section class="filters glass-strip" aria-label="Filtres">
+      <div id="filters-track" class="filters-track"></div>
+    </section>
+
+    <footer class="bottombar glass-strip">
+      <button id="thumb" class="thumb" aria-label="Galerie">
+        <span class="thumb-empty">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2.5"/>
+            <circle cx="9" cy="9" r="1.6"/>
+            <path d="M21 15l-5-5L5 21"/>
+          </svg>
+        </span>
+      </button>
+
+      <button id="shutter" class="shutter" aria-label="Capturer">
+        <span class="shutter-ring"></span>
+        <span class="shutter-core"></span>
+        <span id="burst-counter" class="burst-counter">0</span>
+      </button>
+
+      <button id="btn-flip" class="icon-btn flip" aria-label="Caméra avant/arrière">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7h13a4 4 0 0 1 4 4v1"/>
+          <path d="M7 3L3 7l4 4"/>
+          <path d="M21 17H8a4 4 0 0 1-4-4v-1"/>
+          <path d="M17 21l4-4-4-4"/>
+        </svg>
+      </button>
+    </footer>
+
+    <div id="toast" class="toast"></div>
+
+    <div id="gallery" class="gallery hidden" role="dialog" aria-modal="true">
+      <header class="gal-top">
+        <button id="gal-close" class="icon-btn" aria-label="Fermer">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+        <div class="gal-title">Galerie · session</div>
+        <button id="gal-clear" class="icon-btn" aria-label="Vider">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18"/>
+            <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+          </svg>
+        </button>
+      </header>
+      <div id="gal-grid" class="gal-grid"></div>
+      <div id="gal-empty" class="gal-empty">Aucune photo dans cette session.</div>
+    </div>
+
+    <div id="viewer" class="viewer hidden" role="dialog" aria-modal="true">
+      <img id="viewer-img" alt="Photo" />
+      <div class="viewer-actions glass-strip">
+        <button id="viewer-close" class="glass-btn">Fermer</button>
+        <button id="viewer-download" class="glass-btn primary">Télécharger</button>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="./app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
+      });
+    }
+  </script>
+</body>
+</html>

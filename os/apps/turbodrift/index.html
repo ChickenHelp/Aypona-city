@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#0a0420" />
+<title>TURBO DRIFT // INFINITE HIGHWAY</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --neon-pink: #ff2d95;
+    --neon-magenta: #ff00ff;
+    --neon-cyan: #00ffff;
+    --neon-yellow: #ffea00;
+    --neon-orange: #ff6b00;
+    --deep-purple: #1a0033;
+    --void: #0a0420;
+    --grid: #ff007a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--void);
+    font-family: 'VT323', monospace;
+    color: var(--neon-cyan);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+  }
+
+  #game-container {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(ellipse at top, #2d0a4e 0%, var(--void) 60%);
+  }
+
+  #game-canvas {
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+    box-shadow:
+      0 0 60px rgba(255, 0, 255, 0.4),
+      0 0 120px rgba(0, 255, 255, 0.2),
+      inset 0 0 40px rgba(0, 0, 0, 0.6);
+    border: 2px solid rgba(255, 45, 149, 0.5);
+    background: #000;
+    max-width: 100vw;
+    max-height: 100vh;
+  }
+
+  /* CRT scanline overlay */
+  #game-canvas::after,
+  .scanlines {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.18) 3px,
+      rgba(0, 0, 0, 0.18) 4px
+    );
+    mix-blend-mode: multiply;
+    z-index: 5;
+  }
+
+  /* === HUD === */
+  .hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+    font-family: 'Press Start 2P', monospace;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 8px var(--neon-cyan), 0 0 2px #fff;
+  }
+
+  .hud-top {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 11px;
+  }
+
+  .hud-block {
+    background: rgba(10, 4, 32, 0.55);
+    border: 1px solid rgba(255, 45, 149, 0.6);
+    padding: 8px 10px;
+    backdrop-filter: blur(2px);
+  }
+
+  .hud-label {
+    font-size: 8px;
+    color: var(--neon-pink);
+    text-shadow: 0 0 6px var(--neon-pink);
+    margin-bottom: 4px;
+    letter-spacing: 1px;
+  }
+
+  .hud-value {
+    font-size: 14px;
+    color: #fff;
+    text-shadow: 0 0 6px var(--neon-cyan), 0 0 12px var(--neon-cyan);
+  }
+
+  .hud-bottom {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  /* Fuel gauge */
+  .fuel-gauge {
+    width: 180px;
+  }
+
+  .fuel-bar-bg {
+    width: 100%;
+    height: 14px;
+    background: rgba(0,0,0,0.6);
+    border: 1px solid var(--neon-cyan);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .fuel-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--neon-orange), var(--neon-yellow));
+    box-shadow: 0 0 10px var(--neon-yellow);
+    transition: width 120ms linear, background 200ms;
+    width: 100%;
+  }
+
+  .fuel-bar-fill.low {
+    background: linear-gradient(90deg, #ff0033, #ff6b00);
+    box-shadow: 0 0 14px #ff0033;
+    animation: pulse-low 0.6s infinite;
+  }
+
+  @keyframes pulse-low {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+
+  /* Speedometer */
+  .speedo {
+    text-align: right;
+  }
+
+  .speedo-value {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    font-size: 32px;
+    color: var(--neon-yellow);
+    text-shadow: 0 0 8px var(--neon-yellow), 0 0 16px var(--neon-orange);
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+
+  .speedo-unit {
+    font-size: 9px;
+    color: var(--neon-pink);
+    text-shadow: 0 0 4px var(--neon-pink);
+    letter-spacing: 2px;
+    margin-top: 2px;
+  }
+
+  /* === SCREENS (menu, gameover, leaderboard) === */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    background: rgba(10, 4, 32, 0.78);
+    backdrop-filter: blur(4px);
+    padding: 20px;
+    text-align: center;
+    overflow-y: auto;
+  }
+
+  .screen.active { display: flex; }
+
+  .title-logo {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(20px, 6vw, 44px);
+    line-height: 1.15;
+    color: #fff;
+    text-shadow:
+      3px 3px 0 var(--neon-pink),
+      6px 6px 0 var(--neon-magenta),
+      0 0 20px var(--neon-magenta),
+      0 0 40px var(--neon-pink);
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+    transform: skewX(-4deg);
+  }
+
+  .title-sub {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 700;
+    font-size: clamp(11px, 2.4vw, 16px);
+    color: var(--neon-cyan);
+    letter-spacing: 6px;
+    text-shadow: 0 0 8px var(--neon-cyan);
+    margin-bottom: 32px;
+    border-top: 1px solid var(--neon-cyan);
+    border-bottom: 1px solid var(--neon-cyan);
+    padding: 6px 14px;
+    box-shadow: 0 0 12px rgba(0,255,255,0.3) inset;
+  }
+
+  .neon-btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 12px;
+    color: #fff;
+    background: transparent;
+    border: 2px solid var(--neon-pink);
+    padding: 14px 22px;
+    margin: 6px;
+    cursor: pointer;
+    text-shadow: 0 0 6px var(--neon-pink);
+    box-shadow:
+      0 0 10px var(--neon-pink),
+      inset 0 0 10px rgba(255, 45, 149, 0.3);
+    transition: all 0.15s;
+    pointer-events: auto;
+    letter-spacing: 2px;
+    min-width: 200px;
+  }
+  .neon-btn:hover, .neon-btn:active {
+    background: var(--neon-pink);
+    color: var(--void);
+    text-shadow: none;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 18px var(--neon-pink), inset 0 0 8px #fff;
+  }
+  .neon-btn.cyan {
+    border-color: var(--neon-cyan);
+    text-shadow: 0 0 6px var(--neon-cyan);
+    box-shadow: 0 0 10px var(--neon-cyan), inset 0 0 10px rgba(0,255,255,0.3);
+  }
+  .neon-btn.cyan:hover, .neon-btn.cyan:active {
+    background: var(--neon-cyan);
+    box-shadow: 0 4px 18px var(--neon-cyan), inset 0 0 8px #fff;
+  }
+
+  .controls-hint {
+    margin-top: 30px;
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    color: var(--neon-cyan);
+    line-height: 1.4;
+    opacity: 0.85;
+  }
+
+  .controls-hint kbd {
+    display: inline-block;
+    background: rgba(255, 45, 149, 0.15);
+    border: 1px solid var(--neon-pink);
+    padding: 1px 8px;
+    margin: 0 2px;
+    color: var(--neon-pink);
+    text-shadow: 0 0 4px var(--neon-pink);
+    font-size: 16px;
+  }
+
+  /* Game over */
+  .gameover-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(22px, 6vw, 44px);
+    color: #ff0033;
+    text-shadow:
+      0 0 12px #ff0033,
+      0 0 30px #ff0033,
+      3px 3px 0 #4a0010;
+    letter-spacing: 4px;
+    margin-bottom: 24px;
+    animation: glitch 2s infinite;
+  }
+
+  @keyframes glitch {
+    0%, 90%, 100% { transform: translate(0); }
+    92% { transform: translate(-2px, 1px); }
+    94% { transform: translate(2px, -1px); }
+    96% { transform: translate(-1px, -2px); }
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 28px;
+    width: 100%;
+    max-width: 380px;
+  }
+
+  .stat-card {
+    background: rgba(255, 45, 149, 0.08);
+    border: 1px solid var(--neon-pink);
+    padding: 12px;
+    box-shadow: inset 0 0 12px rgba(255, 45, 149, 0.15);
+  }
+
+  .stat-card-label {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: var(--neon-pink);
+    text-shadow: 0 0 4px var(--neon-pink);
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+
+  .stat-card-value {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    font-size: 22px;
+    color: var(--neon-yellow);
+    text-shadow: 0 0 8px var(--neon-yellow);
+  }
+
+  /* Name input */
+  .name-input-wrap {
+    margin-bottom: 22px;
+    width: 100%;
+    max-width: 380px;
+  }
+  .name-input-label {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 4px var(--neon-cyan);
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+  }
+  .name-input {
+    width: 100%;
+    background: rgba(0,0,0,0.5);
+    border: 2px solid var(--neon-cyan);
+    color: #fff;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 14px;
+    padding: 12px;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 4px;
+    outline: none;
+    box-shadow: inset 0 0 10px rgba(0,255,255,0.2);
+    pointer-events: auto;
+  }
+  .name-input:focus {
+    border-color: var(--neon-pink);
+    box-shadow: inset 0 0 10px rgba(255,45,149,0.3), 0 0 14px var(--neon-pink);
+  }
+
+  /* Leaderboard */
+  .leaderboard-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(16px, 4.5vw, 28px);
+    color: var(--neon-yellow);
+    text-shadow: 0 0 12px var(--neon-yellow), 0 0 24px var(--neon-orange);
+    margin-bottom: 6px;
+    letter-spacing: 3px;
+  }
+  .leaderboard-sub {
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    color: var(--neon-cyan);
+    margin-bottom: 18px;
+    letter-spacing: 2px;
+  }
+
+  .leaderboard-list {
+    width: 100%;
+    max-width: 460px;
+    list-style: none;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--neon-pink);
+    padding: 10px;
+    margin-bottom: 22px;
+    box-shadow: inset 0 0 18px rgba(255, 45, 149, 0.15);
+  }
+
+  .leaderboard-row {
+    display: grid;
+    grid-template-columns: 36px 1fr 90px;
+    gap: 10px;
+    padding: 6px 4px;
+    border-bottom: 1px dashed rgba(255, 45, 149, 0.3);
+    font-family: 'VT323', monospace;
+    font-size: 20px;
+    color: #fff;
+    align-items: center;
+  }
+  .leaderboard-row:last-child { border-bottom: none; }
+  .leaderboard-row .rank {
+    color: var(--neon-pink);
+    text-align: center;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    text-shadow: 0 0 4px var(--neon-pink);
+  }
+  .leaderboard-row.gold .rank { color: var(--neon-yellow); text-shadow: 0 0 6px var(--neon-yellow); }
+  .leaderboard-row.silver .rank { color: #d8d8d8; text-shadow: 0 0 4px #fff; }
+  .leaderboard-row.bronze .rank { color: #ff9b3d; text-shadow: 0 0 4px #ff6b00; }
+  .leaderboard-row.you {
+    background: rgba(0, 255, 255, 0.1);
+    border-left: 3px solid var(--neon-cyan);
+  }
+  .leaderboard-row .name {
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 4px var(--neon-cyan);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .leaderboard-row .score {
+    text-align: right;
+    color: var(--neon-yellow);
+    text-shadow: 0 0 4px var(--neon-yellow);
+    font-weight: bold;
+  }
+
+  .leaderboard-status {
+    font-family: 'VT323', monospace;
+    font-size: 16px;
+    color: var(--neon-pink);
+    text-align: center;
+    padding: 20px;
+    opacity: 0.8;
+  }
+
+  /* Touch controls (mobile) */
+  .touch-controls {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 38%;
+    z-index: 15;
+    pointer-events: none;
+    display: none;
+  }
+
+  .touch-controls.visible { display: block; }
+
+  .touch-pad {
+    position: absolute;
+    bottom: 18px;
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: rgba(255, 45, 149, 0.15);
+    border: 2px solid var(--neon-pink);
+    box-shadow: 0 0 18px rgba(255,45,149,0.4), inset 0 0 14px rgba(255,45,149,0.2);
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Press Start 2P', monospace;
+    color: #fff;
+    text-shadow: 0 0 6px var(--neon-pink);
+    font-size: 22px;
+    user-select: none;
+  }
+  .touch-pad.left { left: 18px; }
+  .touch-pad.right { left: 122px; }
+  .touch-pad.brake {
+    right: 18px;
+    background: rgba(255,107,0,0.18);
+    border-color: var(--neon-orange);
+    box-shadow: 0 0 18px rgba(255,107,0,0.4), inset 0 0 14px rgba(255,107,0,0.2);
+    text-shadow: 0 0 6px var(--neon-orange);
+    font-size: 11px;
+  }
+  .touch-pad:active {
+    background: var(--neon-pink);
+    color: var(--void);
+    text-shadow: none;
+  }
+  .touch-pad.brake:active {
+    background: var(--neon-orange);
+  }
+
+  /* Flash effects */
+  #flash {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: #fff;
+    opacity: 0;
+    z-index: 8;
+    transition: opacity 0.1s;
+  }
+
+  /* Toast / collect notif */
+  .toast {
+    position: absolute;
+    top: 30%;
+    left: 50%;
+    transform: translate(-50%, 0);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 14px;
+    color: var(--neon-yellow);
+    text-shadow: 0 0 10px var(--neon-yellow), 0 0 20px var(--neon-orange);
+    z-index: 12;
+    pointer-events: none;
+    opacity: 0;
+    letter-spacing: 2px;
+  }
+  .toast.show {
+    animation: toast-pop 1s ease-out forwards;
+  }
+  @keyframes toast-pop {
+    0% { opacity: 0; transform: translate(-50%, 20px) scale(0.6); }
+    20% { opacity: 1; transform: translate(-50%, 0) scale(1.2); }
+    40% { transform: translate(-50%, -8px) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -40px) scale(1); }
+  }
+
+  /* misc */
+  .small-link {
+    font-family: 'VT323', monospace;
+    font-size: 16px;
+    color: var(--neon-cyan);
+    margin-top: 16px;
+    cursor: pointer;
+    pointer-events: auto;
+    text-decoration: underline;
+    opacity: 0.7;
+  }
+  .small-link:hover { opacity: 1; }
+
+  @media (max-width: 600px) {
+    .stats-grid { max-width: 320px; }
+    .hud-top { font-size: 9px; }
+    .hud-label { font-size: 7px; }
+    .hud-value { font-size: 12px; }
+    .speedo-value { font-size: 24px; }
+    .fuel-gauge { width: 120px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  <canvas id="game-canvas" width="960" height="600"></canvas>
+
+  <!-- HUD overlay (only visible during gameplay) -->
+  <div class="hud" id="hud" style="display:none">
+    <div class="hud-top">
+      <div class="hud-block">
+        <div class="hud-label">SCORE</div>
+        <div class="hud-value" id="hud-score">0</div>
+      </div>
+      <div class="hud-block">
+        <div class="hud-label">DISTANCE</div>
+        <div class="hud-value" id="hud-distance">0 KM</div>
+      </div>
+      <div class="hud-block">
+        <div class="hud-label">FUEL CANS</div>
+        <div class="hud-value" id="hud-cans">0</div>
+      </div>
+    </div>
+    <div class="hud-bottom">
+      <div class="hud-block fuel-gauge">
+        <div class="hud-label">FUEL</div>
+        <div class="fuel-bar-bg">
+          <div class="fuel-bar-fill" id="fuel-fill"></div>
+        </div>
+      </div>
+      <div class="hud-block speedo">
+        <div class="speedo-value" id="hud-speed">0</div>
+        <div class="speedo-unit">KM/H</div>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <!-- Touch controls -->
+  <div class="touch-controls" id="touch-controls">
+    <div class="touch-pad left" id="pad-left">◀</div>
+    <div class="touch-pad right" id="pad-right">▶</div>
+    <div class="touch-pad brake" id="pad-brake">BRAKE</div>
+  </div>
+
+  <!-- Menu screen -->
+  <div class="screen active" id="screen-menu">
+    <div class="title-logo">TURBO<br>DRIFT</div>
+    <div class="title-sub">// INFINITE HIGHWAY</div>
+    <button class="neon-btn" id="btn-start">START ENGINE</button>
+    <button class="neon-btn cyan" id="btn-board">LEADERBOARD</button>
+    <div class="controls-hint">
+      <div>STEER &nbsp;<kbd>◀</kbd> <kbd>▶</kbd>&nbsp; OR&nbsp; <kbd>A</kbd> <kbd>D</kbd></div>
+      <div>BRAKE&nbsp; <kbd>SPACE</kbd> &nbsp;OR&nbsp; <kbd>S</kbd></div>
+      <div style="margin-top:8px;color:var(--neon-pink);text-shadow:0 0 4px var(--neon-pink)">COLLECT FUEL OR DIE</div>
+    </div>
+  </div>
+
+  <!-- Game over screen -->
+  <div class="screen" id="screen-gameover">
+    <div class="gameover-title">WASTED</div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-card-label">FINAL SCORE</div>
+        <div class="stat-card-value" id="go-score">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">DISTANCE</div>
+        <div class="stat-card-value" id="go-distance">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">TOP SPEED</div>
+        <div class="stat-card-value" id="go-topspeed">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">FUEL CANS</div>
+        <div class="stat-card-value" id="go-cans">0</div>
+      </div>
+    </div>
+    <div class="name-input-wrap">
+      <div class="name-input-label">DRIVER TAG (3-12 CHARS)</div>
+      <input type="text" class="name-input" id="name-input" maxlength="12" placeholder="________" autocomplete="off" />
+    </div>
+    <button class="neon-btn" id="btn-submit">SUBMIT SCORE</button>
+    <button class="neon-btn cyan" id="btn-retry">RETRY</button>
+    <span class="small-link" id="link-skip">skip and return to menu</span>
+  </div>
+
+  <!-- Leaderboard screen -->
+  <div class="screen" id="screen-leaderboard">
+    <div class="leaderboard-title">★ TOP DRIVERS ★</div>
+    <div class="leaderboard-sub" id="board-sub">// GLOBAL HIGHSCORES //</div>
+    <ol class="leaderboard-list" id="board-list">
+      <li class="leaderboard-status">LOADING...</li>
+    </ol>
+    <button class="neon-btn cyan" id="btn-board-back">BACK</button>
+  </div>
+
+  <div id="flash"></div>
+  <div class="scanlines"></div>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   TURBO DRIFT // INFINITE HIGHWAY
+   Pseudo-3D OutRun-style endless racer
+   Algorithm based on Jake Gordon's "Coding the Classics: Pseudo 3D"
+   ============================================================ */
+
+// ---------- CONFIG ----------
+const CFG = {
+  internalW: 960,      // virtual canvas resolution (we scale via CSS)
+  internalH: 600,
+  fov: 100,            // camera field of view (degrees)
+  cameraHeight: 1000,  // camera Y from ground
+  drawDistance: 220,   // segments to render
+  segmentLength: 200,  // depth of one segment
+  rumbleLength: 3,     // segments per stripe alternation
+  laneCount: 3,
+  roadWidth: 2000,     // half width
+  trackLength: null,   // computed
+  maxSpeed: 320,       // pixels per frame at 60fps base
+  accel: 80,
+  breaking: -260,
+  decel: -50,
+  offRoadDecel: -180,
+  offRoadLimit: 100,
+  centrifugal: 0.30,
+  fuelStart: 100,
+  fuelDrain: 1.6,      // per second
+  fuelGain: 28,        // per can
+  spawnDistanceMin: 40,// segments ahead to spawn
+};
+
+// Build colors used for road segments
+const COL = {
+  SKY: "#0a0420",
+  TREE: "#0a3d1f",
+  FOG: "#1a0033",
+  LIGHT: { road: "#2d1a4a", grass: "#0e0224", rumble: "#ff2d95", lane: "#ffffff" },
+  DARK:  { road: "#241441", grass: "#08011a", rumble: "#ffffff", lane: null },
+  START: { road: "#fff", grass: "#fff", rumble: "#fff" },
+  FINISH:{ road: "#000", grass: "#000", rumble: "#000" },
+};
+
+// ---------- STATE ----------
+const canvas = document.getElementById("game-canvas");
+const ctx = canvas.getContext("2d");
+const game = {
+  state: "menu",           // menu | playing | gameover | leaderboard
+  segments: [],
+  position: 0,             // along track
+  speed: 0,
+  playerX: 0,              // -1..1 lane offset
+  fuel: CFG.fuelStart,
+  score: 0,
+  distance: 0,             // in pixels
+  topSpeed: 0,
+  cansCollected: 0,
+  cars: [],                // AI traffic
+  cans: [],                // fuel cans
+  lastT: 0,
+  startTime: 0,
+  steerLeft: false,
+  steerRight: false,
+  brake: false,
+  shake: 0,
+  invuln: 0,
+  difficulty: 1,
+  hue: 0,                  // sun pulse
+};
+
+// ---------- HELPERS ----------
+const rand = (min, max) => Math.random() * (max - min) + min;
+const randInt = (min, max) => Math.floor(rand(min, max + 1));
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeIn = (a, b, t) => a + (b - a) * t * t;
+
+function increase(start, increment, max) {
+  let r = start + increment;
+  while (r >= max) r -= max;
+  while (r < 0) r += max;
+  return r;
+}
+
+function project(p, cameraX, cameraY, cameraZ, cameraDepth, width, height, roadWidth) {
+  p.camera = {
+    x: (p.world.x || 0) - cameraX,
+    y: (p.world.y || 0) - cameraY,
+    z: (p.world.z || 0) - cameraZ,
+  };
+  p.screen = { scale: 0, x: 0, y: 0, w: 0 };
+  p.screen.scale = cameraDepth / Math.max(p.camera.z, 0.0001);
+  p.screen.x = Math.round((width / 2) + (p.screen.scale * p.camera.x * width / 2));
+  p.screen.y = Math.round((height / 2) - (p.screen.scale * p.camera.y * height / 2));
+  p.screen.w = Math.round(p.screen.scale * roadWidth * width / 2);
+}
+
+// ---------- TRACK BUILDING ----------
+function lastSegment() { return game.segments[game.segments.length - 1]; }
+
+function addSegment(curve, y) {
+  const n = game.segments.length;
+  const prev = lastSegment();
+  game.segments.push({
+    index: n,
+    p1: { world: { y: prev ? prev.p2.world.y : 0, z: n * CFG.segmentLength }, camera: {}, screen: {} },
+    p2: { world: { y: y, z: (n + 1) * CFG.segmentLength }, camera: {}, screen: {} },
+    curve: curve,
+    cars: [],
+    cans: [],
+    color: Math.floor(n / CFG.rumbleLength) % 2 ? COL.DARK : COL.LIGHT,
+  });
+}
+
+function addRoad(enter, hold, leave, curve, y) {
+  const startY = lastSegment() ? lastSegment().p2.world.y : 0;
+  const endY = startY + (y || 0) * CFG.segmentLength;
+  const total = enter + hold + leave;
+  for (let n = 0; n < enter; n++) {
+    addSegment(easeIn(0, curve, n / enter), easeIn(startY, endY, n / total));
+  }
+  for (let n = 0; n < hold; n++) {
+    addSegment(curve, easeIn(startY, endY, (enter + n) / total));
+  }
+  for (let n = 0; n < leave; n++) {
+    addSegment(easeIn(curve, 0, n / leave), easeIn(startY, endY, (enter + hold + n) / total));
+  }
+}
+
+const ROAD = {
+  LENGTH: { NONE: 0, SHORT: 25, MEDIUM: 50, LONG: 100 },
+  HILL:   { NONE: 0, LOW: 20, MEDIUM: 40, HIGH: 60 },
+  CURVE:  { NONE: 0, EASY: 2, MEDIUM: 4, HARD: 6 },
+};
+
+function addStraight(n) { n = n || ROAD.LENGTH.MEDIUM; addRoad(n, n, n, 0, 0); }
+function addCurve(n, curve, height) {
+  n = n || ROAD.LENGTH.MEDIUM;
+  curve = curve || ROAD.CURVE.MEDIUM;
+  height = height || ROAD.HILL.NONE;
+  addRoad(n, n, n, curve, height);
+}
+function addHill(n, height) {
+  n = n || ROAD.LENGTH.MEDIUM;
+  height = height || ROAD.HILL.MEDIUM;
+  addRoad(n, n, n, 0, height);
+}
+function addLowRollingHills(n, height) {
+  n = n || ROAD.LENGTH.SHORT;
+  height = height || ROAD.HILL.LOW;
+  addRoad(n, n, n, 0, height / 2);
+  addRoad(n, n, n, 0, -height);
+  addRoad(n, n, n, 0, height);
+  addRoad(n, n, n, 0, 0);
+  addRoad(n, n, n, 0, height / 2);
+  addRoad(n, n, n, 0, 0);
+}
+function addSCurves() {
+  addRoad(ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, -ROAD.CURVE.EASY, ROAD.HILL.NONE);
+  addRoad(ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, ROAD.CURVE.MEDIUM, ROAD.HILL.MEDIUM);
+  addRoad(ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, ROAD.CURVE.EASY, -ROAD.HILL.LOW);
+  addRoad(ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, -ROAD.CURVE.EASY, ROAD.HILL.MEDIUM);
+  addRoad(ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, -ROAD.CURVE.MEDIUM, -ROAD.HILL.MEDIUM);
+}
+
+function buildTrack() {
+  game.segments.length = 0;
+  addStraight(ROAD.LENGTH.SHORT / 2);
+  addHill(ROAD.LENGTH.SHORT, ROAD.HILL.LOW);
+  addLowRollingHills();
+  addCurve(ROAD.LENGTH.MEDIUM, ROAD.CURVE.MEDIUM, ROAD.HILL.LOW);
+  addLowRollingHills();
+  addCurve(ROAD.LENGTH.LONG, ROAD.CURVE.MEDIUM, ROAD.HILL.MEDIUM);
+  addStraight();
+  addCurve(ROAD.LENGTH.LONG, -ROAD.CURVE.MEDIUM, ROAD.HILL.MEDIUM);
+  addHill(ROAD.LENGTH.LONG, ROAD.HILL.HIGH);
+  addCurve(ROAD.LENGTH.LONG, -ROAD.CURVE.MEDIUM, -ROAD.HILL.LOW);
+  addHill(ROAD.LENGTH.LONG, -ROAD.HILL.MEDIUM);
+  addStraight();
+  addSCurves();
+  addCurve(ROAD.LENGTH.LONG, -ROAD.CURVE.MEDIUM, ROAD.HILL.NONE);
+
+  CFG.trackLength = game.segments.length * CFG.segmentLength;
+}
+
+function findSegment(z) {
+  return game.segments[Math.floor(z / CFG.segmentLength) % game.segments.length];
+}
+
+// ---------- ENTITIES ----------
+const SPRITE_TYPES = {
+  CAR_A: { w: 80, h: 50, color: "#00d4ff", accent: "#ff00ff" },
+  CAR_B: { w: 84, h: 52, color: "#ffea00", accent: "#ff6b00" },
+  CAR_C: { w: 78, h: 48, color: "#39ff14", accent: "#00ff85" },
+  CAR_D: { w: 86, h: 54, color: "#ff2d95", accent: "#fff" },
+  CAR_E: { w: 82, h: 50, color: "#ff6b00", accent: "#ffea00" },
+  CAN:   { w: 36, h: 48, color: "#ffea00", accent: "#ff6b00" },
+};
+
+function spawnCar() {
+  const lane = randInt(-1, 1);
+  const spawnZ = (Math.floor(game.position / CFG.segmentLength) + randInt(80, 160)) * CFG.segmentLength;
+  const types = ["CAR_A","CAR_B","CAR_C","CAR_D","CAR_E"];
+  const t = types[randInt(0, types.length - 1)];
+  const speed = rand(120, 220);
+  const car = {
+    type: t,
+    z: spawnZ % CFG.trackLength,
+    offset: lane * 0.65,
+    speed: speed,
+    alive: true,
+  };
+  game.cars.push(car);
+}
+
+function spawnCan() {
+  const lane = randInt(-1, 1);
+  const spawnZ = (Math.floor(game.position / CFG.segmentLength) + randInt(60, 200)) * CFG.segmentLength;
+  game.cans.push({
+    z: spawnZ % CFG.trackLength,
+    offset: lane * 0.7,
+    bob: rand(0, Math.PI * 2),
+    alive: true,
+  });
+}
+
+// ---------- RESET ----------
+function resetGame() {
+  buildTrack();
+  game.cars.length = 0;
+  game.cans.length = 0;
+  game.position = 0;
+  game.speed = 0;
+  game.playerX = 0;
+  game.fuel = CFG.fuelStart;
+  game.score = 0;
+  game.distance = 0;
+  game.topSpeed = 0;
+  game.cansCollected = 0;
+  game.shake = 0;
+  game.invuln = 1.5; // grace period
+  game.difficulty = 1;
+  game.startTime = performance.now();
+
+  for (let i = 0; i < 12; i++) spawnCar();
+  for (let i = 0; i < 8; i++) spawnCan();
+}
+
+// ---------- UPDATE ----------
+function update(dt) {
+  if (game.state !== "playing") return;
+
+  const playerSegment = findSegment(game.position + CFG.cameraHeight);
+  const speedPercent = game.speed / CFG.maxSpeed;
+  const dx = dt * 2 * speedPercent;
+
+  // STEERING
+  if (game.steerLeft)  game.playerX -= dx;
+  if (game.steerRight) game.playerX += dx;
+  // Centrifugal pull on curves
+  game.playerX -= dx * speedPercent * playerSegment.curve * CFG.centrifugal;
+
+  // SPEED
+  if (game.brake) {
+    game.speed += CFG.breaking * dt;
+  } else {
+    game.speed += CFG.accel * dt;
+  }
+  // Off-road slowdown
+  if ((game.playerX < -1 || game.playerX > 1) && game.speed > CFG.offRoadLimit) {
+    game.speed += CFG.offRoadDecel * dt;
+  }
+  game.speed = clamp(game.speed, 0, CFG.maxSpeed);
+  game.playerX = clamp(game.playerX, -2.2, 2.2);
+
+  // POSITION
+  game.position = increase(game.position, dt * game.speed, CFG.trackLength);
+  game.distance += dt * game.speed;
+  game.topSpeed = Math.max(game.topSpeed, game.speed);
+
+  // FUEL
+  game.fuel -= CFG.fuelDrain * dt * (0.7 + speedPercent * 0.6);
+  if (game.fuel <= 0) {
+    game.fuel = 0;
+    game.speed = Math.max(0, game.speed - 220 * dt);
+    if (game.speed < 1) {
+      gameOver("OUT OF FUEL");
+      return;
+    }
+  }
+
+  // DIFFICULTY ramp
+  game.difficulty = 1 + Math.min(3, game.distance / 250000);
+
+  // SCORE
+  game.score = Math.floor(game.distance / 10) + game.cansCollected * 250;
+
+  // INVULN
+  if (game.invuln > 0) game.invuln -= dt;
+
+  // CARS update
+  for (const c of game.cars) {
+    if (!c.alive) continue;
+    c.z = (c.z + c.speed * dt) % CFG.trackLength;
+  }
+
+  // Maintain populations
+  while (game.cars.filter(c => c.alive).length < 12 + Math.floor(game.difficulty * 2)) {
+    spawnCar();
+  }
+  // Cull cars too far behind
+  for (const c of game.cars) {
+    if (!c.alive) continue;
+    let rel = (c.z - game.position + CFG.trackLength) % CFG.trackLength;
+    if (rel > CFG.trackLength - 10 * CFG.segmentLength && rel < CFG.trackLength) c.alive = false;
+  }
+  game.cars = game.cars.filter(c => c.alive);
+
+  while (game.cans.filter(c => c.alive).length < 8) spawnCan();
+  for (const c of game.cans) {
+    if (!c.alive) continue;
+    c.bob += dt * 5;
+    let rel = (c.z - game.position + CFG.trackLength) % CFG.trackLength;
+    if (rel > CFG.trackLength - 10 * CFG.segmentLength && rel < CFG.trackLength) c.alive = false;
+  }
+  game.cans = game.cans.filter(c => c.alive);
+
+  // COLLISIONS - threshold tuned so adjacent lanes are safe (lane spacing = 0.65)
+  if (game.invuln <= 0) {
+    for (const c of game.cars) {
+      const rel = (c.z - game.position + CFG.trackLength) % CFG.trackLength;
+      if (rel < 220) {
+        if (Math.abs(game.playerX - c.offset) < 0.45) {
+          collideCar();
+          return;
+        }
+      }
+    }
+    for (const c of game.cans) {
+      const rel = (c.z - game.position + CFG.trackLength) % CFG.trackLength;
+      if (rel < 240 && Math.abs(game.playerX - c.offset) < 0.55) {
+        c.alive = false;
+        collectCan();
+      }
+    }
+  }
+
+  // Update sun pulse
+  game.hue = (game.hue + dt * 30) % 360;
+
+  // Reduce shake
+  if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 4);
+
+  // HUD
+  updateHUD();
+}
+
+function collectCan() {
+  game.cansCollected += 1;
+  game.fuel = Math.min(CFG.fuelStart, game.fuel + CFG.fuelGain);
+  showToast("+ FUEL");
+  flash(0.25, "#ffea00");
+}
+
+function collideCar() {
+  game.shake = 0.6;
+  flash(0.6, "#ff0033");
+  gameOver("COLLISION");
+}
+
+function gameOver(reason) {
+  game.state = "gameover";
+  document.getElementById("hud").style.display = "none";
+  document.getElementById("touch-controls").classList.remove("visible");
+  showGameOverScreen(reason);
+}
+
+// ---------- RENDER ----------
+function render() {
+  const W = CFG.internalW;
+  const H = CFG.internalH;
+
+  // Camera
+  const baseSegment = findSegment(game.position);
+  const basePercent = (game.position % CFG.segmentLength) / CFG.segmentLength;
+  const playerSegment = findSegment(game.position + CFG.cameraHeight);
+  const playerPercent = ((game.position + CFG.cameraHeight) % CFG.segmentLength) / CFG.segmentLength;
+  const playerY = lerp(playerSegment.p1.world.y, playerSegment.p2.world.y, playerPercent);
+  const cameraDepth = 1 / Math.tan((CFG.fov / 2) * Math.PI / 180);
+
+  // Shake offset
+  const shakeX = game.shake > 0 ? (Math.random() - 0.5) * 16 * game.shake : 0;
+  const shakeY = game.shake > 0 ? (Math.random() - 0.5) * 16 * game.shake : 0;
+
+  // Background
+  drawBackground(ctx, W, H, baseSegment.curve, playerY);
+
+  // Project segments
+  let maxy = H;
+  let x = 0;
+  let dx = -(baseSegment.curve * basePercent);
+
+  for (let n = 0; n < CFG.drawDistance; n++) {
+    const seg = game.segments[(baseSegment.index + n) % game.segments.length];
+    seg.looped = seg.index < baseSegment.index;
+    seg.fog = exponentialFog(n / CFG.drawDistance, 4);
+    seg.clip = maxy;
+
+    project(seg.p1,
+      (game.playerX * CFG.roadWidth) - x,
+      playerY + CFG.cameraHeight,
+      game.position - (seg.looped ? CFG.trackLength : 0),
+      cameraDepth, W, H, CFG.roadWidth);
+    project(seg.p2,
+      (game.playerX * CFG.roadWidth) - x - dx,
+      playerY + CFG.cameraHeight,
+      game.position - (seg.looped ? CFG.trackLength : 0),
+      cameraDepth, W, H, CFG.roadWidth);
+
+    x += dx;
+    dx += seg.curve;
+
+    if (seg.p1.camera.z <= cameraDepth ||
+        seg.p2.screen.y >= seg.p1.screen.y ||
+        seg.p2.screen.y >= maxy) continue;
+
+    drawSegment(ctx, W, CFG.laneCount,
+      seg.p1.screen.x + shakeX, seg.p1.screen.y + shakeY, seg.p1.screen.w,
+      seg.p2.screen.x + shakeX, seg.p2.screen.y + shakeY, seg.p2.screen.w,
+      seg.fog, seg.color);
+
+    maxy = seg.p2.screen.y;
+  }
+
+  // Render sprites (cars + cans) — back-to-front via segment iteration reversed
+  // We'll project each entity manually for correct depth
+  const sprites = [];
+  for (const c of game.cars) {
+    const rel = (c.z - game.position + CFG.trackLength) % CFG.trackLength;
+    if (rel < CFG.drawDistance * CFG.segmentLength) {
+      sprites.push({ kind: "car", entity: c, rel });
+    }
+  }
+  for (const c of game.cans) {
+    const rel = (c.z - game.position + CFG.trackLength) % CFG.trackLength;
+    if (rel < CFG.drawDistance * CFG.segmentLength) {
+      sprites.push({ kind: "can", entity: c, rel });
+    }
+  }
+  sprites.sort((a, b) => b.rel - a.rel); // farthest first
+
+  for (const s of sprites) {
+    drawSprite(ctx, W, H, cameraDepth, playerY, s, baseSegment, shakeX, shakeY);
+  }
+
+  // Player car (always at bottom)
+  drawPlayerCar(ctx, W, H, shakeX, shakeY);
+
+  // Vignette
+  drawVignette(ctx, W, H);
+}
+
+function exponentialFog(distance, density) {
+  return 1 / Math.pow(Math.E, (distance * distance * density));
+}
+
+function drawBackground(ctx, W, H, curve, playerY) {
+  // Sky gradient
+  const skyG = ctx.createLinearGradient(0, 0, 0, H * 0.55);
+  skyG.addColorStop(0, "#1a0033");
+  skyG.addColorStop(0.4, "#5b1c5e");
+  skyG.addColorStop(0.7, "#ff2d95");
+  skyG.addColorStop(1, "#ff6b00");
+  ctx.fillStyle = skyG;
+  ctx.fillRect(0, 0, W, H * 0.55);
+
+  // Sun
+  const sunCx = W * 0.5 - curve * 4;
+  const sunCy = H * 0.45 + playerY * 0.0008;
+  const sunR = H * 0.18;
+  // Sun gradient (split into bands)
+  const sg = ctx.createRadialGradient(sunCx, sunCy, sunR * 0.1, sunCx, sunCy, sunR);
+  sg.addColorStop(0, "#fff5d0");
+  sg.addColorStop(0.3, "#ffea00");
+  sg.addColorStop(0.7, "#ff6b00");
+  sg.addColorStop(1, "rgba(255, 0, 100, 0)");
+  ctx.fillStyle = sg;
+  ctx.beginPath(); ctx.arc(sunCx, sunCy, sunR, 0, Math.PI * 2); ctx.fill();
+  // Sun "stripes" (synthwave style)
+  ctx.save();
+  ctx.beginPath(); ctx.arc(sunCx, sunCy, sunR, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = "rgba(10, 4, 32, 0.85)";
+  for (let i = 0; i < 5; i++) {
+    const y = sunCy + sunR * 0.25 + i * 12 + (i * i * 1.6);
+    ctx.fillRect(sunCx - sunR, y, sunR * 2, 4 + i);
+  }
+  ctx.restore();
+  // Sun glow
+  ctx.save();
+  ctx.shadowBlur = 60;
+  ctx.shadowColor = "#ff6b00";
+  ctx.fillStyle = "rgba(255, 100, 0, 0.0)";
+  ctx.beginPath(); ctx.arc(sunCx, sunCy, sunR, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  // Mountains silhouette
+  ctx.fillStyle = "#1a0033";
+  ctx.beginPath();
+  ctx.moveTo(0, H * 0.55);
+  let mx = 0;
+  for (let i = 0; i < 12; i++) {
+    const peak = H * 0.42 - Math.sin(i * 1.3 + curve * 0.005) * 30 - (i % 3) * 18;
+    mx += W / 11;
+    ctx.lineTo(mx - W/22, peak);
+    ctx.lineTo(mx, H * 0.55);
+  }
+  ctx.lineTo(W, H * 0.55); ctx.lineTo(W, H); ctx.lineTo(0, H);
+  ctx.closePath(); ctx.fill();
+
+  // Lower ground gradient (synthwave grid background)
+  const gg = ctx.createLinearGradient(0, H * 0.55, 0, H);
+  gg.addColorStop(0, "#2d0a4e");
+  gg.addColorStop(1, "#0a0420");
+  ctx.fillStyle = gg;
+  ctx.fillRect(0, H * 0.55, W, H * 0.45);
+
+  // Synthwave grid (perspective lines on the ground behind the road)
+  ctx.strokeStyle = "rgba(255, 0, 122, 0.35)";
+  ctx.lineWidth = 1;
+  const horizonY = H * 0.55;
+  // horizontal lines
+  for (let i = 1; i <= 12; i++) {
+    const t = i / 12;
+    const y = horizonY + Math.pow(t, 2.4) * (H - horizonY);
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+  // vertical lines (radiating)
+  const vp = W / 2 - curve * 4;
+  for (let i = -8; i <= 8; i++) {
+    if (i === 0) continue;
+    const xEnd = W / 2 + i * (W / 8);
+    ctx.beginPath();
+    ctx.moveTo(vp, horizonY);
+    ctx.lineTo(xEnd, H);
+    ctx.stroke();
+  }
+}
+
+function drawSegment(ctx, width, lanes, x1, y1, w1, x2, y2, w2, fog, color) {
+  const r1 = rumbleWidth(w1, lanes);
+  const r2 = rumbleWidth(w2, lanes);
+  const l1 = laneMarkerWidth(w1, lanes);
+  const l2 = laneMarkerWidth(w2, lanes);
+
+  // Grass (full width)
+  ctx.fillStyle = color.grass;
+  ctx.fillRect(0, y2, width, y1 - y2);
+
+  // Rumble strips
+  drawTrapezoid(ctx, x1 - w1 - r1, y1, x1 - w1, y1, x2 - w2, y2, x2 - w2 - r2, y2, color.rumble);
+  drawTrapezoid(ctx, x1 + w1 + r1, y1, x1 + w1, y1, x2 + w2, y2, x2 + w2 + r2, y2, color.rumble);
+
+  // Road
+  drawTrapezoid(ctx, x1 - w1, y1, x1 + w1, y1, x2 + w2, y2, x2 - w2, y2, color.road);
+
+  // Lane markers
+  if (color.lane) {
+    const lw1 = (w1 * 2) / lanes;
+    const lw2 = (w2 * 2) / lanes;
+    let lx1 = x1 - w1 + lw1;
+    let lx2 = x2 - w2 + lw2;
+    for (let lane = 1; lane < lanes; lane++) {
+      drawTrapezoid(ctx, lx1 - l1/2, y1, lx1 + l1/2, y1, lx2 + l2/2, y2, lx2 - l2/2, y2, color.lane);
+      lx1 += lw1;
+      lx2 += lw2;
+    }
+  }
+
+  // Fog overlay
+  if (fog < 1) {
+    ctx.globalAlpha = 1 - fog;
+    ctx.fillStyle = COL.FOG;
+    ctx.fillRect(0, y2, width, y1 - y2);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function rumbleWidth(projectedRoadWidth, lanes) {
+  return projectedRoadWidth / Math.max(6, 2 * lanes);
+}
+function laneMarkerWidth(projectedRoadWidth, lanes) {
+  return projectedRoadWidth / Math.max(32, 8 * lanes);
+}
+
+function drawTrapezoid(ctx, x1, y1, x2, y2, x3, y3, x4, y4, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.lineTo(x3, y3);
+  ctx.lineTo(x4, y4);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawSprite(ctx, W, H, cameraDepth, playerY, s, baseSegment, shakeX, shakeY) {
+  const e = s.entity;
+  const segIdx = Math.floor((game.position + s.rel) / CFG.segmentLength) % game.segments.length;
+  const seg = game.segments[segIdx];
+
+  // Skip if the segment hasn't been projected this frame (off-screen / behind camera)
+  if (!seg.p1.screen || !seg.p1.screen.scale || seg.p1.screen.scale <= 0) return;
+
+  const projScale = seg.p1.screen.scale;
+  // Road center at this depth already includes cumulative curve offset and player x
+  const roadCenterX = seg.p1.screen.x;
+  const roadHalfW   = seg.p1.screen.w;     // projected half-width of road
+  const groundY     = seg.p1.screen.y;
+
+  if (s.kind === "car") {
+    const def = SPRITE_TYPES[e.type];
+    const w = def.w * projScale * W / 2;
+    const h = def.h * projScale * W / 2;
+    // offset is in [-1..1] road-half-width units; multiply by projected half-width
+    const cx = roadCenterX + e.offset * roadHalfW + shakeX;
+    const cy = groundY - h * 0.5 + shakeY;
+
+    if (cy > -h && cy < H + h && w > 1) {
+      // Clip to visible portion above current segment's far clip line
+      drawCarSprite(ctx, cx, cy, w, h, def, s.rel);
+      // Distance fog
+      const fog = exponentialFog(s.rel / (CFG.drawDistance * CFG.segmentLength), 4);
+      if (fog < 1) {
+        ctx.globalAlpha = 1 - fog;
+        ctx.fillStyle = COL.FOG;
+        ctx.fillRect(cx - w/2, cy - h/2, w, h);
+        ctx.globalAlpha = 1;
+      }
+    }
+  } else if (s.kind === "can") {
+    const def = SPRITE_TYPES.CAN;
+    const w = def.w * projScale * W / 2;
+    const h = def.h * projScale * W / 2;
+    const bobY = Math.sin(e.bob) * h * 0.18;
+    const cx = roadCenterX + e.offset * roadHalfW + shakeX;
+    const cy = groundY - h * 0.5 + bobY + shakeY;
+
+    if (cy > -h && cy < H + h && w > 1) {
+      drawCanSprite(ctx, cx, cy, w, h);
+    }
+  }
+}
+
+function drawCarSprite(ctx, cx, cy, w, h, def, dist) {
+  // Pixelated retro car
+  ctx.save();
+  // Shadow
+  ctx.fillStyle = "rgba(0,0,0,0.4)";
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + h * 0.45, w * 0.5, h * 0.12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Body
+  ctx.fillStyle = def.color;
+  ctx.fillRect(cx - w/2, cy - h/2, w, h * 0.7);
+  // Roof / windshield band
+  ctx.fillStyle = "#0a0420";
+  ctx.fillRect(cx - w/2 + w*0.12, cy - h/2 + h*0.12, w*0.76, h*0.28);
+  // Accent stripe
+  ctx.fillStyle = def.accent;
+  ctx.fillRect(cx - w/2, cy - h/2 + h*0.45, w, h*0.06);
+  // Wheels
+  ctx.fillStyle = "#000";
+  ctx.fillRect(cx - w/2 + w*0.04, cy + h*0.12, w*0.16, h*0.14);
+  ctx.fillRect(cx + w/2 - w*0.20, cy + h*0.12, w*0.16, h*0.14);
+  // Rear lights
+  ctx.fillStyle = "#ff0033";
+  ctx.shadowBlur = 8; ctx.shadowColor = "#ff0033";
+  ctx.fillRect(cx - w/2 + w*0.06, cy - h/2 + h*0.04, w*0.14, h*0.05);
+  ctx.fillRect(cx + w/2 - w*0.20, cy - h/2 + h*0.04, w*0.14, h*0.05);
+  ctx.restore();
+}
+
+function drawCanSprite(ctx, cx, cy, w, h) {
+  ctx.save();
+  // Shadow
+  ctx.fillStyle = "rgba(0,0,0,0.4)";
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + h * 0.5, w * 0.45, h * 0.1, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Glow
+  ctx.shadowBlur = 16;
+  ctx.shadowColor = "#ffea00";
+  // Can body
+  ctx.fillStyle = "#ff2d95";
+  ctx.fillRect(cx - w*0.4, cy - h*0.45, w*0.8, h*0.85);
+  // Cap
+  ctx.fillStyle = "#000";
+  ctx.fillRect(cx - w*0.18, cy - h*0.55, w*0.36, h*0.12);
+  // Handle
+  ctx.fillStyle = "#000";
+  ctx.fillRect(cx + w*0.2, cy - h*0.4, w*0.06, h*0.32);
+  // F label
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#ffea00";
+  ctx.font = `bold ${Math.max(8, h*0.32)}px 'Press Start 2P', monospace`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("F", cx, cy);
+  ctx.restore();
+}
+
+function drawPlayerCar(ctx, W, H, shakeX, shakeY) {
+  const cx = W / 2 + shakeX;
+  const cy = H - 90 + shakeY;
+  const w = 130;
+  const h = 70;
+  const tilt = clamp(game.playerX * 0.15, -0.18, 0.18) + (game.steerLeft ? -0.05 : 0) + (game.steerRight ? 0.05 : 0);
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(tilt);
+
+  // Shadow
+  ctx.fillStyle = "rgba(0,0,0,0.5)";
+  ctx.beginPath();
+  ctx.ellipse(0, h * 0.4, w * 0.55, h * 0.18, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Underglow
+  ctx.shadowBlur = 28;
+  ctx.shadowColor = "#ff00ff";
+  ctx.fillStyle = "rgba(255, 0, 255, 0.25)";
+  ctx.fillRect(-w/2 - 6, h*0.3, w + 12, 8);
+  ctx.shadowBlur = 0;
+
+  // Body
+  const bodyG = ctx.createLinearGradient(0, -h/2, 0, h/2);
+  bodyG.addColorStop(0, "#ff2d95");
+  bodyG.addColorStop(0.5, "#ff0050");
+  bodyG.addColorStop(1, "#a30030");
+  ctx.fillStyle = bodyG;
+  ctx.fillRect(-w/2, -h/2, w, h * 0.75);
+
+  // Hood detail
+  ctx.fillStyle = "#000";
+  ctx.fillRect(-w/2 + 8, -h/2 + 6, w - 16, 4);
+
+  // Windshield
+  ctx.fillStyle = "#0a0420";
+  ctx.fillRect(-w/2 + 18, -h/2 + 14, w - 36, h * 0.25);
+  // Windshield reflection
+  ctx.fillStyle = "rgba(0, 255, 255, 0.4)";
+  ctx.fillRect(-w/2 + 22, -h/2 + 16, (w - 36) * 0.45, 4);
+
+  // Side stripes
+  ctx.fillStyle = "#ffea00";
+  ctx.fillRect(-w/2, h*0.10, w, 5);
+  ctx.fillStyle = "#00ffff";
+  ctx.fillRect(-w/2, h*0.16, w, 3);
+
+  // Wheels
+  ctx.fillStyle = "#000";
+  ctx.fillRect(-w/2 + 6, h*0.30, 22, 14);
+  ctx.fillRect(w/2 - 28, h*0.30, 22, 14);
+  // Wheel rims (yellow neon)
+  ctx.fillStyle = "#ffea00";
+  ctx.fillRect(-w/2 + 12, h*0.34, 10, 6);
+  ctx.fillRect(w/2 - 22, h*0.34, 10, 6);
+
+  // Headlights (rear of car since we look forward)
+  ctx.shadowBlur = 8; ctx.shadowColor = "#ff0033";
+  ctx.fillStyle = "#ff3355";
+  ctx.fillRect(-w/2 + 4, -h/2 + 2, 14, 4);
+  ctx.fillRect(w/2 - 18, -h/2 + 2, 14, 4);
+  ctx.shadowBlur = 0;
+
+  // Spoiler
+  ctx.fillStyle = "#0a0420";
+  ctx.fillRect(-w/2 - 4, -h/2 - 4, w + 8, 6);
+  ctx.fillStyle = "#ff00ff";
+  ctx.fillRect(-w/2 - 4, -h/2 - 4, w + 8, 2);
+
+  ctx.restore();
+}
+
+function drawVignette(ctx, W, H) {
+  const g = ctx.createRadialGradient(W/2, H/2, H*0.3, W/2, H/2, H*0.85);
+  g.addColorStop(0, "rgba(0,0,0,0)");
+  g.addColorStop(1, "rgba(0,0,0,0.6)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+
+// ---------- HUD ----------
+function updateHUD() {
+  document.getElementById("hud-score").textContent = game.score.toLocaleString();
+  document.getElementById("hud-distance").textContent = (game.distance / 10000).toFixed(2) + " KM";
+  document.getElementById("hud-cans").textContent = game.cansCollected;
+  const speedDisplay = Math.floor(game.speed * 1.1);
+  document.getElementById("hud-speed").textContent = speedDisplay;
+
+  const fuelPct = (game.fuel / CFG.fuelStart) * 100;
+  const fill = document.getElementById("fuel-fill");
+  fill.style.width = fuelPct + "%";
+  fill.classList.toggle("low", fuelPct < 25);
+}
+
+let toastTimeout;
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.remove("show");
+  // Restart animation
+  void t.offsetWidth;
+  t.classList.add("show");
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => t.classList.remove("show"), 1100);
+}
+
+function flash(intensity, color = "#fff") {
+  const f = document.getElementById("flash");
+  f.style.background = color;
+  f.style.opacity = intensity;
+  setTimeout(() => f.style.opacity = 0, 80);
+}
+
+// ---------- GAME LOOP ----------
+function loop(t) {
+  const dt = Math.min(0.05, (t - (game.lastT || t)) / 1000);
+  game.lastT = t;
+  if (game.state === "playing") update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+// ---------- INPUT ----------
+const keysDown = {};
+document.addEventListener("keydown", (e) => {
+  keysDown[e.code] = true;
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(e.code)) {
+    e.preventDefault();
+  }
+  if (e.code === "ArrowLeft" || e.code === "KeyA") game.steerLeft = true;
+  if (e.code === "ArrowRight" || e.code === "KeyD") game.steerRight = true;
+  if (e.code === "Space" || e.code === "ArrowDown" || e.code === "KeyS") game.brake = true;
+  if (e.code === "Enter" && game.state === "menu") startGame();
+});
+document.addEventListener("keyup", (e) => {
+  keysDown[e.code] = false;
+  if (e.code === "ArrowLeft" || e.code === "KeyA") game.steerLeft = false;
+  if (e.code === "ArrowRight" || e.code === "KeyD") game.steerRight = false;
+  if (e.code === "Space" || e.code === "ArrowDown" || e.code === "KeyS") game.brake = false;
+});
+
+// Touch controls
+function setupTouch(id, onDown, onUp) {
+  const el = document.getElementById(id);
+  const down = (e) => { e.preventDefault(); onDown(); };
+  const up = (e) => { e.preventDefault(); onUp(); };
+  el.addEventListener("touchstart", down, { passive: false });
+  el.addEventListener("touchend", up);
+  el.addEventListener("touchcancel", up);
+  el.addEventListener("mousedown", down);
+  el.addEventListener("mouseup", up);
+  el.addEventListener("mouseleave", up);
+}
+setupTouch("pad-left",  () => game.steerLeft = true,  () => game.steerLeft = false);
+setupTouch("pad-right", () => game.steerRight = true, () => game.steerRight = false);
+setupTouch("pad-brake", () => game.brake = true,      () => game.brake = false);
+
+// ---------- SCREEN MANAGEMENT ----------
+const screens = {
+  menu: document.getElementById("screen-menu"),
+  gameover: document.getElementById("screen-gameover"),
+  leaderboard: document.getElementById("screen-leaderboard"),
+};
+
+function showScreen(name) {
+  Object.values(screens).forEach(s => s.classList.remove("active"));
+  if (name && screens[name]) screens[name].classList.add("active");
+}
+
+function isMobile() {
+  return /Mobi|Android|iPhone|iPad/.test(navigator.userAgent) || ('ontouchstart' in window);
+}
+
+function startGame() {
+  resetGame();
+  game.state = "playing";
+  showScreen(null);
+  document.getElementById("hud").style.display = "block";
+  if (isMobile()) document.getElementById("touch-controls").classList.add("visible");
+}
+
+function showGameOverScreen() {
+  document.getElementById("go-score").textContent = game.score.toLocaleString();
+  document.getElementById("go-distance").textContent = (game.distance / 10000).toFixed(1) + "KM";
+  document.getElementById("go-topspeed").textContent = Math.floor(game.topSpeed * 1.1);
+  document.getElementById("go-cans").textContent = game.cansCollected;
+  // Pre-fill saved name if any
+  const savedName = localStorage.getItem("td_driver_name") || "";
+  document.getElementById("name-input").value = savedName;
+  showScreen("gameover");
+}
+
+// ---------- LEADERBOARD ----------
+const LB_KEY = "td_local_leaderboard_v1";
+
+async function fetchLeaderboard() {
+  try {
+    const r = await fetch("/.netlify/functions/turbodrift-leaderboard");
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const data = await r.json();
+    return { source: "global", scores: data };
+  } catch (e) {
+    // fallback to local
+    const local = JSON.parse(localStorage.getItem(LB_KEY) || "[]");
+    return { source: "local", scores: local.sort((a,b)=>b.score-a.score).slice(0,10) };
+  }
+}
+
+async function submitScore(name, score, distance, cans) {
+  const entry = { name, score, distance, cans, date: Date.now() };
+  // Always save locally too
+  const local = JSON.parse(localStorage.getItem(LB_KEY) || "[]");
+  local.push(entry);
+  local.sort((a,b)=>b.score-a.score);
+  localStorage.setItem(LB_KEY, JSON.stringify(local.slice(0, 100)));
+
+  try {
+    const r = await fetch("/.netlify/functions/turbodrift-leaderboard", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(entry),
+    });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const data = await r.json();
+    return { source: "global", scores: data };
+  } catch (e) {
+    return { source: "local", scores: local.sort((a,b)=>b.score-a.score).slice(0,10) };
+  }
+}
+
+function renderLeaderboard(scores, source, ownEntry) {
+  const list = document.getElementById("board-list");
+  const sub = document.getElementById("board-sub");
+  sub.textContent = source === "global" ? "// GLOBAL HIGHSCORES //" : "// LOCAL ONLY (offline) //";
+  list.innerHTML = "";
+  if (!scores || !scores.length) {
+    list.innerHTML = '<li class="leaderboard-status">NO SCORES YET<br>BE THE FIRST</li>';
+    return;
+  }
+  scores.slice(0, 10).forEach((s, i) => {
+    const li = document.createElement("li");
+    li.className = "leaderboard-row";
+    if (i === 0) li.classList.add("gold");
+    else if (i === 1) li.classList.add("silver");
+    else if (i === 2) li.classList.add("bronze");
+    if (ownEntry && s.name === ownEntry.name && s.score === ownEntry.score) {
+      li.classList.add("you");
+    }
+    li.innerHTML = `
+      <span class="rank">${(i+1).toString().padStart(2,"0")}</span>
+      <span class="name">${escapeHtml(s.name || "ANON").slice(0,12)}</span>
+      <span class="score">${(s.score||0).toLocaleString()}</span>
+    `;
+    list.appendChild(li);
+  });
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, m => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[m]);
+}
+
+async function openLeaderboard() {
+  showScreen("leaderboard");
+  const list = document.getElementById("board-list");
+  list.innerHTML = '<li class="leaderboard-status">LOADING...</li>';
+  const { scores, source } = await fetchLeaderboard();
+  renderLeaderboard(scores, source);
+}
+
+// ---------- BUTTONS ----------
+document.getElementById("btn-start").addEventListener("click", startGame);
+document.getElementById("btn-board").addEventListener("click", openLeaderboard);
+document.getElementById("btn-board-back").addEventListener("click", () => showScreen("menu"));
+document.getElementById("btn-retry").addEventListener("click", startGame);
+document.getElementById("link-skip").addEventListener("click", () => {
+  document.getElementById("hud").style.display = "none";
+  document.getElementById("touch-controls").classList.remove("visible");
+  game.state = "menu";
+  showScreen("menu");
+});
+document.getElementById("btn-submit").addEventListener("click", async () => {
+  let name = document.getElementById("name-input").value.trim().toUpperCase();
+  if (name.length < 1) name = "ANON";
+  if (name.length > 12) name = name.slice(0, 12);
+  localStorage.setItem("td_driver_name", name);
+  const entry = { name, score: game.score, distance: game.distance, cans: game.cansCollected };
+  document.getElementById("btn-submit").textContent = "SUBMITTING...";
+  document.getElementById("btn-submit").disabled = true;
+  const { scores, source } = await submitScore(name, game.score, game.distance, game.cansCollected);
+  document.getElementById("btn-submit").textContent = "SUBMIT SCORE";
+  document.getElementById("btn-submit").disabled = false;
+  renderLeaderboard(scores, source, entry);
+  showScreen("leaderboard");
+});
+
+// ---------- RESIZE ----------
+function resizeCanvas() {
+  // Keep aspect ratio
+  const aspect = CFG.internalW / CFG.internalH;
+  const ww = window.innerWidth;
+  const wh = window.innerHeight;
+  let w, h;
+  if (ww / wh > aspect) {
+    h = wh; w = h * aspect;
+  } else {
+    w = ww; h = w / aspect;
+  }
+  canvas.style.width = w + "px";
+  canvas.style.height = h + "px";
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+// ---------- BOOT ----------
+buildTrack();
+// Run a quick "preview" render in the background of the menu
+game.position = 5000;
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

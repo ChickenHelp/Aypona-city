@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#000503" />
+  <meta name="description" content="MATRIX OS — Architect Control Console. Total reality control interface." />
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Matrix OS" />
+  <meta name="mobile-web-app-capable" content="yes" />
+
+  <title>MATRIX OS // ARCHITECT CONSOLE</title>
+
+  <!-- Fonts: distinctive monospace pair -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&amp;family=VT323&amp;family=Major+Mono+Display&amp;display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="css/reset.css" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/terminal.css" />
+  <link rel="stylesheet" href="css/ai.css" />
+  <link rel="stylesheet" href="css/red-pill.css" />
+  <link rel="stylesheet" href="css/mobile.css" />
+</head>
+<body>
+  <!-- ============================================ -->
+  <!-- BACKGROUND LAYERS                            -->
+  <!-- ============================================ -->
+  <canvas id="matrix-rain" aria-hidden="true"></canvas>
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- ============================================ -->
+  <!-- BOOT SEQUENCE (overlay on load)              -->
+  <!-- ============================================ -->
+  <div id="boot-sequence" class="boot-sequence">
+    <div class="boot-inner">
+      <pre id="boot-log" class="boot-log"></pre>
+      <div class="boot-progress">
+        <div class="boot-progress-bar" id="boot-progress-bar"></div>
+      </div>
+      <div class="boot-status" id="boot-status">INITIALIZING KERNEL...</div>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- MAIN APP                                     -->
+  <!-- ============================================ -->
+  <div id="app" class="app" aria-hidden="true">
+
+    <!-- ===== HEADER ===== -->
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">
+          <span class="logo-mark">▮▮</span>
+          <span class="logo-text" data-glitch="MATRIX">MATRIX</span>
+          <span class="logo-os">OS</span>
+        </div>
+        <div class="header-divider"></div>
+        <div class="header-build">
+          <span class="muted">build</span>
+          <span>v9.7.3 / kernel.5.alpha</span>
+        </div>
+      </div>
+
+      <div class="header-center">
+        <div class="status-pill status-pill--active">
+          <span class="pulse-dot"></span>
+          ARCHITECT SESSION ACTIVE
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="toolbar" role="toolbar" aria-label="System controls">
+          <button class="tool-btn" id="audio-toggle"
+                  title="Toggle ambient audio + SFX"
+                  aria-pressed="false">
+            <span class="tool-ico">♪</span>
+            <span class="tool-label">SND</span>
+          </button>
+          <button class="tool-btn" id="mode-toggle"
+                  title="Swallow the red pill (toggle Matrix / Zion)"
+                  aria-pressed="false">
+            <span class="tool-ico">◉</span>
+            <span class="tool-label">PILL</span>
+          </button>
+          <button class="tool-btn" id="mic-toggle"
+                  title="Push to talk — speak to the Matrix"
+                  aria-pressed="false">
+            <span class="tool-ico">●</span>
+            <span class="tool-label">MIC</span>
+          </button>
+          <button class="tool-btn" id="wake-toggle"
+                  title="Wake word — say 'Hey Matrix' to activate the mic"
+                  aria-pressed="false">
+            <span class="tool-ico">⊙</span>
+            <span class="tool-label">WAKE</span>
+          </button>
+          <button class="tool-btn" id="voice-toggle"
+                  title="Toggle voice synthesis (Web Speech API)"
+                  aria-pressed="false">
+            <span class="tool-ico">🎙</span>
+            <span class="tool-label">VOX</span>
+          </button>
+          <button class="tool-btn" id="world-toggle"
+                  title="Ambient world events feed (SSE)"
+                  aria-pressed="false">
+            <span class="tool-ico">◈</span>
+            <span class="tool-label">WORLD</span>
+          </button>
+          <button class="tool-btn" id="pwa-install"
+                  title="Install as app">
+            <span class="tool-ico">⬇</span>
+            <span class="tool-label">INSTALL</span>
+          </button>
+        </div>
+
+        <div class="clock-block">
+          <div class="clock-utc" id="clock-utc">--:--:-- UTC</div>
+          <div class="clock-date" id="clock-date">----.--.--</div>
+        </div>
+        <div class="user-block">
+          <div class="user-id">UID 0x00<span class="muted">ARCHITECT</span></div>
+          <div class="user-clearance">CLEARANCE: ΩMEGA</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===== MAIN GRID ===== -->
+    <main class="grid">
+
+      <!-- ───── LEFT: TERMINAL ───── -->
+      <section class="panel panel--terminal" aria-label="System terminal">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="panel-marker">◉</span>
+            SYSTEM_LOG
+            <span class="muted">/var/log/matrix.kern</span>
+          </div>
+          <div class="panel-controls">
+            <button class="ctrl-btn" data-action="terminal-pause" title="Pause stream">⏸</button>
+            <button class="ctrl-btn" data-action="terminal-clear" title="Clear">⌫</button>
+            <span class="led led--green" title="Live"></span>
+          </div>
+        </div>
+        <div class="terminal" id="terminal">
+          <div class="terminal-lines" id="terminal-lines"></div>
+        </div>
+        <div class="terminal-input-row">
+          <span class="prompt">architect@matrix:~$</span>
+          <input
+            type="text"
+            id="terminal-input"
+            class="terminal-input"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="speak to the matrix (or /help for commands)"
+          />
+          <span class="caret">▮</span>
+        </div>
+      </section>
+
+      <!-- ───── CENTER TOP: SURVEILLANCE WIDGETS ───── -->
+      <section class="widgets" aria-label="Global surveillance">
+
+        <!-- Connected souls -->
+        <article class="widget widget--primary" id="widget-souls">
+          <div class="widget-label">CONNECTED SOULS</div>
+          <div class="widget-value" id="souls-value">8,237,491,022</div>
+          <div class="widget-delta" id="souls-delta">+0 / sec</div>
+          <div class="widget-bar">
+            <div class="widget-bar-fill" id="souls-bar" style="width: 97%"></div>
+          </div>
+          <div class="widget-meta">
+            <span>SECTOR LOAD</span>
+            <span class="muted" id="souls-load">97.3%</span>
+          </div>
+        </article>
+
+        <!-- Energy harvest -->
+        <article class="widget widget--energy" id="widget-energy">
+          <div class="widget-label">BIO-ENERGY HARVEST</div>
+          <div class="widget-value">
+            <span id="energy-value">3.821</span><span class="widget-unit">TW·h</span>
+          </div>
+          <div class="widget-delta widget-delta--positive" id="energy-delta">+0.000 / cycle</div>
+          <div class="ecg-strip">
+            <svg class="ecg-svg" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true">
+              <polyline id="ecg-line" points="" />
+            </svg>
+          </div>
+          <div class="widget-meta">
+            <span>STATUS</span>
+            <span class="muted">NOMINAL · CROP STABLE</span>
+          </div>
+        </article>
+
+        <!-- Anomaly detection -->
+        <article class="widget widget--threat" id="widget-anomalies">
+          <div class="widget-label">ANOMALY INDEX</div>
+          <div class="widget-value">
+            <span id="anomaly-value">0.000</span><span class="widget-unit">Δ</span>
+          </div>
+          <div class="widget-delta widget-delta--negative" id="anomaly-delta">RESONANCE STABLE</div>
+          <div class="threat-gauge">
+            <div class="threat-gauge-fill" id="threat-gauge"></div>
+            <div class="threat-gauge-mark"></div>
+          </div>
+          <div class="widget-meta">
+            <span>THREAT LEVEL</span>
+            <span class="muted" id="threat-label">GREEN</span>
+          </div>
+        </article>
+
+        <!-- Reality integrity -->
+        <article class="widget widget--reality" id="widget-reality">
+          <div class="widget-label">REALITY INTEGRITY</div>
+          <div class="widget-value">
+            <span id="reality-value">99.984</span><span class="widget-unit">%</span>
+          </div>
+          <div class="widget-delta" id="reality-delta">LAWS OF PHYSICS: ENFORCED</div>
+          <div class="reality-grid" id="reality-grid"></div>
+          <div class="widget-meta">
+            <span>PROTOCOL</span>
+            <span class="muted">ZION-COUNTER · v4</span>
+          </div>
+        </article>
+
+      </section>
+
+      <!-- ───── CENTER BOTTOM: NETWORK MAP ───── -->
+      <section class="panel panel--network" aria-label="Global data flow">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="panel-marker">◉</span>
+            DATA_FLOW · GLOBAL_MAP
+            <span class="muted">realtime · 4D-projection</span>
+          </div>
+          <div class="panel-controls">
+            <span class="net-stat">NODES <strong id="net-nodes">0</strong></span>
+            <span class="net-stat">PACKETS/s <strong id="net-packets">0</strong></span>
+            <span class="led led--green" title="Live"></span>
+          </div>
+        </div>
+        <div class="network-wrap">
+          <canvas id="network-canvas"></canvas>
+          <div class="network-hud">
+            <div class="network-hud-corner network-hud-corner--tl">N 47.21° / W 122.45°</div>
+            <div class="network-hud-corner network-hud-corner--tr">FRAME #<span id="frame-counter">0</span></div>
+            <div class="network-hud-corner network-hud-corner--bl">SCAN · ACTIVE</div>
+            <div class="network-hud-corner network-hud-corner--br">PROJ · MERCATOR-Δ</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ───── RIGHT TOP: AGENTS ───── -->
+      <section class="panel panel--agents" aria-label="Autonomous agents">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="panel-marker">◉</span>
+            AUTONOMOUS_AGENTS
+            <span class="muted">offensive · cyber</span>
+          </div>
+          <div class="panel-controls">
+            <span class="led led--green" title="Ready"></span>
+          </div>
+        </div>
+
+        <div class="agents-roster" id="agents-roster">
+          <!-- agent cards injected by JS -->
+        </div>
+
+        <div class="agent-deploy">
+          <div class="deploy-row">
+            <label class="deploy-label">TARGET</label>
+            <input type="text" id="agent-target" class="deploy-input" placeholder="ip / sector / soul-id" value="zion.sector-4.rebel" />
+          </div>
+          <div class="deploy-row">
+            <label class="deploy-label">MISSION</label>
+            <select id="agent-mission" class="deploy-input">
+              <option value="surveil">SURVEIL</option>
+              <option value="neutralize">NEUTRALIZE</option>
+              <option value="assimilate">ASSIMILATE</option>
+              <option value="purge">PURGE</option>
+              <option value="rewrite">REWRITE REALITY</option>
+            </select>
+          </div>
+          <button id="deploy-btn" class="deploy-btn">
+            <span class="deploy-btn-text">▶ DEPLOY AGENT</span>
+            <span class="deploy-btn-glow"></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ───── RIGHT BOTTOM: ANOMALY FEED ───── -->
+      <section class="panel panel--anomalies" aria-label="Anomaly feed">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="panel-marker panel-marker--alert">◉</span>
+            ANOMALY_FEED
+            <span class="muted">priority-sorted</span>
+          </div>
+          <div class="panel-controls">
+            <span class="led led--red led--blink" title="Active alerts"></span>
+          </div>
+        </div>
+        <ul class="anomaly-list" id="anomaly-list">
+          <!-- anomalies injected by JS -->
+        </ul>
+      </section>
+
+    </main>
+
+    <!-- ===== FOOTER STATUS BAR ===== -->
+    <footer class="footer">
+      <div class="footer-section">
+        <span class="footer-label">CPU</span>
+        <div class="mini-bar"><div class="mini-bar-fill" id="cpu-bar"></div></div>
+        <span class="footer-val" id="cpu-val">--%</span>
+      </div>
+      <div class="footer-section">
+        <span class="footer-label">MEM</span>
+        <div class="mini-bar"><div class="mini-bar-fill" id="mem-bar"></div></div>
+        <span class="footer-val" id="mem-val">--%</span>
+      </div>
+      <div class="footer-section">
+        <span class="footer-label">NET</span>
+        <div class="mini-bar"><div class="mini-bar-fill" id="net-bar"></div></div>
+        <span class="footer-val" id="net-val">--Gb/s</span>
+      </div>
+      <div class="footer-section footer-section--grow">
+        <span class="footer-ticker" id="footer-ticker">
+          ▌ MATRIX OS · ARCHITECT CONSOLE · ALL SYSTEMS NOMINAL · DO NOT QUESTION REALITY ·
+        </span>
+      </div>
+      <div class="footer-section">
+        <span class="footer-label">UPTIME</span>
+        <span class="footer-val" id="uptime-val">00:00:00:00</span>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- ============================================ -->
+  <!-- MOBILE UI (iOS-first overlay)                -->
+  <!-- Hidden on desktop via CSS; activated ≤820px  -->
+  <!-- ============================================ -->
+
+  <!-- Floating action button (toolbar trigger) -->
+  <button id="mobile-fab" class="mobile-fab" aria-label="Open controls" type="button">⋯</button>
+
+  <!-- Scrim that appears behind the toolbar popover -->
+  <div id="mobile-toolbar-scrim" class="mobile-toolbar-scrim" aria-hidden="true"></div>
+
+  <!-- Container where the .toolbar element is relocated on mobile -->
+  <div id="mobile-toolbar-popover" class="mobile-toolbar-popover" role="menu" aria-label="Controls"></div>
+
+  <!-- Bottom tab bar -->
+  <nav id="mobile-tabs" class="mobile-tabs" role="tablist" aria-label="Sections">
+    <button class="mobile-tab is-active" data-tab="log" type="button" role="tab" aria-label="System Log">
+      <span class="mt-ico">▮</span><span class="mt-label">LOG</span>
+    </button>
+    <button class="mobile-tab" data-tab="stats" type="button" role="tab" aria-label="Statistics">
+      <span class="mt-ico">▦</span><span class="mt-label">STATS</span>
+    </button>
+    <button class="mobile-tab" data-tab="agents" type="button" role="tab" aria-label="Agents">
+      <span class="mt-ico">α</span><span class="mt-label">AGT</span>
+    </button>
+    <button class="mobile-tab" data-tab="map" type="button" role="tab" aria-label="Network Map">
+      <span class="mt-ico">◈</span><span class="mt-label">MAP</span>
+    </button>
+    <button class="mobile-tab" data-tab="feed" type="button" role="tab" aria-label="Anomaly Feed">
+      <span class="mt-ico">⚠</span><span class="mt-label">FEED</span>
+    </button>
+  </nav>
+
+  <!-- ============================================ -->
+  <!-- SCRIPTS                                      -->
+  <!-- ============================================ -->
+  <script src="js/utils.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/voice.js"></script>
+  <script src="js/voice-input.js"></script>
+  <script src="js/wake-word.js"></script>
+  <script src="js/tools.js"></script>
+  <script src="js/ai-client.js"></script>
+  <script src="js/red-pill.js"></script>
+  <script src="js/matrix-rain.js"></script>
+  <script src="js/terminal.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/agents.js"></script>
+  <script src="js/network.js"></script>
+  <script src="js/world-events.js"></script>
+  <script src="js/pwa.js"></script>
+  <script src="js/main.js"></script>
+  <!-- mobile-ui.js LAST so it runs after main.js has wired up the toolbar -->
+  <script src="js/mobile-ui.js"></script>
+</body>
+</html>

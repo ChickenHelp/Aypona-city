@@ -1,0 +1,933 @@
+# Aypona City + Aypona OS + apps de l’AypStore (généré par la relance du 17 déc. 2026)
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/os/apps/aygps/api/geocode"
+  to = "/.netlify/functions/aygps-geocode"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aygps/api/route"
+  to = "/.netlify/functions/aygps-route"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aygps/api/*"
+  to = "/.netlify/functions/aygps-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/jarvis/api/jarvis"
+  to = "/.netlify/functions/jarvis-jarvis"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/jarvis/api/*"
+  to = "/.netlify/functions/jarvis-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/cerebri/api/groq"
+  to = "/.netlify/functions/cerebri-groq"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/cerebri/api/*"
+  to = "/.netlify/functions/cerebri-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/kitt/api/chat"
+  to = "/.netlify/functions/kitt-chat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/kitt/api/*"
+  to = "/.netlify/functions/kitt-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/mcp/api/mcp"
+  to = "/.netlify/functions/mcp-mcp-chat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/mcp/api/mcp-chat"
+  to = "/.netlify/functions/mcp-mcp-chat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/mcp/api/*"
+  to = "/.netlify/functions/mcp-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/skaypnet/api/*"
+  to = "/.netlify/functions/skaypnet-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/skaypnet/api/groq"
+  to = "/.netlify/functions/skaypnet-groq"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/glados/api/chat"
+  to = "/.netlify/functions/glados-chat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/glados/api/*"
+  to = "/.netlify/functions/glados-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/matrixos/api/matrix-ai"
+  to = "/.netlify/functions/matrixos-matrix-ai"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/matrixos/api/*"
+  to = "/.netlify/functions/matrixos-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/pokaydex/api/*"
+  to = "/.netlify/functions/pokaydex-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/pokaydex/api/groq-pokedex"
+  to = "/.netlify/functions/pokaydex-groq-pokedex"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/cooleros/api/auth"
+  to = "/.netlify/functions/cooleros-auth"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/cooleros/api/chat"
+  to = "/.netlify/functions/cooleros-chat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/cooleros/api/history"
+  to = "/.netlify/functions/cooleros-history"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/cooleros/api/*"
+  to = "/.netlify/functions/cooleros-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aybleton/api/chat"
+  to = "/.netlify/functions/aybleton-chat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aybleton/api/*"
+  to = "/.netlify/functions/aybleton-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aypoker/api/chat"
+  to = "/.netlify/functions/aypoker-chat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aypoker/api/*"
+  to = "/.netlify/functions/aypoker-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/homeforg/api/groq"
+  to = "/.netlify/functions/homeforg-groq"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/homeforg/api/*"
+  to = "/.netlify/functions/homeforg-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aybank/api/bank"
+  to = "/.netlify/functions/aybank-bank"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aybank/api/*"
+  to = "/.netlify/functions/aybank-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayhealth/api/groq"
+  to = "/.netlify/functions/ayhealth-groq"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayhealth/api/*"
+  to = "/.netlify/functions/ayhealth-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aycycle/api/data"
+  to = "/.netlify/functions/aycycle-data"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aycycle/api/*"
+  to = "/.netlify/functions/aycycle-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayfly/api/flights"
+  to = "/.netlify/functions/ayfly-flights"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayfly/api/*"
+  to = "/.netlify/functions/ayfly-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/lingoy/api/groq"
+  to = "/.netlify/functions/lingoy-groq"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/lingoy/api/*"
+  to = "/.netlify/functions/lingoy-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayposter/api/groq"
+  to = "/.netlify/functions/ayposter-groq"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayposter/api/*"
+  to = "/.netlify/functions/ayposter-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayfood/api/favorites"
+  to = "/.netlify/functions/ayfood-favorites"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayfood/api/recipe"
+  to = "/.netlify/functions/ayfood-recipe"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayfood/api/shopping"
+  to = "/.netlify/functions/ayfood-shopping"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayfood/api/*"
+  to = "/.netlify/functions/ayfood-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aysign/api/analyze"
+  to = "/.netlify/functions/aysign-analyze"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aysign/api/*"
+  to = "/.netlify/functions/aysign-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayclimate/api/groq"
+  to = "/.netlify/functions/ayclimate-groq"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayclimate/api/*"
+  to = "/.netlify/functions/ayclimate-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/cmdv/api/redeem"
+  to = "/.netlify/functions/cmdv-redeem"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/cmdv/api/*"
+  to = "/.netlify/functions/cmdv-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/jeddimusic/api/bandcamp-artist"
+  to = "/.netlify/functions/jeddimusic-bandcamp-artist"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/jeddimusic/api/bandcamp-resolve"
+  to = "/.netlify/functions/jeddimusic-bandcamp-resolve"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/jeddimusic/api/*"
+  to = "/.netlify/functions/jeddimusic-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aydatamax/api/*"
+  to = "/.netlify/functions/aydatamax-api"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aydatamax/ingest"
+  to = "/.netlify/functions/aydatamax-ingest"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aydatamax/api/api"
+  to = "/.netlify/functions/aydatamax-api"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aydatamax/api/ingest"
+  to = "/.netlify/functions/aydatamax-ingest"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/burner/api/health"
+  to = "/.netlify/functions/burner-health"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/burner/api/issue"
+  to = "/.netlify/functions/burner-issue"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/burner/api/redeem"
+  to = "/.netlify/functions/burner-redeem"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/burner/api/revoke"
+  to = "/.netlify/functions/burner-revoke"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/burner/api/verify"
+  to = "/.netlify/functions/burner-verify"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/burner/api/*"
+  to = "/.netlify/functions/burner-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/airacing/api/*"
+  to = "/.netlify/functions/airacing-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/airacing/api/coach"
+  to = "/.netlify/functions/airacing-coach"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/airsoftbuilder/api/ai-generate"
+  to = "/.netlify/functions/airsoftbuilder-ai-generate"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/airsoftbuilder/api/*"
+  to = "/.netlify/functions/airsoftbuilder-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayrsoft/api/ayrsoft"
+  to = "/.netlify/functions/ayrsoft-ayrsoft"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayrsoft/api/*"
+  to = "/.netlify/functions/ayrsoft-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/observabilitai/api/alerts"
+  to = "/.netlify/functions/observabilitai-api-alerts"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/observabilitai/api/config"
+  to = "/.netlify/functions/observabilitai-api-config"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/observabilitai/api/logs"
+  to = "/.netlify/functions/observabilitai-api-logs"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/observabilitai/api/metrics"
+  to = "/.netlify/functions/observabilitai-api-metrics"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/observabilitai/api/test-alert"
+  to = "/.netlify/functions/observabilitai-api-test-alert"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/observabilitai/intake"
+  to = "/.netlify/functions/observabilitai-intake"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/observabilitai/api/api-alerts"
+  to = "/.netlify/functions/observabilitai-api-alerts"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/observabilitai/api/api-config"
+  to = "/.netlify/functions/observabilitai-api-config"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/observabilitai/api/api-logs"
+  to = "/.netlify/functions/observabilitai-api-logs"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/observabilitai/api/api-metrics"
+  to = "/.netlify/functions/observabilitai-api-metrics"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/observabilitai/api/api-test-alert"
+  to = "/.netlify/functions/observabilitai-api-test-alert"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/observabilitai/api/intake"
+  to = "/.netlify/functions/observabilitai-intake"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/observabilitai/api/scheduled-alerter"
+  to = "/.netlify/functions/observabilitai-scheduled-alerter"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/observabilitai/api/*"
+  to = "/.netlify/functions/observabilitai-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/dbquickcon/api/list-sites"
+  to = "/.netlify/functions/dbquickcon-list-sites"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/dbquickcon/api/provision-neon"
+  to = "/.netlify/functions/dbquickcon-provision-neon"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/dbquickcon/api/provision-upstash"
+  to = "/.netlify/functions/dbquickcon-provision-upstash"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/dbquickcon/api/*"
+  to = "/.netlify/functions/dbquickcon-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/passwordless/api/*"
+  to = "/.netlify/functions/passwordless-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/passwordless/api/auth-callback"
+  to = "/.netlify/functions/passwordless-auth-callback"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/passwordless/api/auth-logout"
+  to = "/.netlify/functions/passwordless-auth-logout"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/passwordless/api/auth-send"
+  to = "/.netlify/functions/passwordless-auth-send"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/passwordless/api/auth-session"
+  to = "/.netlify/functions/passwordless-auth-session"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/inventosync/api/products"
+  to = "/.netlify/functions/inventosync-api-products"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/inventosync/api/products/*"
+  to = "/.netlify/functions/inventosync-api-product?slug=:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/inventosync/api/checkout"
+  to = "/.netlify/functions/inventosync-api-checkout"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/inventosync/api/sync/manual"
+  to = "/.netlify/functions/inventosync-sync-manual"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/inventosync/api/sync/logs"
+  to = "/.netlify/functions/inventosync-sync-logs"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/inventosync/api/connections"
+  to = "/.netlify/functions/inventosync-connections"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/inventosync/hooks/contentful"
+  to = "/.netlify/functions/inventosync-webhook-contentful"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/inventosync/hooks/strapi"
+  to = "/.netlify/functions/inventosync-webhook-strapi"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/inventosync/hooks/telegram"
+  to = "/.netlify/functions/inventosync-webhook-telegram"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/inventosync/api/api-checkout"
+  to = "/.netlify/functions/inventosync-api-checkout"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/inventosync/api/api-product"
+  to = "/.netlify/functions/inventosync-api-product"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/inventosync/api/api-products"
+  to = "/.netlify/functions/inventosync-api-products"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/inventosync/api/scheduled-resync"
+  to = "/.netlify/functions/inventosync-scheduled-resync"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/inventosync/api/sync-logs"
+  to = "/.netlify/functions/inventosync-sync-logs"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/inventosync/api/sync-manual"
+  to = "/.netlify/functions/inventosync-sync-manual"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/inventosync/api/webhook-contentful"
+  to = "/.netlify/functions/inventosync-webhook-contentful"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/inventosync/api/webhook-strapi"
+  to = "/.netlify/functions/inventosync-webhook-strapi"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/inventosync/api/webhook-telegram"
+  to = "/.netlify/functions/inventosync-webhook-telegram"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/inventosync/api/*"
+  to = "/.netlify/functions/inventosync-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/paycon/api/webhooks/stripe"
+  to = "/.netlify/functions/paycon-stripe-webhook"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/paycon/api/webhooks/lemonsqueezy"
+  to = "/.netlify/functions/paycon-lemonsqueezy-webhook"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/paycon/api/checkout"
+  to = "/.netlify/functions/paycon-create-checkout"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/paycon/api/status"
+  to = "/.netlify/functions/paycon-config-status"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/paycon/api/config-status"
+  to = "/.netlify/functions/paycon-config-status"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/paycon/api/create-checkout"
+  to = "/.netlify/functions/paycon-create-checkout"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/paycon/api/lemonsqueezy-webhook"
+  to = "/.netlify/functions/paycon-lemonsqueezy-webhook"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/paycon/api/stripe-webhook"
+  to = "/.netlify/functions/paycon-stripe-webhook"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/paycon/api/*"
+  to = "/.netlify/functions/paycon-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/turbodrift/api/leaderboard"
+  to = "/.netlify/functions/turbodrift-leaderboard"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/turbodrift/api/*"
+  to = "/.netlify/functions/turbodrift-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/streetsnap/api/*"
+  to = "/.netlify/functions/streetsnap-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/streetsnap/api/new-round"
+  to = "/.netlify/functions/streetsnap-new-round"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/streetsnap/api/score-guess"
+  to = "/.netlify/functions/streetsnap-score-guess"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/retroquest/api/save"
+  to = "/.netlify/functions/retroquest-save"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/retroquest/api/*"
+  to = "/.netlify/functions/retroquest-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/samplehunter/api/leaderboard"
+  to = "/.netlify/functions/samplehunter-leaderboard"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/samplehunter/api/*"
+  to = "/.netlify/functions/samplehunter-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/serverlessps/api/pit-stop"
+  to = "/.netlify/functions/serverlessps-pit-stop"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/serverlessps/api/*"
+  to = "/.netlify/functions/serverlessps-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/gplive/api/tick"
+  to = "/.netlify/functions/gplive-tick"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/gplive/api/*"
+  to = "/.netlify/functions/gplive-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayrappel/api/groq"
+  to = "/.netlify/functions/ayrappel-groq"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayrappel/api/*"
+  to = "/.netlify/functions/ayrappel-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aybudget/api/ai"
+  to = "/.netlify/functions/aybudget-ai"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aybudget/api/*"
+  to = "/.netlify/functions/aybudget-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayshield/api/ayshield-ai"
+  to = "/.netlify/functions/ayshield-ayshield-ai"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayshield/api/*"
+  to = "/.netlify/functions/ayshield-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aydigest/api/groq"
+  to = "/.netlify/functions/aydigest-groq"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aydigest/api/news"
+  to = "/.netlify/functions/aydigest-news"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aydigest/api/*"
+  to = "/.netlify/functions/aydigest-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aykeys/api/aikeys"
+  to = "/.netlify/functions/aykeys-aikeys"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aykeys/api/*"
+  to = "/.netlify/functions/aykeys-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aypress/api/groq"
+  to = "/.netlify/functions/aypress-groq"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aypress/api/news"
+  to = "/.netlify/functions/aypress-news"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aypress/api/*"
+  to = "/.netlify/functions/aypress-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayart/api/enhance"
+  to = "/.netlify/functions/ayart-enhance"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayart/api/image"
+  to = "/.netlify/functions/ayart-image"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayart/api/*"
+  to = "/.netlify/functions/ayart-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aymeditate/api/ai"
+  to = "/.netlify/functions/aymeditate-ai"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aymeditate/api/*"
+  to = "/.netlify/functions/aymeditate-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aycv/api/ai"
+  to = "/.netlify/functions/aycv-ai"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aycv/api/*"
+  to = "/.netlify/functions/aycv-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aynetwork/api/explain"
+  to = "/.netlify/functions/aynetwork-explain"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aynetwork/api/*"
+  to = "/.netlify/functions/aynetwork-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aydiy/api/groq"
+  to = "/.netlify/functions/aydiy-groq"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aydiy/api/projets"
+  to = "/.netlify/functions/aydiy-projets"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aydiy/api/*"
+  to = "/.netlify/functions/aydiy-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aycat/api/messages"
+  to = "/.netlify/functions/aycat-messages"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aycat/api/chat"
+  to = "/.netlify/functions/aycat-chat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aycat/api/*"
+  to = "/.netlify/functions/aycat-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aywardrobe/api/ai"
+  to = "/.netlify/functions/aywardrobe-ai"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aywardrobe/api/*"
+  to = "/.netlify/functions/aywardrobe-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aymenu/api/carte"
+  to = "/.netlify/functions/aymenu-carte"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aymenu/api/restaurants"
+  to = "/.netlify/functions/aymenu-restaurants"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aymenu/api/*"
+  to = "/.netlify/functions/aymenu-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aymatch/api/ai"
+  to = "/.netlify/functions/aymatch-ai"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aymatch/api/sports"
+  to = "/.netlify/functions/aymatch-sports"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aymatch/api/*"
+  to = "/.netlify/functions/aymatch-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aylaw/api/groq"
+  to = "/.netlify/functions/aylaw-groq"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aylaw/api/*"
+  to = "/.netlify/functions/aylaw-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aysummary/api/summarize"
+  to = "/.netlify/functions/aysummary-summarize"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aysummary/api/*"
+  to = "/.netlify/functions/aysummary-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aypermis/api/ai"
+  to = "/.netlify/functions/aypermis-ai"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aypermis/api/*"
+  to = "/.netlify/functions/aypermis-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aykarl/api/aykarl"
+  to = "/.netlify/functions/aykarl-aykarl"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aykarl/api/*"
+  to = "/.netlify/functions/aykarl-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayversa/api/groq"
+  to = "/.netlify/functions/ayversa-groq"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/ayversa/api/*"
+  to = "/.netlify/functions/ayversa-:splat"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aymessage/api/api"
+  to = "/.netlify/functions/aymessage-api"
+  status = 200
+
+[[redirects]]
+  from = "/os/apps/aymessage/api/*"
+  to = "/.netlify/functions/aymessage-:splat"
+  status = 200
+
+[[headers]]
+  for = "/os/apps/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

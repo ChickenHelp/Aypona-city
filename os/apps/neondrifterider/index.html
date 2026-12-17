@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#000000" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>NEON DRIFT — Cyberpunk Runner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ==================================================================
+     RESET & BASE
+     ================================================================== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    color: #fff;
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+
+  :root {
+    --neon-cyan: #00f0ff;
+    --neon-magenta: #ff2bd6;
+    --neon-purple: #9d4edd;
+    --neon-yellow: #ffe600;
+    --bg-deep: #05060a;
+    --bg-mid: #0a0d18;
+    --glass-bg: rgba(255,255,255,0.04);
+    --glass-border: rgba(255,255,255,0.08);
+    --text-soft: rgba(255,255,255,0.6);
+    --text-mute: rgba(255,255,255,0.4);
+  }
+
+  /* ==================================================================
+     CANVAS GAME
+     ================================================================== */
+  #game {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+  }
+
+  /* Background ambient grid that animates behind canvas if needed */
+  .ambient {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background:
+      radial-gradient(ellipse at 80% 20%, rgba(255,43,214,0.12), transparent 50%),
+      radial-gradient(ellipse at 20% 80%, rgba(0,240,255,0.10), transparent 50%),
+      linear-gradient(180deg, #05060a 0%, #0a0d18 50%, #05060a 100%);
+    pointer-events: none;
+  }
+
+  /* ==================================================================
+     UI OVERLAYS — Apple style glass
+     ================================================================== */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    pointer-events: none;
+  }
+  .overlay > * { pointer-events: auto; }
+
+  .panel {
+    background: rgba(10, 12, 20, 0.62);
+    backdrop-filter: blur(40px) saturate(180%);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    border-radius: 28px;
+    padding: 40px 36px;
+    max-width: 420px;
+    width: 100%;
+    box-shadow:
+      0 30px 80px rgba(0,0,0,0.6),
+      0 0 0 1px rgba(255,255,255,0.04) inset,
+      0 1px 0 rgba(255,255,255,0.06) inset;
+    position: relative;
+    overflow: hidden;
+  }
+  .panel::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+    opacity: 0.5;
+  }
+
+  /* Title + branding */
+  .brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 28px;
+  }
+  .brand-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.3em;
+    color: var(--neon-cyan);
+    text-transform: uppercase;
+    text-shadow: 0 0 20px rgba(0,240,255,0.6);
+  }
+  .brand-title {
+    font-family: 'Manrope', sans-serif;
+    font-size: 56px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 0.95;
+    background: linear-gradient(180deg, #fff 0%, #fff 50%, rgba(255,255,255,0.7) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-top: 6px;
+  }
+  .brand-sub {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-soft);
+    letter-spacing: -0.01em;
+    margin-top: 8px;
+    text-align: center;
+  }
+
+  /* Stats grid */
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 24px 0;
+  }
+  .stat {
+    background: rgba(255,255,255,0.025);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 16px;
+    padding: 14px 16px;
+    text-align: left;
+  }
+  .stat-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    color: var(--text-mute);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .stat-value {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #fff;
+  }
+  .stat-value.cyan { color: var(--neon-cyan); text-shadow: 0 0 24px rgba(0,240,255,0.5); }
+  .stat-value.magenta { color: var(--neon-magenta); text-shadow: 0 0 24px rgba(255,43,214,0.5); }
+
+  /* Apple-style buttons */
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 16px 24px;
+    border-radius: 999px;
+    border: none;
+    font-family: 'Manrope', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #fff 0%, #e8e8e8 100%);
+    color: #000;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.2),
+      0 10px 30px rgba(0,240,255,0.25),
+      0 4px 12px rgba(0,0,0,0.4);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(255,255,255,0.3), 0 14px 40px rgba(0,240,255,0.4), 0 4px 12px rgba(0,0,0,0.5); }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-secondary {
+    background: rgba(255,255,255,0.06);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.1);
+    margin-top: 10px;
+  }
+  .btn-secondary:hover { background: rgba(255,255,255,0.1); }
+  .btn-secondary:active { transform: scale(0.98); }
+
+  .btn-icon { width: 18px; height: 18px; display: inline-block; }
+
+  /* ==================================================================
+     IN-GAME HUD
+     ================================================================== */
+  .hud {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 5;
+    padding: max(20px, env(safe-area-inset-top)) 24px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+  .hud.visible { opacity: 1; }
+
+  .hud-pill {
+    background: rgba(10, 12, 20, 0.55);
+    backdrop-filter: blur(30px) saturate(180%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    padding: 10px 16px;
+    min-width: 110px;
+  }
+  .hud-pill-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    color: var(--text-mute);
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .hud-pill-value {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .hud-pill-value.cyan { color: var(--neon-cyan); text-shadow: 0 0 16px rgba(0,240,255,0.6); }
+  .hud-pill-value.magenta { color: var(--neon-magenta); text-shadow: 0 0 16px rgba(255,43,214,0.6); }
+
+  .hud-center {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+  }
+
+  .pause-btn {
+    pointer-events: auto;
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: rgba(10, 12, 20, 0.55);
+    backdrop-filter: blur(30px) saturate(180%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s ease;
+  }
+  .pause-btn:active { transform: scale(0.92); }
+  .pause-btn svg { width: 16px; height: 16px; }
+
+  /* ==================================================================
+     CONTROLS HINT
+     ================================================================== */
+  .controls-hint {
+    position: fixed;
+    bottom: max(24px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    display: flex;
+    gap: 10px;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+  }
+  .controls-hint.visible { opacity: 1; }
+  .key-hint {
+    background: rgba(10, 12, 20, 0.55);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-soft);
+    letter-spacing: 0.05em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .key-hint kbd {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: #fff;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.1) inset, 0 -1px 0 rgba(0,0,0,0.4) inset;
+  }
+
+  /* ==================================================================
+     MOBILE TOUCH CONTROLS
+     ================================================================== */
+  .touch-controls {
+    position: fixed;
+    bottom: max(28px, env(safe-area-inset-bottom));
+    left: 0; right: 0;
+    z-index: 5;
+    display: none;
+    justify-content: space-between;
+    padding: 0 28px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+  .touch-controls.visible { opacity: 1; }
+  .touch-btn {
+    pointer-events: auto;
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: rgba(10, 12, 20, 0.55);
+    backdrop-filter: blur(30px) saturate(180%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.1s ease, background 0.1s ease;
+  }
+  .touch-btn:active { transform: scale(0.92); background: rgba(0,240,255,0.15); border-color: var(--neon-cyan); }
+  .touch-btn svg { width: 28px; height: 28px; }
+  .touch-stack { display: flex; flex-direction: column; gap: 14px; }
+
+  @media (hover: none) and (pointer: coarse) {
+    .touch-controls { display: flex; }
+    .controls-hint { display: none; }
+  }
+
+  /* ==================================================================
+     ANIMATIONS
+     ================================================================== */
+  @keyframes panel-in {
+    from { opacity: 0; transform: scale(0.96) translateY(8px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .panel { animation: panel-in 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+
+  @keyframes pulse-glow {
+    0%, 100% { text-shadow: 0 0 20px rgba(0,240,255,0.6); }
+    50% { text-shadow: 0 0 32px rgba(0,240,255,0.9); }
+  }
+  .brand-tag { animation: pulse-glow 2.4s ease-in-out infinite; }
+
+  /* Hide elements helper */
+  .hidden { display: none !important; }
+  .invisible { opacity: 0 !important; pointer-events: none !important; }
+
+  /* Tap to start prompt below button */
+  .footer-note {
+    margin-top: 18px;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-mute);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+  .footer-note span { color: var(--neon-cyan); }
+
+  /* New record badge */
+  .record-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    margin-bottom: 12px;
+    background: linear-gradient(135deg, rgba(255,43,214,0.2), rgba(0,240,255,0.2));
+    border: 1px solid rgba(255,43,214,0.4);
+    border-radius: 999px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    color: var(--neon-magenta);
+    text-transform: uppercase;
+    text-shadow: 0 0 20px rgba(255,43,214,0.6);
+  }
+
+  /* Countdown */
+  .countdown {
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .countdown-num {
+    font-size: 140px;
+    font-weight: 800;
+    letter-spacing: -0.05em;
+    color: #fff;
+    text-shadow: 0 0 60px rgba(0,240,255,0.8), 0 0 120px rgba(0,240,255,0.4);
+    animation: countdown 1s ease-out forwards;
+  }
+  @keyframes countdown {
+    0% { opacity: 0; transform: scale(1.6); }
+    20% { opacity: 1; transform: scale(1); }
+    80% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(0.8); }
+  }
+
+  /* Settings row inside panel */
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 14px;
+  }
+  .setting-row:last-child { border-bottom: none; }
+  .toggle {
+    width: 44px; height: 26px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 999px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .toggle::after {
+    content: "";
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 22px; height: 22px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s ease;
+  }
+  .toggle.on { background: var(--neon-cyan); }
+  .toggle.on::after { transform: translateX(18px); }
+
+  @media (max-width: 380px) {
+    .brand-title { font-size: 44px; }
+    .panel { padding: 32px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ambient"></div>
+<canvas id="game"></canvas>
+
+<!-- ===== HUD ===== -->
+<div id="hud" class="hud">
+  <div class="hud-pill">
+    <div class="hud-pill-label">Score</div>
+    <div id="hudScore" class="hud-pill-value cyan">0</div>
+  </div>
+  <div class="hud-center">
+    <button id="pauseBtn" class="pause-btn" aria-label="Pause">
+      <svg viewBox="0 0 24 24" fill="none">
+        <rect x="7" y="5" width="3.5" height="14" rx="1.2" fill="white"/>
+        <rect x="13.5" y="5" width="3.5" height="14" rx="1.2" fill="white"/>
+      </svg>
+    </button>
+  </div>
+  <div class="hud-pill" style="text-align:right;">
+    <div class="hud-pill-label">Vitesse</div>
+    <div id="hudSpeed" class="hud-pill-value magenta">0</div>
+  </div>
+</div>
+
+<!-- ===== Keyboard hints ===== -->
+<div id="controlsHint" class="controls-hint">
+  <div class="key-hint"><kbd>↑</kbd><kbd>↓</kbd> Esquive</div>
+  <div class="key-hint"><kbd>Space</kbd> Boost</div>
+  <div class="key-hint"><kbd>P</kbd> Pause</div>
+</div>
+
+<!-- ===== Mobile touch ===== -->
+<div id="touchControls" class="touch-controls">
+  <div class="touch-stack">
+    <button class="touch-btn" data-dir="up" aria-label="Up">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 5l-7 8h14l-7-8z" fill="white"/></svg>
+    </button>
+    <button class="touch-btn" data-dir="down" aria-label="Down">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 19l7-8H5l7 8z" fill="white"/></svg>
+    </button>
+  </div>
+  <button class="touch-btn" data-dir="boost" aria-label="Boost" style="width:88px;height:88px;">
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M13 2L4.5 13.5h6L9.5 22 19.5 10h-6L14 2z" fill="#00f0ff" stroke="#00f0ff" stroke-width="0.5" stroke-linejoin="round"/>
+    </svg>
+  </button>
+</div>
+
+<!-- ===== START SCREEN ===== -->
+<div id="startScreen" class="overlay">
+  <div class="panel">
+    <div class="brand">
+      <div class="brand-tag">— Cyberpunk Runner —</div>
+      <h1 class="brand-title">NEON<br/>DRIFT</h1>
+      <p class="brand-sub">Pilote ta moto à travers les ruelles néon de la cité.<br/>Esquive. Survis. Bats ton record.</p>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Record</div>
+        <div id="bestScore" class="stat-value cyan">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Distance Max</div>
+        <div id="bestDistance" class="stat-value magenta">0 m</div>
+      </div>
+    </div>
+
+    <button id="startBtn" class="btn btn-primary">
+      <svg class="btn-icon" viewBox="0 0 24 24" fill="none"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+      Lancer la course
+    </button>
+    <button id="settingsBtn" class="btn btn-secondary">
+      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+      Réglages
+    </button>
+
+    <div class="footer-note">Use <span>↑↓</span> · Space · or tap</div>
+  </div>
+</div>
+
+<!-- ===== SETTINGS SCREEN ===== -->
+<div id="settingsScreen" class="overlay hidden">
+  <div class="panel">
+    <div class="brand">
+      <div class="brand-tag">Réglages</div>
+      <h1 class="brand-title" style="font-size:36px;">Préférences</h1>
+    </div>
+
+    <div class="setting-row">
+      <span>Sons & FX</span>
+      <div id="toggleSound" class="toggle on"></div>
+    </div>
+    <div class="setting-row">
+      <span>Effets de particules</span>
+      <div id="toggleParticles" class="toggle on"></div>
+    </div>
+    <div class="setting-row">
+      <span>Réduire le bloom</span>
+      <div id="toggleBloom" class="toggle"></div>
+    </div>
+    <div class="setting-row">
+      <span>Difficulté</span>
+      <div id="difficultyControl" style="display:flex;gap:6px;">
+        <button class="diff-btn" data-diff="easy" style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:var(--text-soft);cursor:pointer;">Easy</button>
+        <button class="diff-btn active" data-diff="normal" style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;padding:6px 10px;border-radius:999px;border:1px solid var(--neon-cyan);background:rgba(0,240,255,0.12);color:var(--neon-cyan);cursor:pointer;">Normal</button>
+        <button class="diff-btn" data-diff="hard" style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:var(--text-soft);cursor:pointer;">Hard</button>
+      </div>
+    </div>
+
+    <button id="settingsBackBtn" class="btn btn-primary" style="margin-top:24px;">Retour</button>
+    <button id="resetScoresBtn" class="btn btn-secondary">Réinitialiser les scores</button>
+  </div>
+</div>
+
+<!-- ===== PAUSE SCREEN ===== -->
+<div id="pauseScreen" class="overlay hidden">
+  <div class="panel">
+    <div class="brand">
+      <div class="brand-tag">— En pause —</div>
+      <h1 class="brand-title" style="font-size:42px;">Pause</h1>
+    </div>
+    <button id="resumeBtn" class="btn btn-primary">Reprendre</button>
+    <button id="pauseQuitBtn" class="btn btn-secondary">Abandonner</button>
+  </div>
+</div>
+
+<!-- ===== GAME OVER SCREEN ===== -->
+<div id="gameOverScreen" class="overlay hidden">
+  <div class="panel">
+    <div class="brand">
+      <div id="newRecordBadge" class="record-badge hidden">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        Nouveau record
+      </div>
+      <div class="brand-tag">— Run terminé —</div>
+      <h1 class="brand-title" style="font-size:42px;">Crash</h1>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Score</div>
+        <div id="finalScore" class="stat-value cyan">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Distance</div>
+        <div id="finalDistance" class="stat-value magenta">0 m</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Vitesse Max</div>
+        <div id="finalSpeed" class="stat-value">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Esquives</div>
+        <div id="finalDodges" class="stat-value">0</div>
+      </div>
+    </div>
+
+    <button id="retryBtn" class="btn btn-primary">
+      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="23 4 23 10 17 10"/>
+        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+      </svg>
+      Rejouer
+    </button>
+    <button id="menuBtn" class="btn btn-secondary">Menu principal</button>
+  </div>
+</div>
+
+<!-- ===== Countdown ===== -->
+<div id="countdown" class="countdown hidden">
+  <div id="countdownNum" class="countdown-num">3</div>
+</div>
+
+<script>
+/* ==========================================================================
+   NEON DRIFT — Cyberpunk Endless Runner
+   Single-file vanilla JS · Canvas 2D
+   ========================================================================== */
+(() => {
+  'use strict';
+
+  // ============================================================
+  // CANVAS SETUP
+  // ============================================================
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d', { alpha: true });
+  let DPR = Math.min(window.devicePixelRatio || 1, 2);
+  let W = 0, H = 0;
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ============================================================
+  // GAME STATE
+  // ============================================================
+  const STATE = {
+    MENU: 'menu',
+    SETTINGS: 'settings',
+    COUNTDOWN: 'countdown',
+    PLAYING: 'playing',
+    PAUSED: 'paused',
+    GAMEOVER: 'gameover'
+  };
+
+  const game = {
+    state: STATE.MENU,
+    time: 0,
+    deltaTime: 0,
+    lastFrame: 0,
+    score: 0,
+    distance: 0,
+    maxSpeed: 0,
+    dodges: 0,
+    speed: 0,
+    baseSpeed: 320, // px/sec (world scrolls left)
+    targetSpeed: 320,
+    boostTime: 0,
+    boostCooldown: 0,
+    spawnTimer: 0,
+    spawnInterval: 1.4,
+    settings: {
+      sound: true,
+      particles: true,
+      bloom: true,
+      difficulty: 'normal'
+    },
+    best: { score: 0, distance: 0 }
+  };
+
+  // Lanes: 3 horizontal lanes (top/middle/bottom of road)
+  const LANES = 3;
+  function laneY(idx) {
+    // Place road occupying middle ~60% of screen
+    const roadTop = H * 0.42;
+    const roadBottom = H * 0.92;
+    const roadH = roadBottom - roadTop;
+    return roadTop + (roadH / LANES) * (idx + 0.5);
+  }
+
+  // ============================================================
+  // PERSISTENCE
+  // ============================================================
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem('neondrift_save');
+      if (raw) {
+        const s = JSON.parse(raw);
+        game.best.score = s.bestScore || 0;
+        game.best.distance = s.bestDistance || 0;
+        if (s.settings) Object.assign(game.settings, s.settings);
+      }
+    } catch (e) {}
+  }
+  function saveAll() {
+    try {
+      localStorage.setItem('neondrift_save', JSON.stringify({
+        bestScore: game.best.score,
+        bestDistance: game.best.distance,
+        settings: game.settings
+      }));
+    } catch (e) {}
+  }
+  loadSave();
+
+  // ============================================================
+  // PLAYER (Bike)
+  // ============================================================
+  const player = {
+    x: 0,
+    y: 0,
+    targetLane: 1,
+    currentLane: 1,
+    width: 78,
+    height: 38,
+    alive: true,
+    invincibleTime: 0,
+    trail: []
+  };
+
+  function resetPlayer() {
+    player.x = W * 0.22;
+    player.targetLane = 1;
+    player.currentLane = 1;
+    player.y = laneY(1);
+    player.alive = true;
+    player.invincibleTime = 0;
+    player.trail = [];
+  }
+
+  function moveLane(delta) {
+    if (game.state !== STATE.PLAYING) return;
+    const next = Math.max(0, Math.min(LANES - 1, player.targetLane + delta));
+    if (next !== player.targetLane) {
+      player.targetLane = next;
+      playSound('move');
+    }
+  }
+
+  function activateBoost() {
+    if (game.state !== STATE.PLAYING) return;
+    if (game.boostCooldown > 0) return;
+    game.boostTime = 1.6;
+    game.boostCooldown = 5.0;
+    playSound('boost');
+    spawnBoostParticles();
+  }
+
+  // ============================================================
+  // OBSTACLES
+  // ============================================================
+  const obstacles = [];
+
+  const OBSTACLE_TYPES = [
+    { type: 'barrier', w: 28, h: 80, color: '#ff2bd6', spans: 1 },
+    { type: 'wide',    w: 56, h: 70, color: '#ff5500', spans: 1 },
+    { type: 'tall',    w: 30, h: 110, color: '#ffe600', spans: 2 },
+    { type: 'drone',   w: 44, h: 32, color: '#9d4edd', spans: 1, hover: true }
+  ];
+
+  function spawnObstacle() {
+    // Pick available lane(s) — leave at least 1 free lane for player
+    const lanesOccupied = new Set();
+    const numToSpawn = Math.random() < (game.distance > 1500 ? 0.45 : 0.25) ? 2 : 1;
+
+    for (let i = 0; i < numToSpawn; i++) {
+      // Don't fill all lanes — always leave at least 1 escape
+      if (lanesOccupied.size >= LANES - 1) break;
+
+      let lane;
+      let attempts = 0;
+      do {
+        lane = Math.floor(Math.random() * LANES);
+        attempts++;
+      } while (lanesOccupied.has(lane) && attempts < 8);
+
+      if (lanesOccupied.has(lane)) continue;
+      lanesOccupied.add(lane);
+
+      const def = OBSTACLE_TYPES[Math.floor(Math.random() * OBSTACLE_TYPES.length)];
+      const o = {
+        x: W + 60,
+        y: laneY(lane),
+        lane: lane,
+        w: def.w,
+        h: def.h,
+        type: def.type,
+        color: def.color,
+        hover: !!def.hover,
+        phase: Math.random() * Math.PI * 2,
+        passed: false
+      };
+      obstacles.push(o);
+    }
+  }
+
+  // ============================================================
+  // PARTICLES
+  // ============================================================
+  const particles = [];
+
+  function spawnTrailParticle() {
+    if (!game.settings.particles) return;
+    const p = {
+      x: player.x - 30,
+      y: player.y + (Math.random() - 0.5) * 10,
+      vx: -200 - Math.random() * 100 - game.speed * 0.3,
+      vy: (Math.random() - 0.5) * 20,
+      life: 0.4,
+      maxLife: 0.4,
+      size: 2 + Math.random() * 3,
+      color: game.boostTime > 0 ? '#ffe600' : '#00f0ff'
+    };
+    particles.push(p);
+  }
+
+  function spawnExplosion(x, y) {
+    if (!game.settings.particles) return;
+    for (let i = 0; i < 40; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const speed = 100 + Math.random() * 400;
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * speed,
+        vy: Math.sin(a) * speed,
+        life: 0.6 + Math.random() * 0.4,
+        maxLife: 1.0,
+        size: 2 + Math.random() * 4,
+        color: ['#ff2bd6', '#00f0ff', '#ffe600', '#ff5500'][Math.floor(Math.random() * 4)]
+      });
+    }
+  }
+
+  function spawnBoostParticles() {
+    if (!game.settings.particles) return;
+    for (let i = 0; i < 30; i++) {
+      particles.push({
+        x: player.x,
+        y: player.y + (Math.random() - 0.5) * 30,
+        vx: -300 - Math.random() * 400,
+        vy: (Math.random() - 0.5) * 80,
+        life: 0.5 + Math.random() * 0.4,
+        maxLife: 0.9,
+        size: 2 + Math.random() * 3,
+        color: '#ffe600'
+      });
+    }
+  }
+
+  // ============================================================
+  // ROAD / BACKGROUND scrolling state
+  // ============================================================
+  let roadOffset = 0;
+  let gridOffset = 0;
+  const stars = [];
+  for (let i = 0; i < 80; i++) {
+    stars.push({
+      x: Math.random() * W,
+      y: Math.random() * H * 0.45,
+      size: Math.random() * 1.5 + 0.3,
+      speed: Math.random() * 0.4 + 0.1,
+      tw: Math.random() * Math.PI * 2
+    });
+  }
+
+  // City silhouette layers (parallax)
+  const cityLayers = [
+    { offset: 0, speed: 0.05, color: '#1a0a2e', height: 0.30 },
+    { offset: 0, speed: 0.12, color: '#0a0814', height: 0.20 },
+  ];
+
+  // ============================================================
+  // AUDIO (procedural — Web Audio)
+  // ============================================================
+  let audioCtx = null;
+  function getAudio() {
+    if (!audioCtx) {
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      } catch (e) {}
+    }
+    return audioCtx;
+  }
+  function playSound(type) {
+    if (!game.settings.sound) return;
+    const ac = getAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    let freq = 440, dur = 0.08, wave = 'sine', vol = 0.04;
+    switch (type) {
+      case 'move':  freq = 600; dur = 0.06; wave = 'square'; vol = 0.03; break;
+      case 'boost': freq = 200; dur = 0.4;  wave = 'sawtooth'; vol = 0.05;
+                    osc.frequency.setValueAtTime(200, now);
+                    osc.frequency.exponentialRampToValueAtTime(900, now + 0.4); break;
+      case 'crash': freq = 80;  dur = 0.6;  wave = 'sawtooth'; vol = 0.08;
+                    osc.frequency.setValueAtTime(160, now);
+                    osc.frequency.exponentialRampToValueAtTime(40, now + 0.6); break;
+      case 'pickup': freq = 880; dur = 0.12; wave = 'triangle'; vol = 0.04;
+                     osc.frequency.setValueAtTime(880, now);
+                     osc.frequency.linearRampToValueAtTime(1320, now + 0.12); break;
+    }
+    osc.type = wave;
+    if (type !== 'boost' && type !== 'crash') osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+
+  // ============================================================
+  // GAME LIFECYCLE
+  // ============================================================
+  function startGame() {
+    obstacles.length = 0;
+    particles.length = 0;
+    game.score = 0;
+    game.distance = 0;
+    game.maxSpeed = 0;
+    game.dodges = 0;
+    game.speed = 0;
+    game.boostTime = 0;
+    game.boostCooldown = 0;
+    game.spawnTimer = 0;
+    game.spawnInterval = game.settings.difficulty === 'hard' ? 1.0 : (game.settings.difficulty === 'easy' ? 1.7 : 1.4);
+    game.baseSpeed = game.settings.difficulty === 'hard' ? 380 : (game.settings.difficulty === 'easy' ? 280 : 320);
+    game.targetSpeed = game.baseSpeed;
+    resetPlayer();
+    startCountdown();
+  }
+
+  function startCountdown() {
+    game.state = STATE.COUNTDOWN;
+    showOverlay('countdown', false);
+    const cdEl = document.getElementById('countdown');
+    const numEl = document.getElementById('countdownNum');
+    cdEl.classList.remove('hidden');
+    let n = 3;
+    numEl.textContent = n;
+    numEl.style.animation = 'none';
+    void numEl.offsetWidth;
+    numEl.style.animation = '';
+
+    const tick = () => {
+      n--;
+      if (n <= 0) {
+        cdEl.classList.add('hidden');
+        beginPlay();
+        return;
+      }
+      numEl.textContent = n === 0 ? 'GO' : n;
+      numEl.style.animation = 'none';
+      void numEl.offsetWidth;
+      numEl.style.animation = 'countdown 1s ease-out forwards';
+      setTimeout(tick, 1000);
+    };
+    setTimeout(tick, 1000);
+  }
+
+  function beginPlay() {
+    game.state = STATE.PLAYING;
+    document.getElementById('hud').classList.add('visible');
+    document.getElementById('controlsHint').classList.add('visible');
+    document.getElementById('touchControls').classList.add('visible');
+    setTimeout(() => {
+      document.getElementById('controlsHint').classList.remove('visible');
+    }, 4000);
+  }
+
+  function pauseGame() {
+    if (game.state !== STATE.PLAYING) return;
+    game.state = STATE.PAUSED;
+    document.getElementById('pauseScreen').classList.remove('hidden');
+  }
+
+  function resumeGame() {
+    if (game.state !== STATE.PAUSED) return;
+    document.getElementById('pauseScreen').classList.add('hidden');
+    game.state = STATE.PLAYING;
+  }
+
+  function endGame() {
+    game.state = STATE.GAMEOVER;
+    playSound('crash');
+    spawnExplosion(player.x, player.y);
+
+    // Update bests
+    let isNewRecord = false;
+    if (game.score > game.best.score) {
+      game.best.score = game.score;
+      isNewRecord = true;
+    }
+    if (game.distance > game.best.distance) {
+      game.best.distance = game.distance;
+    }
+    saveAll();
+
+    // Show after small delay so explosion is visible
+    setTimeout(() => {
+      document.getElementById('hud').classList.remove('visible');
+      document.getElementById('controlsHint').classList.remove('visible');
+      document.getElementById('touchControls').classList.remove('visible');
+      document.getElementById('finalScore').textContent = Math.floor(game.score).toLocaleString('fr-FR');
+      document.getElementById('finalDistance').textContent = Math.floor(game.distance) + ' m';
+      document.getElementById('finalSpeed').textContent = Math.floor(game.maxSpeed);
+      document.getElementById('finalDodges').textContent = game.dodges;
+      document.getElementById('newRecordBadge').classList.toggle('hidden', !isNewRecord);
+      document.getElementById('gameOverScreen').classList.remove('hidden');
+    }, 800);
+  }
+
+  function backToMenu() {
+    game.state = STATE.MENU;
+    document.getElementById('gameOverScreen').classList.add('hidden');
+    document.getElementById('pauseScreen').classList.add('hidden');
+    document.getElementById('hud').classList.remove('visible');
+    document.getElementById('touchControls').classList.remove('visible');
+    document.getElementById('controlsHint').classList.remove('visible');
+    document.getElementById('startScreen').classList.remove('hidden');
+    refreshMenuStats();
+    obstacles.length = 0;
+    particles.length = 0;
+  }
+
+  function refreshMenuStats() {
+    document.getElementById('bestScore').textContent = Math.floor(game.best.score).toLocaleString('fr-FR');
+    document.getElementById('bestDistance').textContent = Math.floor(game.best.distance) + ' m';
+  }
+  refreshMenuStats();
+
+  // ============================================================
+  // UPDATE LOOP
+  // ============================================================
+  function update(dt) {
+    if (game.state !== STATE.PLAYING) return;
+
+    game.time += dt;
+
+    // Speed scaling
+    const speedFactor = game.boostTime > 0 ? 1.7 : 1.0;
+    const distSpeedBonus = Math.min(game.distance * 0.04, 280);
+    game.targetSpeed = (game.baseSpeed + distSpeedBonus) * speedFactor;
+    game.speed += (game.targetSpeed - game.speed) * Math.min(dt * 4, 1);
+    if (game.speed > game.maxSpeed) game.maxSpeed = game.speed;
+
+    if (game.boostTime > 0) game.boostTime = Math.max(0, game.boostTime - dt);
+    if (game.boostCooldown > 0) game.boostCooldown = Math.max(0, game.boostCooldown - dt);
+
+    // Distance & score
+    const dx = game.speed * dt;
+    game.distance += dx * 0.05; // 1m ~ 20px traveled
+    game.score += dx * 0.04 * (game.boostTime > 0 ? 1.5 : 1.0);
+
+    // Player smooth lane interpolation
+    player.currentLane += (player.targetLane - player.currentLane) * Math.min(dt * 10, 1);
+    player.y = laneY(player.currentLane);
+    if (player.invincibleTime > 0) player.invincibleTime = Math.max(0, player.invincibleTime - dt);
+
+    // Trail
+    if (game.time % 0.02 < dt) {
+      spawnTrailParticle();
+    }
+    // Always add a few per frame for smoothness
+    if (game.settings.particles) {
+      for (let i = 0; i < 2; i++) spawnTrailParticle();
+    }
+
+    // Spawn obstacles
+    game.spawnTimer += dt;
+    const dynInterval = Math.max(0.55, game.spawnInterval - game.distance * 0.0001);
+    if (game.spawnTimer >= dynInterval) {
+      game.spawnTimer = 0;
+      spawnObstacle();
+    }
+
+    // Move obstacles
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+      const o = obstacles[i];
+      o.x -= game.speed * dt;
+      if (o.hover) {
+        // drone bobs up/down across lane center
+        // we just animate phase for visual; collision uses base lane y
+      }
+      o.phase += dt * 4;
+
+      // Passed scoring
+      if (!o.passed && o.x + o.w < player.x - 30) {
+        o.passed = true;
+        game.dodges++;
+        game.score += 25;
+        if (game.dodges % 10 === 0) playSound('pickup');
+      }
+
+      if (o.x + o.w < -100) obstacles.splice(i, 1);
+    }
+
+    // Collisions
+    if (player.invincibleTime <= 0) {
+      const pxw = player.width * 0.7;
+      const pxh = player.height * 0.7;
+      const px1 = player.x - pxw / 2;
+      const px2 = player.x + pxw / 2;
+      const py1 = player.y - pxh / 2;
+      const py2 = player.y + pxh / 2;
+      for (const o of obstacles) {
+        const ox1 = o.x - o.w / 2;
+        const ox2 = o.x + o.w / 2;
+        const drawY = o.hover ? o.y + Math.sin(o.phase) * 6 : o.y;
+        const oy1 = drawY - o.h / 2;
+        const oy2 = drawY + o.h / 2;
+        if (px1 < ox2 && px2 > ox1 && py1 < oy2 && py2 > oy1) {
+          endGame();
+          return;
+        }
+      }
+    }
+
+    // Update particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // Scroll bg
+    roadOffset = (roadOffset + game.speed * dt) % 80;
+    gridOffset = (gridOffset + game.speed * dt * 0.6) % 60;
+
+    for (const layer of cityLayers) layer.offset = (layer.offset + game.speed * dt * layer.speed) % W;
+    for (const s of stars) {
+      s.x -= s.speed * dt * 30;
+      s.tw += dt * 3;
+      if (s.x < 0) { s.x = W; s.y = Math.random() * H * 0.45; }
+    }
+
+    // Update HUD
+    document.getElementById('hudScore').textContent = Math.floor(game.score).toLocaleString('fr-FR');
+    document.getElementById('hudSpeed').textContent = Math.floor(game.speed);
+  }
+
+  // ============================================================
+  // RENDER
+  // ============================================================
+  function render() {
+    // Clear
+    ctx.clearRect(0, 0, W, H);
+
+    drawSky();
+    drawStars();
+    drawCity();
+    drawHorizonGrid();
+    drawRoad();
+    drawObstacles();
+    drawParticles();
+    if (game.state === STATE.PLAYING || game.state === STATE.PAUSED || game.state === STATE.COUNTDOWN) {
+      drawPlayer();
+    }
+    drawSpeedlines();
+    drawBoostBar();
+  }
+
+  function drawSky() {
+    const grad = ctx.createLinearGradient(0, 0, 0, H * 0.55);
+    grad.addColorStop(0, '#0a0518');
+    grad.addColorStop(0.5, '#13082b');
+    grad.addColorStop(1, '#1a0a2e');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H * 0.55);
+
+    // Distant sun/moon
+    const sunX = W * 0.78;
+    const sunY = H * 0.32;
+    const sunR = Math.min(W, H) * 0.10;
+    const sunGrad = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, sunR * 2.5);
+    sunGrad.addColorStop(0, 'rgba(255, 43, 214, 0.5)');
+    sunGrad.addColorStop(0.4, 'rgba(255, 43, 214, 0.15)');
+    sunGrad.addColorStop(1, 'rgba(255, 43, 214, 0)');
+    ctx.fillStyle = sunGrad;
+    ctx.fillRect(0, 0, W, H * 0.6);
+
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+    const innerSun = ctx.createRadialGradient(sunX, sunY - sunR * 0.2, 0, sunX, sunY, sunR);
+    innerSun.addColorStop(0, '#ff8ad8');
+    innerSun.addColorStop(0.6, '#ff2bd6');
+    innerSun.addColorStop(1, '#a30b6e');
+    ctx.fillStyle = innerSun;
+    ctx.fill();
+
+    // Horizontal scan lines on the sun
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = 'rgba(10, 5, 24, 0.85)';
+    for (let y = sunY + sunR * 0.2; y < sunY + sunR; y += 8) {
+      const w = sunR * 2;
+      ctx.fillRect(sunX - sunR, y, w, 3);
+    }
+    ctx.restore();
+  }
+
+  function drawStars() {
+    for (const s of stars) {
+      const a = 0.4 + 0.6 * (Math.sin(s.tw) * 0.5 + 0.5);
+      ctx.fillStyle = `rgba(255,255,255,${a * 0.8})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawCity() {
+    for (const layer of cityLayers) {
+      const yBase = H * 0.55;
+      const layerH = H * layer.height;
+      ctx.fillStyle = layer.color;
+      const seedW = 200;
+      const startX = -((layer.offset) % seedW);
+      for (let x = startX; x < W + seedW; x += 0) {
+        // simple deterministic skyline based on x
+        const buildings = pseudoSkyline(x, layer === cityLayers[1] ? 1 : 0);
+        for (const b of buildings) {
+          const bx = x + b.dx;
+          const bw = b.w;
+          const bh = layerH * b.h;
+          ctx.fillRect(bx, yBase - bh, bw, bh);
+          // Window glow on closer layer
+          if (layer === cityLayers[1]) {
+            const winColor = (Math.floor(bx / 50) % 3 === 0) ? '#00f0ff' : '#ff2bd6';
+            ctx.fillStyle = winColor;
+            ctx.globalAlpha = 0.5;
+            for (let wy = yBase - bh + 8; wy < yBase - 8; wy += 12) {
+              for (let wx = bx + 4; wx < bx + bw - 4; wx += 10) {
+                if ((Math.floor(wx) ^ Math.floor(wy)) % 5 === 0) {
+                  ctx.fillRect(wx, wy, 2, 3);
+                }
+              }
+            }
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = layer.color;
+          }
+        }
+        x += seedW;
+      }
+    }
+  }
+
+  function pseudoSkyline(x, layerIdx) {
+    // deterministic per x
+    const arr = [];
+    const seed = Math.floor(x / 200) + layerIdx * 999;
+    let r = seed * 9301 + 49297;
+    function rand() { r = (r * 9301 + 49297) % 233280; return r / 233280; }
+    let dx = 0;
+    while (dx < 200) {
+      const w = 18 + Math.floor(rand() * 40);
+      const h = 0.3 + rand() * 0.7;
+      arr.push({ dx: dx + 4, w: w, h: h });
+      dx += w + 6 + Math.floor(rand() * 8);
+    }
+    return arr;
+  }
+
+  function drawHorizonGrid() {
+    // Receding perspective grid in the upper-mid section above road
+    const horizonY = H * 0.55;
+    const roadTop = H * 0.42;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.18)';
+    ctx.lineWidth = 1;
+    // Vertical grid lines (vanishing point at center)
+    const vanishX = W * 0.5;
+    for (let i = -10; i <= 10; i++) {
+      ctx.beginPath();
+      ctx.moveTo(vanishX + i * (W * 0.05), horizonY);
+      ctx.lineTo(vanishX + i * (W * 0.5), roadTop + 6);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawRoad() {
+    const roadTop = H * 0.42;
+    const roadBottom = H * 0.92;
+
+    // Road bg
+    const roadGrad = ctx.createLinearGradient(0, roadTop, 0, roadBottom);
+    roadGrad.addColorStop(0, '#0d0a1a');
+    roadGrad.addColorStop(0.5, '#0a0816');
+    roadGrad.addColorStop(1, '#050308');
+    ctx.fillStyle = roadGrad;
+    ctx.fillRect(0, roadTop, W, roadBottom - roadTop);
+
+    // Lane separators (horizontal lines glowing magenta)
+    ctx.save();
+    const laneCount = LANES;
+    for (let i = 0; i <= laneCount; i++) {
+      const y = roadTop + ((roadBottom - roadTop) / laneCount) * i;
+      const isEdge = (i === 0 || i === laneCount);
+
+      if (isEdge) {
+        // Solid neon edge line
+        ctx.strokeStyle = i === 0 ? '#00f0ff' : '#ff2bd6';
+        ctx.lineWidth = 2;
+        ctx.shadowColor = ctx.strokeStyle;
+        ctx.shadowBlur = game.settings.bloom ? 0 : 16;
+        if (!game.settings.bloom) {} else { ctx.shadowBlur = 16; }
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      } else {
+        // Dashed inner lanes
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.lineWidth = 1.5;
+        ctx.shadowBlur = 0;
+        ctx.setLineDash([28, 22]);
+        ctx.lineDashOffset = -roadOffset;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+    ctx.restore();
+
+    // Floor grid receding (perspective)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.12)';
+    ctx.lineWidth = 1;
+    // Vertical scrolling lines
+    for (let x = -gridOffset; x < W + 60; x += 60) {
+      ctx.beginPath();
+      ctx.moveTo(x, roadTop);
+      ctx.lineTo(x, roadBottom);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Subtle vignette at top of road
+    const vGrad = ctx.createLinearGradient(0, roadTop, 0, roadTop + 60);
+    vGrad.addColorStop(0, 'rgba(0,0,0,0.6)');
+    vGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = vGrad;
+    ctx.fillRect(0, roadTop, W, 60);
+  }
+
+  function drawObstacles() {
+    for (const o of obstacles) {
+      const drawY = o.hover ? o.y + Math.sin(o.phase) * 6 : o.y;
+
+      ctx.save();
+      // Glow
+      if (game.settings.bloom) {
+        ctx.shadowColor = o.color;
+        ctx.shadowBlur = 24;
+      }
+
+      if (o.type === 'drone') {
+        // Diamond drone
+        ctx.fillStyle = o.color;
+        ctx.beginPath();
+        ctx.moveTo(o.x, drawY - o.h / 2);
+        ctx.lineTo(o.x + o.w / 2, drawY);
+        ctx.lineTo(o.x, drawY + o.h / 2);
+        ctx.lineTo(o.x - o.w / 2, drawY);
+        ctx.closePath();
+        ctx.fill();
+        // Eye
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(o.x, drawY, 4, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Rectangle barrier with neon outline
+        ctx.fillStyle = 'rgba(0,0,0,0.7)';
+        ctx.fillRect(o.x - o.w / 2, drawY - o.h / 2, o.w, o.h);
+        ctx.strokeStyle = o.color;
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(o.x - o.w / 2, drawY - o.h / 2, o.w, o.h);
+
+        // Inner stripes
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = o.color;
+        ctx.globalAlpha = 0.7;
+        for (let s = -o.h / 2 + 6; s < o.h / 2 - 6; s += 8) {
+          ctx.fillRect(o.x - o.w / 2 + 4, drawY + s, o.w - 8, 2);
+        }
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawPlayer() {
+    if (!player.alive) return;
+
+    const px = player.x;
+    const py = player.y;
+    const blink = player.invincibleTime > 0 && Math.floor(player.invincibleTime * 10) % 2 === 0;
+
+    if (blink) return;
+
+    ctx.save();
+
+    // Glow halo
+    if (game.settings.bloom) {
+      const haloColor = game.boostTime > 0 ? '#ffe600' : '#00f0ff';
+      const haloGrad = ctx.createRadialGradient(px, py, 0, px, py, 70);
+      haloGrad.addColorStop(0, haloColor + '88');
+      haloGrad.addColorStop(0.4, haloColor + '22');
+      haloGrad.addColorStop(1, haloColor + '00');
+      ctx.fillStyle = haloGrad;
+      ctx.fillRect(px - 80, py - 80, 160, 160);
+    }
+
+    // Bike body — sleek hover-bike silhouette
+    const bw = player.width;
+    const bh = player.height;
+    const baseColor = '#0a0d18';
+    const accentColor = game.boostTime > 0 ? '#ffe600' : '#00f0ff';
+
+    // Shadow under
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.beginPath();
+    ctx.ellipse(px, py + bh / 2 + 6, bw * 0.45, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.shadowColor = accentColor;
+    ctx.shadowBlur = game.settings.bloom ? 18 : 0;
+
+    // Main body (parallelogram-ish)
+    ctx.fillStyle = baseColor;
+    ctx.beginPath();
+    ctx.moveTo(px - bw / 2, py + bh / 2 - 4);
+    ctx.lineTo(px - bw / 2 + 12, py - bh / 2);
+    ctx.lineTo(px + bw / 2 - 6, py - bh / 2);
+    ctx.lineTo(px + bw / 2, py + bh / 2 - 6);
+    ctx.lineTo(px + bw / 2 - 8, py + bh / 2);
+    ctx.lineTo(px - bw / 2 + 4, py + bh / 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Outline
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Cockpit
+    ctx.fillStyle = accentColor;
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(px + 6, py - bh / 2 + 4);
+    ctx.lineTo(px + bw / 2 - 12, py - bh / 2 + 4);
+    ctx.lineTo(px + bw / 2 - 6, py - 2);
+    ctx.lineTo(px + 2, py - 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Front headlight
+    ctx.shadowBlur = game.settings.bloom ? 24 : 0;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(px + bw / 2 - 4, py - 6, 4, 12);
+
+    // Engine vent at back
+    ctx.fillStyle = game.boostTime > 0 ? '#ff5500' : '#ff2bd6';
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = game.settings.bloom ? 16 : 0;
+    ctx.fillRect(px - bw / 2 - 2, py - 8, 4, 16);
+
+    // Rider silhouette
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#1a1d2e';
+    ctx.beginPath();
+    ctx.arc(px - 4, py - bh / 2 - 6, 8, 0, Math.PI * 2);
+    ctx.fill();
+    // visor
+    ctx.fillStyle = accentColor;
+    ctx.fillRect(px - 1, py - bh / 2 - 9, 5, 3);
+
+    ctx.restore();
+  }
+
+  function drawParticles() {
+    for (const p of particles) {
+      const a = Math.max(0, p.life / p.maxLife);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = p.color;
+      if (game.settings.bloom) {
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 8;
+      }
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawSpeedlines() {
+    if (game.speed < 100) return;
+    const intensity = Math.min(1, (game.speed - 100) / 600);
+    const count = Math.floor(8 + intensity * 24);
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,255,255,${0.05 + intensity * 0.15})`;
+    ctx.lineWidth = 1;
+    for (let i = 0; i < count; i++) {
+      const y = Math.random() * H;
+      const x = Math.random() * W;
+      const len = 30 + Math.random() * 60;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - len, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawBoostBar() {
+    if (game.state !== STATE.PLAYING) return;
+    // Small boost indicator at bottom-left of HUD area
+    const x = 24, y = H - 60, w = 160, h = 6;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    roundRect(ctx, x, y, w, h, 3);
+    ctx.fill();
+
+    let pct;
+    let color;
+    if (game.boostTime > 0) {
+      pct = game.boostTime / 1.6;
+      color = '#ffe600';
+    } else if (game.boostCooldown > 0) {
+      pct = 1 - (game.boostCooldown / 5.0);
+      color = '#00f0ff';
+    } else {
+      pct = 1;
+      color = '#00f0ff';
+    }
+
+    ctx.fillStyle = color;
+    if (game.settings.bloom) { ctx.shadowColor = color; ctx.shadowBlur = 10; }
+    roundRect(ctx, x, y, w * pct, h, 3);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Label
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.font = '500 9px "JetBrains Mono", monospace';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(game.boostTime > 0 ? 'BOOST ACTIVE' : (game.boostCooldown > 0 ? 'BOOST COOLDOWN' : 'BOOST READY'), x, y - 6);
+    ctx.restore();
+  }
+
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.lineTo(x + w - r, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r);
+    c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    c.lineTo(x + r, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - r);
+    c.lineTo(x, y + r);
+    c.quadraticCurveTo(x, y, x + r, y);
+    c.closePath();
+  }
+
+  // ============================================================
+  // MAIN LOOP
+  // ============================================================
+  function frame(t) {
+    if (!game.lastFrame) game.lastFrame = t;
+    let dt = (t - game.lastFrame) / 1000;
+    game.lastFrame = t;
+    if (dt > 0.1) dt = 0.1; // clamp big jumps
+    game.deltaTime = dt;
+
+    update(dt);
+    render();
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // ============================================================
+  // INPUT
+  // ============================================================
+  window.addEventListener('keydown', (e) => {
+    if (game.state === STATE.PLAYING) {
+      switch (e.key) {
+        case 'ArrowUp': case 'w': case 'W': moveLane(-1); e.preventDefault(); break;
+        case 'ArrowDown': case 's': case 'S': moveLane(1); e.preventDefault(); break;
+        case ' ': activateBoost(); e.preventDefault(); break;
+        case 'p': case 'P': case 'Escape': pauseGame(); e.preventDefault(); break;
+      }
+    } else if (game.state === STATE.PAUSED) {
+      if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') resumeGame();
+    } else if (game.state === STATE.MENU || game.state === STATE.GAMEOVER) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        document.getElementById(game.state === STATE.MENU ? 'startBtn' : 'retryBtn').click();
+      }
+    }
+  });
+
+  // Swipe support
+  let touchStart = null;
+  window.addEventListener('touchstart', (e) => {
+    if (e.target.closest('button')) return;
+    touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+  }, { passive: true });
+  window.addEventListener('touchend', (e) => {
+    if (!touchStart) return;
+    if (game.state !== STATE.PLAYING) { touchStart = null; return; }
+    const dx = (e.changedTouches[0].clientX - touchStart.x);
+    const dy = (e.changedTouches[0].clientY - touchStart.y);
+    const dt = Date.now() - touchStart.t;
+    if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx) && dt < 500) {
+      moveLane(dy < 0 ? -1 : 1);
+    } else if (dt < 200 && Math.abs(dx) < 20 && Math.abs(dy) < 20) {
+      // tap = boost
+      activateBoost();
+    }
+    touchStart = null;
+  }, { passive: true });
+
+  // Touch buttons
+  document.querySelectorAll('.touch-btn').forEach(btn => {
+    btn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const dir = btn.dataset.dir;
+      if (dir === 'up') moveLane(-1);
+      else if (dir === 'down') moveLane(1);
+      else if (dir === 'boost') activateBoost();
+    }, { passive: false });
+  });
+
+  // ============================================================
+  // UI HOOKS
+  // ============================================================
+  document.getElementById('startBtn').addEventListener('click', () => {
+    document.getElementById('startScreen').classList.add('hidden');
+    startGame();
+  });
+  document.getElementById('settingsBtn').addEventListener('click', () => {
+    document.getElementById('startScreen').classList.add('hidden');
+    document.getElementById('settingsScreen').classList.remove('hidden');
+    syncSettingsUI();
+  });
+  document.getElementById('settingsBackBtn').addEventListener('click', () => {
+    document.getElementById('settingsScreen').classList.add('hidden');
+    document.getElementById('startScreen').classList.remove('hidden');
+    saveAll();
+  });
+  document.getElementById('resetScoresBtn').addEventListener('click', () => {
+    if (confirm('Réinitialiser tous les scores ?')) {
+      game.best.score = 0;
+      game.best.distance = 0;
+      saveAll();
+      refreshMenuStats();
+    }
+  });
+  document.getElementById('pauseBtn').addEventListener('click', pauseGame);
+  document.getElementById('resumeBtn').addEventListener('click', resumeGame);
+  document.getElementById('pauseQuitBtn').addEventListener('click', () => {
+    document.getElementById('pauseScreen').classList.add('hidden');
+    backToMenu();
+  });
+  document.getElementById('retryBtn').addEventListener('click', () => {
+    document.getElementById('gameOverScreen').classList.add('hidden');
+    startGame();
+  });
+  document.getElementById('menuBtn').addEventListener('click', backToMenu);
+
+  // Toggles
+  function bindToggle(id, key) {
+    const el = document.getElementById(id);
+    el.addEventListener('click', () => {
+      game.settings[key] = !game.settings[key];
+      el.classList.toggle('on', game.settings[key]);
+      saveAll();
+    });
+  }
+  bindToggle('toggleSound', 'sound');
+  bindToggle('toggleParticles', 'particles');
+  bindToggle('toggleBloom', 'bloom');
+  // Bloom toggle is "reduce" so inverse meaning: if "on", we DISABLE bloom
+  // Let's keep it simple: toggle directly maps to settings.bloom = !bloom for "reduce bloom"
+  // We'll re-wire below:
+  document.getElementById('toggleBloom').addEventListener('click', () => {
+    // override default behavior: clicking should set to "reduce" semantics
+  });
+
+  function syncSettingsUI() {
+    document.getElementById('toggleSound').classList.toggle('on', game.settings.sound);
+    document.getElementById('toggleParticles').classList.toggle('on', game.settings.particles);
+    document.getElementById('toggleBloom').classList.toggle('on', !game.settings.bloom);
+    document.querySelectorAll('.diff-btn').forEach(b => {
+      const isActive = b.dataset.diff === game.settings.difficulty;
+      if (isActive) {
+        b.style.border = '1px solid var(--neon-cyan)';
+        b.style.background = 'rgba(0,240,255,0.12)';
+        b.style.color = 'var(--neon-cyan)';
+      } else {
+        b.style.border = '1px solid rgba(255,255,255,0.1)';
+        b.style.background = 'transparent';
+        b.style.color = 'var(--text-soft)';
+      }
+    });
+  }
+
+  // Re-bind bloom toggle correctly (reduce-bloom semantics)
+  const bloomEl = document.getElementById('toggleBloom');
+  bloomEl.replaceWith(bloomEl.cloneNode(true));
+  document.getElementById('toggleBloom').addEventListener('click', () => {
+    game.settings.bloom = !game.settings.bloom; // bloom on/off internal
+    syncSettingsUI();
+    saveAll();
+  });
+  // Initial
+  syncSettingsUI();
+
+  // Difficulty buttons
+  document.querySelectorAll('.diff-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      game.settings.difficulty = b.dataset.diff;
+      syncSettingsUI();
+      saveAll();
+    });
+  });
+
+  function showOverlay(name, show) {} // placeholder
+
+  // Resume audio context on first interaction (mobile)
+  const resumeAudio = () => {
+    const ac = getAudio();
+    if (ac && ac.state === 'suspended') ac.resume();
+  };
+  window.addEventListener('click', resumeAudio, { once: true });
+  window.addEventListener('touchstart', resumeAudio, { once: true });
+  window.addEventListener('keydown', resumeAudio, { once: true });
+
+  // Visibility -> auto pause
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && game.state === STATE.PLAYING) pauseGame();
+  });
+
+})();
+</script>
+</body>
+</html>

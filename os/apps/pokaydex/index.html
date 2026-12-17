@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Pokaydex — un Pokédex propulsé par IA via Groq, ultra-rapide et analytique." />
+  <title>POKAYDEX // Analyseur Pokémon IA</title>
+
+  <!-- Typographies : pixel display + mono lisible pour le corps -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ========================================================= -->
+  <!-- COQUE DU POKÉDEX                                          -->
+  <!-- ========================================================= -->
+  <main class="pokedex" role="main">
+
+    <!-- Charnière entre les deux moitiés (effet livre ouvert) -->
+    <div class="hinge" aria-hidden="true"></div>
+
+    <!-- ========== MOITIÉ GAUCHE : ÉCRAN PRINCIPAL ========== -->
+    <section class="left-panel">
+
+      <!-- Bandeau supérieur avec LEDs -->
+      <div class="top-bar">
+        <div class="big-led" id="bigLed" aria-hidden="true">
+          <div class="big-led-inner"></div>
+        </div>
+        <div class="small-leds">
+          <span class="small-led red" aria-hidden="true"></span>
+          <span class="small-led yellow" aria-hidden="true"></span>
+          <span class="small-led green" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <!-- Écran principal CRT -->
+      <div class="screen-frame">
+        <div class="screen-corner tl"></div>
+        <div class="screen-corner tr"></div>
+        <div class="screen-corner bl"></div>
+        <div class="screen-corner br"></div>
+
+        <div class="screen" aria-live="polite">
+          <div class="scanlines" aria-hidden="true"></div>
+          <div class="screen-content" id="screenContent">
+            <!-- État initial : message d'accueil -->
+            <p class="boot-line">&gt; POKAYDEX v1.0</p>
+            <p class="boot-line">&gt; SYSTÈME OPÉRATIONNEL</p>
+            <p class="boot-line">&gt; ENTREZ UN NOM OU UNE DESCRIPTION</p>
+            <p class="boot-line blink">&gt; _</p>
+          </div>
+        </div>
+
+        <!-- Label sous l'écran -->
+        <div class="screen-label">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="dot" aria-hidden="true"></span>
+          <span class="screen-mic" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <!-- Bouton bleu décoratif + speaker grille -->
+      <div class="bottom-controls">
+        <button class="blue-button" type="button" aria-label="Bouton décoratif"></button>
+        <div class="speaker-grille" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========== MOITIÉ DROITE : COMMANDES & SORTIE ========== -->
+    <section class="right-panel">
+
+      <!-- Mini-écran d'identification -->
+      <div class="mini-screen">
+        <div class="mini-screen-label">ID</div>
+        <div class="mini-screen-value" id="pokeId">#???</div>
+      </div>
+
+      <!-- Champ de saisie -->
+      <form class="input-form" id="inputForm" autocomplete="off">
+        <label for="pokemonInput" class="input-label">REQUÊTE :</label>
+        <input
+          type="text"
+          id="pokemonInput"
+          name="pokemonInput"
+          placeholder="ex: Pikachu, ou 'lézard de feu'..."
+          maxlength="200"
+          required
+        />
+        <button type="submit" class="analyze-button" id="analyzeBtn">
+          <span class="btn-text">ANALYSER</span>
+          <span class="btn-loader" aria-hidden="true"></span>
+        </button>
+      </form>
+
+      <!-- ===== REGISTRE (localStorage) ===== -->
+      <div class="registry-controls">
+        <button type="button" class="registry-btn" id="registryBtn" aria-pressed="false">
+          <span class="reg-label">REGISTRE</span>
+          <span class="reg-count" id="registryCount">000</span>
+        </button>
+        <button type="button" class="registry-clear" id="registryClearBtn" hidden>
+          EFFACER
+        </button>
+      </div>
+
+      <!-- D-Pad décoratif -->
+      <div class="dpad" aria-hidden="true">
+        <div class="dpad-center"></div>
+        <div class="dpad-up"></div>
+        <div class="dpad-down"></div>
+        <div class="dpad-left"></div>
+        <div class="dpad-right"></div>
+      </div>
+
+      <!-- Boutons rouge / vert décoratifs -->
+      <div class="action-buttons">
+        <button class="action-btn red" type="button" aria-label="Bouton rouge"></button>
+        <button class="action-btn green" type="button" aria-label="Bouton vert"></button>
+      </div>
+
+      <!-- Petites barres décoratives -->
+      <div class="deco-bars" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Pied de page discret -->
+  <footer class="footer">
+    <span>POKAYDEX // Propulsé par Groq + Llama 3</span>
+    <span class="footer-dot">●</span>
+    <span>Données IA · peuvent contenir des inexactitudes</span>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

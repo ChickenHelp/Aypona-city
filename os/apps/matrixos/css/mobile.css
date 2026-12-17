@@ -1,0 +1,377 @@
+/* ============================================================
+   mobile.css — iOS-first mobile UX
+   - Bottom tab bar (5 tabs)
+   - Floating action button for toolbar
+   - One panel visible at a time, JS-managed heights
+   - Defensive !important rules to override desktop layout
+   ============================================================ */
+
+/* Hidden by default on desktop */
+.mobile-tabs,
+.mobile-fab,
+.mobile-toolbar-scrim {
+  display: none;
+}
+
+/* ─────────────────────────────────────────────────────
+   ACTIVATE on mobile (≤820px) OR when body.is-mobile
+   ───────────────────────────────────────────────────── */
+@media (max-width: 820px) {
+
+  /* ── Body / app shell ── */
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    width: 100%;
+  }
+
+  .app {
+    width: 100% !important;
+    height: 100% !important;
+    /* JS overrides --vh on iOS Safari to handle URL bar */
+    height: calc(var(--vh, 1vh) * 100) !important;
+    padding: 0 !important;
+    padding-top: env(safe-area-inset-top, 0) !important;
+    padding-bottom: 0 !important;
+    grid-template-rows: 48px 1fr 56px !important;
+    gap: 0 !important;
+  }
+
+  /* ── Header ── compact, just logo + clock ── */
+  .header {
+    grid-template-columns: 1fr auto !important;
+    padding: 0 14px !important;
+    padding-right: 56px !important;   /* room for FAB */
+    height: 48px;
+    border: 1px solid var(--green-dim);
+    border-bottom: 1px solid var(--green);
+    background: var(--bg-deep);
+  }
+  .header-center, .header-divider, .header-build,
+  .user-block, .header-pill { display: none !important; }
+  .logo-text  { font-size: 18px; letter-spacing: 0.18em; }
+  .logo-os    { font-size: 10px; padding: 1px 4px; }
+  .clock-utc  { font-size: 15px; line-height: 1; }
+  .clock-date { font-size: 9px;  line-height: 1; opacity: 0.7; }
+
+  /* Hide the inline toolbar (it lives in the FAB popover instead) */
+  .toolbar { display: none !important; }
+
+  /* …unless the toolbar has been relocated INTO the popover and it's open */
+  .mobile-toolbar-popover.is-open .toolbar {
+    display: flex !important;
+    flex-direction: column;
+    gap: 4px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+    position: static;
+  }
+
+  /* ── Footer ── minimal CPU/MEM strip on mobile ── */
+  .footer {
+    height: 56px !important;
+    padding: 0 14px !important;
+    flex-wrap: nowrap;
+    gap: 14px;
+    overflow: hidden;
+    font-size: 9px;
+  }
+  .footer-section--grow,
+  .footer-ticker { display: none !important; }
+  .footer .uptime { font-size: 9px; }
+
+  /* ── The grid becomes a "pages" container ── */
+  .grid {
+    display: block !important;
+    position: relative !important;
+    width: 100% !important;
+    height: 100% !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+
+  /* Each panel + the widgets wrapper becomes a full-screen page,
+     positioned absolutely. Only .is-active-tab is shown. */
+  .grid > .panel,
+  .grid > .widgets {
+    position: absolute !important;
+    top: 0; left: 0; right: 0; bottom: 0;
+    width: 100% !important;
+    height: 100% !important;
+    grid-column: unset !important;
+    grid-row: unset !important;
+    display: none !important;
+    opacity: 0;
+    transition: opacity 180ms ease;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+  }
+  .grid > .panel.is-active-tab,
+  .grid > .widgets.is-active-tab {
+    display: flex !important;
+    opacity: 1;
+  }
+
+  /* Widgets need different display: grid layout */
+  .grid > .widgets.is-active-tab {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    grid-template-rows: 1fr 1fr !important;
+    gap: 8px !important;
+    padding: 10px !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .grid > .widgets .widget {
+    min-height: 0;
+    padding: 12px;
+  }
+  .grid > .widgets .widget-value { font-size: 22px; }
+  .grid > .widgets .widget-unit  { font-size: 11px; }
+
+  /* Terminal panel: full screen, flex column, input pinned bottom */
+  .grid > .panel--terminal {
+    flex-direction: column;
+  }
+  .grid > .panel--terminal .terminal {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .grid > .panel--terminal .terminal-lines {
+    height: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  /* Network panel: canvas fills the page */
+  .grid > .panel--network .network-canvas {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  /* Agents panel: scrolls internally */
+  .grid > .panel--agents .agents-content {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Anomaly feed: scrolls internally */
+  .grid > .panel--anomalies .anomaly-list {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ── Bottom tab bar ── */
+  .mobile-tabs {
+    display: flex !important;
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 56px;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+    background: var(--bg-deep);
+    border-top: 1px solid var(--green);
+    z-index: 100;
+    box-shadow: 0 -2px 12px rgba(0, 255, 65, 0.08);
+    transition: transform 180ms ease;
+    will-change: transform;
+  }
+  body.keyboard-open .mobile-tabs {
+    transform: translateY(100%);  /* hide when iOS keyboard up */
+  }
+
+  .mobile-tab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    background: transparent;
+    border: none;
+    color: var(--green-mid);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    padding: 6px 0;
+    border-top: 2px solid transparent;
+    transition: color 150ms, border-color 150ms, background 150ms;
+    -webkit-tap-highlight-color: transparent;
+    position: relative;
+  }
+  .mobile-tab .mt-ico { font-size: 16px; line-height: 1; opacity: 0.7; }
+  .mobile-tab .mt-label { line-height: 1; }
+  .mobile-tab.is-active {
+    color: var(--green-bright);
+    border-top-color: var(--green-bright);
+    background: rgba(0, 255, 65, 0.06);
+  }
+  .mobile-tab.is-active .mt-ico {
+    opacity: 1;
+    text-shadow: 0 0 6px var(--green-glow);
+  }
+  body.mode-zion .mobile-tab.is-active {
+    color: #ffb8c2;
+    border-top-color: var(--red);
+    background: rgba(255, 23, 68, 0.08);
+  }
+  body.mode-zion .mobile-tab.is-active .mt-ico {
+    text-shadow: 0 0 6px var(--red-glow);
+  }
+
+  /* Badge for unread anomalies / new agents */
+  .mobile-tab .mt-badge {
+    position: absolute;
+    top: 4px;
+    right: calc(50% - 22px);
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3px;
+    border-radius: 7px;
+    background: var(--red);
+    color: #fff;
+    font-size: 8px;
+    font-weight: 700;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    line-height: 14px;
+  }
+  .mobile-tab .mt-badge.is-visible { display: flex; }
+
+  /* ── Floating action button (toolbar trigger) ── */
+  .mobile-fab {
+    display: flex !important;
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0) + 8px);
+    right: 8px;
+    z-index: 101;
+    width: 36px;
+    height: 36px;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-panel);
+    border: 1px solid var(--green);
+    color: var(--green-bright);
+    font-size: 18px;
+    font-family: var(--font-mono);
+    cursor: pointer;
+    box-shadow: 0 0 10px var(--green-glow);
+    border-radius: 3px;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 150ms;
+  }
+  .mobile-fab:active { transform: scale(0.92); }
+  body.mode-zion .mobile-fab {
+    border-color: var(--red);
+    color: #ffb8c2;
+    box-shadow: 0 0 10px var(--red-glow);
+  }
+  .mobile-fab.is-open { background: var(--green-dim); color: var(--bg-deep); }
+
+  /* Toolbar popover triggered by FAB */
+  .mobile-toolbar-scrim {
+    display: block !important;
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    background: transparent;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 150ms;
+  }
+  .mobile-toolbar-scrim.is-open {
+    pointer-events: auto;
+    background: rgba(0, 0, 0, 0.35);
+    opacity: 1;
+  }
+
+  .mobile-toolbar-popover {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0) + 50px);
+    right: 8px;
+    z-index: 102;
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+    background: var(--bg-panel);
+    border: 1px solid var(--green);
+    box-shadow: 0 4px 24px rgba(0, 255, 65, 0.20);
+    border-radius: 4px;
+    transform: translateY(-6px);
+    opacity: 0;
+    transition: opacity 150ms, transform 150ms;
+  }
+  .mobile-toolbar-popover.is-open {
+    display: flex;
+    transform: translateY(0);
+    opacity: 1;
+  }
+  body.mode-zion .mobile-toolbar-popover {
+    border-color: var(--red);
+    box-shadow: 0 4px 24px rgba(255, 23, 68, 0.18);
+  }
+
+  /* Reuse toolbar buttons inside the popover */
+  .mobile-toolbar-popover .tool-btn {
+    width: auto;
+    min-width: 90px;
+    height: 36px;
+    padding: 0 10px 0 8px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  .mobile-toolbar-popover .tool-btn .tool-label {
+    display: inline !important;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+  }
+  .mobile-toolbar-popover .tool-btn .tool-ico {
+    font-size: 13px;
+    width: 16px;
+    text-align: center;
+  }
+
+  /* Panel headers: compact on mobile */
+  .panel-header {
+    padding: 6px 12px !important;
+    font-size: 10px;
+    min-height: 30px;
+  }
+  .panel-header-title { font-size: 11px; }
+
+  /* Hide the matrix-rain canvas on mobile to save battery + reduce noise */
+  #matrix-rain-canvas {
+    opacity: 0.15;
+  }
+}
+
+/* ─────────────────────────────────────────────────────
+   Very narrow screens (<420px) — even smaller widget grid
+   ───────────────────────────────────────────────────── */
+@media (max-width: 420px) {
+  .mobile-tab .mt-label { font-size: 8px; }
+  .grid > .widgets.is-active-tab {
+    grid-template-columns: 1fr !important;
+    grid-template-rows: auto !important;
+  }
+  .grid > .widgets .widget { min-height: 130px; }
+}

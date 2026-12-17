@@ -1,0 +1,30 @@
+{
+  "name": "aypona-city",
+  "private": true,
+  "description": "Aypona City, Aypona OS et les apps de l’AypStore",
+  "dependencies": {
+    "@neondatabase/serverless": "^0.10.4",
+    "@netlify/blobs": "^8.1.0",
+    "@netlify/functions": "^2.8.2",
+    "@supabase/supabase-js": "^2.106.2",
+    "clsx": "^2.1.1",
+    "esbuild": "^0.28.0",
+    "framer-motion": "^11.11.0",
+    "groq-sdk": "^0.7.0",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.7",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^0.468.0",
+    "pokersolver": "^2.1.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-leaflet": "^4.2.1",
+    "react-router-dom": "^6.27.0",
+    "recharts": "^3.8.1",
+    "resend": "^6.48.0",
+    "stripe": "^23.3.0",
+    "stytch": "^11.6.0",
+    "tailwind-merge": "^2.5.4",
+    "tone": "^14.8.49"
+  }
+}

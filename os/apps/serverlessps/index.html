@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>Serverless Pit Stop</title>
+<style>
+  /* ============ iOS Design System ============ */
+  :root {
+    --ios-bg: #000000;
+    --ios-bg-elevated: #1c1c1e;
+    --ios-bg-grouped: #2c2c2e;
+    --ios-card: rgba(28, 28, 30, 0.72);
+    --ios-card-strong: rgba(44, 44, 46, 0.85);
+    --ios-separator: rgba(84, 84, 88, 0.65);
+    --ios-border: rgba(255, 255, 255, 0.08);
+    --ios-label: #ffffff;
+    --ios-label-secondary: rgba(235, 235, 245, 0.6);
+    --ios-label-tertiary: rgba(235, 235, 245, 0.3);
+
+    --ios-blue: #0A84FF;
+    --ios-green: #30D158;
+    --ios-indigo: #5E5CE6;
+    --ios-orange: #FF9F0A;
+    --ios-pink: #FF375F;
+    --ios-purple: #BF5AF2;
+    --ios-red: #FF453A;
+    --ios-teal: #64D2FF;
+    --ios-yellow: #FFD60A;
+    --ios-cyan: #50E3C2;
+
+    --netlify-teal: #00C7B7;
+    --netlify-dark: #0E1E25;
+
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+    --spring: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    overscroll-behavior: none;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+    background: #000;
+    color: var(--ios-label);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+    -webkit-user-select: none;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+
+  /* Subtle ambient gradient */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 0%, rgba(10, 132, 255, 0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 100%, rgba(0, 199, 183, 0.12), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 20% 80%, rgba(191, 90, 242, 0.08), transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    height: 100dvh;
+    max-width: 480px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ============ iOS Status Bar ============ */
+  .status-bar {
+    height: calc(44px + var(--safe-top));
+    padding-top: var(--safe-top);
+    padding-inline: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.4px;
+    flex-shrink: 0;
+  }
+  .status-bar .time { font-variant-numeric: tabular-nums; }
+  .status-bar .icons { display: flex; gap: 6px; align-items: center; }
+  .status-bar svg { width: 18px; height: 12px; fill: white; }
+  .status-bar .battery {
+    width: 26px; height: 13px;
+    border: 1.2px solid rgba(255,255,255,0.6);
+    border-radius: 3.5px;
+    position: relative;
+    padding: 1px;
+  }
+  .status-bar .battery::after {
+    content: '';
+    position: absolute;
+    right: -3px; top: 3px;
+    width: 1.5px; height: 5px;
+    background: rgba(255,255,255,0.6);
+    border-radius: 1px;
+  }
+  .status-bar .battery .level {
+    width: 80%; height: 100%;
+    background: white;
+    border-radius: 1.5px;
+  }
+
+  /* ============ Screens ============ */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    transition: opacity 0.4s var(--spring), transform 0.4s var(--spring);
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(1.04);
+  }
+  .screen.active {
+    pointer-events: auto;
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* ============ MENU ============ */
+  #menu {
+    padding: 0 24px;
+    justify-content: space-between;
+  }
+  .menu-hero {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 20px 0;
+    animation: heroIn 0.8s var(--spring);
+  }
+  @keyframes heroIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px 6px 8px;
+    background: rgba(0, 199, 183, 0.15);
+    border: 0.5px solid rgba(0, 199, 183, 0.4);
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--netlify-teal);
+    width: fit-content;
+    margin-bottom: 20px;
+  }
+  .badge-dot {
+    width: 18px; height: 18px;
+    background: var(--netlify-teal);
+    border-radius: 50%;
+    display: grid; place-items: center;
+    color: #001;
+    font-size: 11px;
+  }
+
+  .menu-title {
+    font-size: 56px;
+    font-weight: 800;
+    line-height: 0.96;
+    letter-spacing: -0.04em;
+    background: linear-gradient(180deg, #fff 0%, rgba(255,255,255,0.7) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin-bottom: 18px;
+  }
+  .menu-title em {
+    font-style: normal;
+    background: linear-gradient(135deg, var(--netlify-teal), var(--ios-cyan));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .menu-sub {
+    font-size: 17px;
+    line-height: 1.45;
+    color: var(--ios-label-secondary);
+    margin-bottom: 32px;
+    max-width: 92%;
+  }
+
+  .info-list {
+    background: var(--ios-card);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 0.5px solid var(--ios-border);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .info-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    font-size: 15px;
+  }
+  .info-row + .info-row {
+    border-top: 0.5px solid var(--ios-separator);
+  }
+  .info-icon {
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    display: grid; place-items: center;
+    flex-shrink: 0;
+    font-size: 16px;
+  }
+  .info-icon.blue { background: var(--ios-blue); }
+  .info-icon.green { background: var(--ios-green); }
+  .info-icon.red { background: var(--ios-red); }
+  .info-icon.orange { background: var(--ios-orange); }
+  .info-row .info-text { flex: 1; }
+  .info-row .info-meta {
+    font-size: 13px;
+    color: var(--ios-label-secondary);
+    margin-top: 2px;
+  }
+
+  .menu-actions {
+    padding-bottom: calc(20px + var(--safe-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .btn-primary {
+    background: linear-gradient(180deg, #fff 0%, #e8e8e8 100%);
+    color: #000;
+    border: none;
+    height: 56px;
+    border-radius: 16px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    cursor: pointer;
+    transition: transform 0.15s var(--spring), filter 0.15s ease;
+    box-shadow: 0 12px 36px -8px rgba(255,255,255,0.2);
+  }
+  .btn-primary:active { transform: scale(0.97); filter: brightness(0.92); }
+
+  .btn-secondary {
+    background: var(--ios-card);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    color: white;
+    border: 0.5px solid var(--ios-border);
+    height: 50px;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s var(--spring);
+  }
+  .btn-secondary:active { transform: scale(0.97); background: var(--ios-card-strong); }
+
+  /* High score chip */
+  .hi-score {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 18px;
+    background: var(--ios-card);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 0.5px solid var(--ios-border);
+    border-radius: 14px;
+    margin-bottom: 14px;
+  }
+  .hi-score .label {
+    font-size: 13px;
+    color: var(--ios-label-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+  }
+  .hi-score .val {
+    font-size: 22px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--ios-yellow);
+  }
+
+  /* ============ GAME HUD ============ */
+  #game {
+    padding-top: var(--safe-top);
+  }
+
+  .race-hud {
+    padding: 8px 16px 12px;
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  .island {
+    flex: 1;
+    background: #000;
+    border: 0.5px solid rgba(255,255,255,0.08);
+    border-radius: 22px;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 44px;
+    box-shadow: 0 0 0 0.5px rgba(255,255,255,0.05) inset;
+  }
+  .island .lap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .island .lap .k { font-size: 10px; color: var(--ios-label-secondary); text-transform: uppercase; letter-spacing: 1px; font-weight: 600;}
+  .island .lap .v { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+
+  .island .pos {
+    margin-left: auto;
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+  }
+  .island .pos .num { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .island .pos .ord { font-size: 11px; color: var(--ios-label-secondary); font-weight: 600; }
+
+  .island .tick {
+    width: 8px; height: 8px;
+    background: var(--ios-red);
+    border-radius: 50%;
+    animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .timer-box {
+    background: #000;
+    border: 0.5px solid rgba(255,255,255,0.08);
+    border-radius: 18px;
+    padding: 8px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 78px;
+  }
+  .timer-box .label { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: var(--ios-label-secondary); font-weight: 600; }
+  .timer-box .value { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  /* Track view */
+  .track-view {
+    flex: 1;
+    position: relative;
+    margin: 8px 16px;
+    border-radius: 28px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #0e1e25 0%, #050a0c 100%);
+    border: 0.5px solid var(--ios-border);
+    min-height: 180px;
+  }
+
+  .track-bg {
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(90deg, transparent, transparent 38px, rgba(255,255,255,0.08) 38px, rgba(255,255,255,0.08) 42px),
+      repeating-linear-gradient(0deg, transparent, transparent 24px, rgba(255,255,255,0.04) 24px, rgba(255,255,255,0.04) 25px);
+  }
+  .track-glow {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 80% at 50% 50%, rgba(0, 199, 183, 0.25), transparent 70%);
+  }
+
+  .pit-lane {
+    position: absolute;
+    bottom: 16px;
+    left: 16px;
+    right: 16px;
+    height: 64px;
+    background: rgba(255,255,255,0.04);
+    border: 0.5px dashed rgba(255,255,255,0.2);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    overflow: hidden;
+  }
+  .pit-lane::before {
+    content: 'PIT LANE';
+    position: absolute;
+    top: 4px;
+    left: 12px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: rgba(255,255,255,0.3);
+  }
+
+  .car {
+    position: absolute;
+    bottom: 24px;
+    left: 32px;
+    font-size: 36px;
+    transition: transform 0.6s var(--spring), left 1.2s var(--spring);
+    transform-origin: center;
+    filter: drop-shadow(0 4px 12px rgba(0,199,183,0.4));
+  }
+  .car.in-pit { animation: pitWiggle 0.4s ease-in-out infinite; }
+  @keyframes pitWiggle {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-2px); }
+  }
+
+  /* Track stats overlay */
+  .track-stats {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .track-stat {
+    background: rgba(0,0,0,0.55);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 0.5px solid var(--ios-border);
+    border-radius: 12px;
+    padding: 6px 10px;
+    flex: 1;
+    text-align: center;
+  }
+  .track-stat .k { font-size: 9px; color: var(--ios-label-secondary); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+  .track-stat .v { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; margin-top: 2px;}
+  .track-stat.score .v { color: var(--ios-yellow); }
+  .track-stat.health .v { color: var(--ios-green); }
+  .track-stat.health .v.warn { color: var(--ios-orange); }
+  .track-stat.health .v.crit { color: var(--ios-red); }
+
+  /* ============ Pit Stop Panel ============ */
+  .pit-panel {
+    background: rgba(28, 28, 30, 0.8);
+    backdrop-filter: blur(40px) saturate(180%);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
+    border-top: 0.5px solid var(--ios-border);
+    padding: 12px 16px calc(8px + var(--safe-bottom));
+    border-radius: 28px 28px 0 0;
+    transition: transform 0.5s var(--spring);
+    transform: translateY(0);
+    flex-shrink: 0;
+    max-height: 60dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  .pit-panel.hidden {
+    transform: translateY(110%);
+  }
+
+  .grab {
+    width: 36px;
+    height: 5px;
+    background: rgba(255,255,255,0.3);
+    border-radius: 3px;
+    margin: 0 auto 12px;
+  }
+
+  .pit-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .pit-header .title {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .pit-timer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 69, 58, 0.15);
+    border: 0.5px solid rgba(255, 69, 58, 0.3);
+    color: var(--ios-red);
+    padding: 4px 10px 4px 8px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .pit-timer.warm {
+    background: rgba(48, 209, 88, 0.15);
+    border-color: rgba(48, 209, 88, 0.3);
+    color: var(--ios-green);
+  }
+  .pit-timer.warn {
+    background: rgba(255, 159, 10, 0.15);
+    border-color: rgba(255, 159, 10, 0.3);
+    color: var(--ios-orange);
+  }
+  .pit-timer .dot {
+    width: 6px; height: 6px;
+    background: currentColor;
+    border-radius: 50%;
+    animation: pulse 0.8s infinite;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--ios-label-secondary);
+    margin: 14px 4px 8px;
+  }
+  .section-label:first-child { margin-top: 0; }
+
+  /* Problems grid */
+  .problems {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .problem {
+    background: var(--ios-card);
+    border: 0.5px solid var(--ios-border);
+    border-radius: 14px;
+    padding: 12px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s var(--spring), border-color 0.2s ease;
+    min-height: 76px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .problem:active { transform: scale(0.96); }
+  .problem.selected {
+    border-color: var(--ios-blue);
+    background: rgba(10, 132, 255, 0.12);
+  }
+  .problem.working {
+    background: rgba(255, 159, 10, 0.08);
+    border-color: rgba(255, 159, 10, 0.4);
+    cursor: not-allowed;
+  }
+  .problem.done {
+    background: rgba(48, 209, 88, 0.1);
+    border-color: rgba(48, 209, 88, 0.4);
+    cursor: default;
+  }
+  .problem.failed {
+    background: rgba(255, 69, 58, 0.12);
+    border-color: rgba(255, 69, 58, 0.5);
+    animation: shake 0.4s;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+  }
+
+  .problem .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .problem .icon {
+    font-size: 22px;
+    line-height: 1;
+  }
+  .problem .severity {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 2px 7px;
+    border-radius: 100px;
+  }
+  .problem .severity.critical { background: rgba(255, 69, 58, 0.2); color: var(--ios-red); }
+  .problem .severity.high { background: rgba(255, 159, 10, 0.2); color: var(--ios-orange); }
+  .problem .severity.medium { background: rgba(255, 214, 10, 0.2); color: var(--ios-yellow); }
+
+  .problem .name {
+    font-size: 14px;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+  .problem .meta {
+    font-size: 11px;
+    color: var(--ios-label-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .problem .progress {
+    position: absolute;
+    bottom: 0; left: 0;
+    height: 3px;
+    background: var(--ios-orange);
+    width: 0%;
+    transition: width 0.1s linear;
+  }
+  .problem.done .progress { background: var(--ios-green); width: 100% !important; }
+  .problem.failed .progress { background: var(--ios-red); }
+
+  .problem .check {
+    position: absolute;
+    top: 10px; right: 10px;
+    width: 20px; height: 20px;
+    background: var(--ios-green);
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 11px;
+    color: white;
+    font-weight: 900;
+    opacity: 0;
+    transform: scale(0);
+    transition: all 0.3s var(--spring);
+  }
+  .problem.done .check { opacity: 1; transform: scale(1); }
+
+  /* Workers list */
+  .workers {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 0 -4px;
+    padding: 0 4px;
+  }
+  .worker {
+    background: var(--ios-card);
+    border: 0.5px solid var(--ios-border);
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: transform 0.2s var(--spring), background 0.2s ease, border-color 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .worker:active { transform: scale(0.98); }
+  .worker.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .worker.busy {
+    background: rgba(255, 159, 10, 0.06);
+    border-color: rgba(255, 159, 10, 0.3);
+  }
+  .worker.cold {
+    background: rgba(100, 210, 255, 0.05);
+  }
+  .worker.warm-glow {
+    background: rgba(48, 209, 88, 0.06);
+  }
+  .worker.failed {
+    background: rgba(255, 69, 58, 0.08);
+    border-color: rgba(255, 69, 58, 0.3);
+  }
+
+  .worker .avatar {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #2c2c2e, #1c1c1e);
+    display: grid; place-items: center;
+    font-size: 18px;
+    flex-shrink: 0;
+    border: 0.5px solid rgba(255,255,255,0.1);
+  }
+  .worker .info { flex: 1; min-width: 0; }
+  .worker .fn-name {
+    font-size: 14px;
+    font-weight: 600;
+    font-family: ui-monospace, "SF Mono", Menaco, monospace;
+    color: var(--ios-cyan);
+    letter-spacing: -0.2px;
+  }
+  .worker .fn-meta {
+    font-size: 11px;
+    color: var(--ios-label-secondary);
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .worker .badge-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 100px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+  }
+  .badge-status.cold { background: rgba(100, 210, 255, 0.15); color: var(--ios-teal); }
+  .badge-status.warm { background: rgba(48, 209, 88, 0.15); color: var(--ios-green); }
+  .badge-status.busy { background: rgba(255, 159, 10, 0.15); color: var(--ios-orange); }
+  .badge-status.error { background: rgba(255, 69, 58, 0.15); color: var(--ios-red); }
+
+  .worker .progress-ring {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: rgba(255, 159, 10, 0.6);
+    width: 0%;
+    transition: width 0.1s linear;
+  }
+
+  .worker .timer-pill {
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--ios-label-secondary);
+    flex-shrink: 0;
+  }
+
+  /* ============ Toast ============ */
+  .toast-container {
+    position: absolute;
+    top: calc(60px + var(--safe-top));
+    left: 16px; right: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 100;
+  }
+  .toast {
+    background: rgba(28, 28, 30, 0.92);
+    backdrop-filter: blur(30px);
+    -webkit-backdrop-filter: blur(30px);
+    border: 0.5px solid var(--ios-border);
+    border-radius: 16px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    animation: toastIn 0.4s var(--spring), toastOut 0.4s var(--spring) forwards;
+    animation-delay: 0s, 2.4s;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+  }
+  @keyframes toastIn {
+    from { transform: translateY(-30px) scale(0.9); opacity: 0; }
+    to { transform: translateY(0) scale(1); opacity: 1; }
+  }
+  @keyframes toastOut {
+    from { transform: translateY(0); opacity: 1; }
+    to { transform: translateY(-20px); opacity: 0; }
+  }
+  .toast-icon {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    display: grid; place-items: center;
+    flex-shrink: 0;
+    font-size: 14px;
+  }
+  .toast-icon.success { background: var(--ios-green); }
+  .toast-icon.error { background: var(--ios-red); }
+  .toast-icon.warn { background: var(--ios-orange); }
+  .toast-icon.info { background: var(--ios-blue); }
+  .toast-text { flex: 1; font-size: 14px; font-weight: 500; }
+  .toast-text .sub {
+    display: block;
+    font-size: 12px;
+    color: var(--ios-label-secondary);
+    font-weight: 400;
+    margin-top: 1px;
+  }
+
+  /* ============ Game Over Sheet ============ */
+  #gameOver {
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    padding: 0;
+    justify-content: flex-end;
+  }
+
+  .end-sheet {
+    background: rgba(28, 28, 30, 0.98);
+    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: blur(40px);
+    border-top: 0.5px solid var(--ios-border);
+    border-radius: 32px 32px 0 0;
+    padding: 16px 20px calc(20px + var(--safe-bottom));
+    transform: translateY(100%);
+    transition: transform 0.5s var(--spring);
+  }
+  #gameOver.active .end-sheet { transform: translateY(0); }
+
+  .end-emoji {
+    font-size: 64px;
+    text-align: center;
+    margin: 8px 0 12px;
+  }
+  .end-title {
+    text-align: center;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.6px;
+    margin-bottom: 4px;
+  }
+  .end-subtitle {
+    text-align: center;
+    font-size: 15px;
+    color: var(--ios-label-secondary);
+    margin-bottom: 24px;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .stat-card {
+    background: var(--ios-card);
+    border: 0.5px solid var(--ios-border);
+    border-radius: 16px;
+    padding: 14px;
+  }
+  .stat-card .k {
+    font-size: 11px;
+    color: var(--ios-label-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    font-weight: 600;
+  }
+  .stat-card .v {
+    font-size: 26px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    margin-top: 4px;
+    letter-spacing: -0.5px;
+  }
+  .stat-card.score .v { color: var(--ios-yellow); }
+  .stat-card.success .v { color: var(--ios-green); }
+  .stat-card.fastest .v { color: var(--ios-cyan); }
+  .stat-card.failed .v { color: var(--ios-red); }
+
+  .end-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  /* Hidden helper */
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <span class="time" id="clockTime">9:41</span>
+    <div class="icons">
+      <svg viewBox="0 0 18 12" aria-hidden="true"><path d="M2 9h2v2H2zM6 6h2v5H6zM10 3h2v8h-2zM14 0h2v11h-2z"/></svg>
+      <svg viewBox="0 0 16 12" aria-hidden="true"><path d="M8 4.5c1.7 0 3.3.7 4.5 1.8l1.4-1.4C12.3 3.3 10.2 2.5 8 2.5S3.7 3.3 2.1 4.9l1.4 1.4C4.7 5.2 6.3 4.5 8 4.5zm0-4c2.6 0 5.1 1 7 2.9L16.4 2C14.1-.3 11.1-1.5 8-1.5S1.9-.3-.4 2L1 3.4C2.9 1.5 5.4.5 8 .5z" transform="translate(0 2)"/></svg>
+      <div class="battery"><div class="level"></div></div>
+    </div>
+  </div>
+
+  <!-- ============ MENU ============ -->
+  <div class="screen active" id="menu">
+    <div class="menu-hero">
+      <div class="badge">
+        <span class="badge-dot">⚡</span>
+        Powered by Netlify Functions
+      </div>
+      <h1 class="menu-title">Serverless<br><em>Pit Stop</em></h1>
+      <p class="menu-sub">Déployez vos mécaniciens-fonctions et survivez à 5 tours d'arrêts au stand. Chaque seconde compte.</p>
+
+      <div class="info-list">
+        <div class="info-row">
+          <div class="info-icon orange">🛞</div>
+          <div>
+            <div class="info-text"><strong>Diagnostic ultra-rapide</strong></div>
+            <div class="info-meta">Pneus, aileron, moteur, fuel</div>
+          </div>
+        </div>
+        <div class="info-row">
+          <div class="info-icon blue">⚙️</div>
+          <div>
+            <div class="info-text"><strong>Cold start vs Warm</strong></div>
+            <div class="info-meta">Réutilisez vos workers</div>
+          </div>
+        </div>
+        <div class="info-row">
+          <div class="info-icon red">⏱️</div>
+          <div>
+            <div class="info-text"><strong>Timeout = 500</strong></div>
+            <div class="info-meta">Function lente = course perdue</div>
+          </div>
+        </div>
+        <div class="info-row">
+          <div class="info-icon green">🏁</div>
+          <div>
+            <div class="info-text"><strong>Sub-2-second pit</strong></div>
+            <div class="info-meta">Le saint Graal de la F1</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hi-score">
+        <span class="label">Meilleur score</span>
+        <span class="val" id="hiScore">0</span>
+      </div>
+    </div>
+
+    <div class="menu-actions">
+      <button class="btn-primary" onclick="Game.start()">Démarrer la course →</button>
+      <button class="btn-secondary" onclick="Game.howTo()">Comment jouer</button>
+    </div>
+  </div>
+
+  <!-- ============ GAME ============ -->
+  <div class="screen" id="game">
+    <div class="race-hud">
+      <div class="island">
+        <span class="tick"></span>
+        <div class="lap">
+          <span class="k">Lap</span>
+          <span class="v"><span id="lapNow">1</span> / <span id="lapTotal">5</span></span>
+        </div>
+        <div class="pos">
+          <span class="num" id="posNum">P3</span>
+        </div>
+      </div>
+      <div class="timer-box">
+        <span class="label">Race</span>
+        <span class="value" id="raceTime">0:00</span>
+      </div>
+    </div>
+
+    <div class="track-view">
+      <div class="track-bg"></div>
+      <div class="track-glow"></div>
+      <div class="track-stats">
+        <div class="track-stat score">
+          <div class="k">Score</div>
+          <div class="v" id="scoreVal">0</div>
+        </div>
+        <div class="track-stat health">
+          <div class="k">Health</div>
+          <div class="v" id="healthVal">100%</div>
+        </div>
+        <div class="track-stat">
+          <div class="k">Stops</div>
+          <div class="v" id="stopsVal">0</div>
+        </div>
+      </div>
+      <div class="pit-lane">
+        <div class="car" id="car">🏎️</div>
+      </div>
+    </div>
+
+    <!-- Pit Stop Panel -->
+    <div class="pit-panel hidden" id="pitPanel">
+      <div class="grab"></div>
+      <div class="pit-header">
+        <span class="title">Pit Stop</span>
+        <span class="pit-timer" id="pitTimer">
+          <span class="dot"></span>
+          <span id="pitTimerVal">0.00s</span>
+        </span>
+      </div>
+
+      <div class="section-label">Problèmes détectés</div>
+      <div class="problems" id="problems"></div>
+
+      <div class="section-label">Worker functions disponibles</div>
+      <div class="workers" id="workers"></div>
+    </div>
+  </div>
+
+  <!-- ============ GAME OVER ============ -->
+  <div class="screen" id="gameOver">
+    <div style="flex:1"></div>
+    <div class="end-sheet">
+      <div class="end-emoji" id="endEmoji">🏆</div>
+      <div class="end-title" id="endTitle">Course terminée</div>
+      <div class="end-subtitle" id="endSubtitle">Belle performance, pilote</div>
+
+      <div class="stats-grid">
+        <div class="stat-card score">
+          <div class="k">Score final</div>
+          <div class="v" id="endScore">0</div>
+        </div>
+        <div class="stat-card fastest">
+          <div class="k">Pit le + rapide</div>
+          <div class="v" id="endFastest">—</div>
+        </div>
+        <div class="stat-card success">
+          <div class="k">Réussis</div>
+          <div class="v" id="endSuccess">0</div>
+        </div>
+        <div class="stat-card failed">
+          <div class="k">Erreurs 500</div>
+          <div class="v" id="endFailed">0</div>
+        </div>
+      </div>
+
+      <div class="end-actions">
+        <button class="btn-primary" onclick="Game.start()">Rejouer</button>
+        <button class="btn-secondary" onclick="Game.toMenu()">Menu principal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-container" id="toasts"></div>
+</div>
+
+<script>
+/* ===========================================================
+   SERVERLESS PIT STOP — Game Engine
+   =========================================================== */
+
+const PROBLEM_TYPES = [
+  { id: 'tire',   icon: '🛞', name: 'Pneus usés',     fnNeeded: 'tire',   baseTime: 1.6 },
+  { id: 'wing',   icon: '🦅', name: 'Aileron cassé',  fnNeeded: 'aero',   baseTime: 2.0 },
+  { id: 'engine', icon: '⚙️', name: 'Moteur surchauffé', fnNeeded: 'engine', baseTime: 2.4 },
+  { id: 'fuel',   icon: '⛽', name: 'Réservoir vide',  fnNeeded: 'fuel',   baseTime: 1.8 },
+  { id: 'brakes', icon: '🛑', name: 'Freins fumants', fnNeeded: 'brake',  baseTime: 1.4 },
+];
+
+const WORKERS_TEMPLATE = [
+  { fn: 'tire-swap',   spec: 'tire',   icon: '🔧', desc: 'changeur de pneus' },
+  { fn: 'aero-fix',    spec: 'aero',   icon: '🪛', desc: 'réparation aérodynamique' },
+  { fn: 'engine-diag', spec: 'engine', icon: '🔩', desc: 'diagnostic moteur' },
+  { fn: 'fuel-pump',   spec: 'fuel',   icon: '⛽', desc: 'remplissage' },
+  { fn: 'brake-cool',  spec: 'brake',  icon: '🧊', desc: 'refroidissement freins' },
+  { fn: 'utility-bot', spec: '*',      icon: '🤖', desc: 'multi-tâches (lent)' },
+];
+
+const CONFIG = {
+  TOTAL_LAPS: 5,
+  PIT_TIMEOUT: 12, // seconds before timeout = 500
+  STOP_INTERVAL: [9, 14], // seconds between pit stops
+  ERROR_RATE: 0.08, // 8% chance of 500 error
+  COLD_PENALTY: 1.6, // multiplier for cold start
+  WILD_PENALTY: 1.8, // multiplier for wrong specialty
+  SUB_2_BONUS: 500,
+  PIT_BASE_REWARD: 100,
+};
+
+const Game = {
+  state: null,
+  rafId: null,
+
+  start() {
+    this.state = {
+      running: true,
+      lap: 1,
+      score: 0,
+      health: 100,
+      stops: 0,
+      successes: 0,
+      failures: 0,
+      raceStartedAt: performance.now(),
+      raceTime: 0,
+      nextPitStopAt: this.randomBetween(CONFIG.STOP_INTERVAL[0], CONFIG.STOP_INTERVAL[1]),
+      inPitStop: false,
+      currentPitStop: null,
+      workers: this.spawnWorkers(),
+      fastestPit: null,
+      pendingProblem: null,
+    };
+    UI.show('game');
+    UI.renderWorkers();
+    UI.updateHUD();
+    this.loop();
+  },
+
+  spawnWorkers() {
+    return WORKERS_TEMPLATE.map((w, i) => ({
+      id: 'w' + i,
+      ...w,
+      status: 'cold', // cold | warm | busy | error
+      assignedTo: null,
+      taskStartedAt: null,
+      taskDuration: null,
+      lastUsedAt: null,
+      coolingTimer: null,
+    }));
+  },
+
+  randomBetween(a, b) {
+    return a + Math.random() * (b - a);
+  },
+
+  loop() {
+    if (!this.state || !this.state.running) return;
+    const now = performance.now();
+    this.state.raceTime = (now - this.state.raceStartedAt) / 1000;
+
+    // Update HUD
+    UI.updateHUD();
+
+    // Handle pit stop trigger
+    if (!this.state.inPitStop && this.state.raceTime >= this.state.nextPitStopAt && this.state.lap <= CONFIG.TOTAL_LAPS) {
+      this.beginPitStop();
+    }
+
+    // Update active workers
+    this.tickWorkers(now);
+
+    // Update active pit stop
+    if (this.state.inPitStop) {
+      this.tickPitStop(now);
+    }
+
+    this.rafId = requestAnimationFrame(() => this.loop());
+  },
+
+  tickWorkers(now) {
+    let needsRender = false;
+    for (const w of this.state.workers) {
+      if (w.status === 'busy' && w.taskStartedAt) {
+        const elapsed = (now - w.taskStartedAt) / 1000;
+        const progress = Math.min(elapsed / w.taskDuration, 1);
+        UI.updateWorkerProgress(w.id, progress * 100);
+
+        if (progress >= 1) {
+          // Task complete
+          this.completeTask(w);
+          needsRender = true;
+        }
+      }
+      // Auto-cool warm functions over time during pit stop (unused)
+      if (w.status === 'warm' && w.lastUsedAt && (now - w.lastUsedAt) > 8000) {
+        w.status = 'cold';
+        needsRender = true;
+      }
+    }
+    if (needsRender) UI.renderWorkers();
+  },
+
+  beginPitStop() {
+    const numProblems = 2 + Math.floor(Math.random() * 2); // 2-3 problems
+    const shuffled = [...PROBLEM_TYPES].sort(() => Math.random() - 0.5).slice(0, numProblems);
+
+    const problems = shuffled.map((p, i) => ({
+      id: 'p' + i,
+      ...p,
+      status: 'pending', // pending | working | done | failed
+      assignedWorker: null,
+      duration: null,
+      severity: ['critical', 'high', 'medium'][Math.floor(Math.random() * 3)],
+    }));
+
+    this.state.currentPitStop = {
+      startedAt: performance.now(),
+      problems,
+      complete: false,
+      wasFailure: false,
+    };
+    this.state.inPitStop = true;
+    this.state.pendingProblem = null;
+
+    // Move car into pit
+    UI.parkCar();
+    UI.renderProblems();
+    UI.showPitPanel();
+    UI.toast('info', 'Voiture aux stands', 'Assignez vos workers — vite !');
+  },
+
+  tickPitStop(now) {
+    const ps = this.state.currentPitStop;
+    if (!ps) return;
+    const elapsed = (now - ps.startedAt) / 1000;
+    UI.updatePitTimer(elapsed);
+
+    // Check timeout
+    if (elapsed > CONFIG.PIT_TIMEOUT && !ps.complete) {
+      const stillPending = ps.problems.some(p => p.status !== 'done');
+      if (stillPending) {
+        // Mark all pending as failed
+        ps.problems.forEach(p => {
+          if (p.status !== 'done') p.status = 'failed';
+        });
+        UI.renderProblems();
+        UI.toast('error', 'Function timeout — 500', 'L\'arrêt a dépassé la limite');
+        this.endPitStop(false);
+        return;
+      }
+    }
+
+    // Check if all done
+    if (!ps.complete) {
+      const allDone = ps.problems.every(p => p.status === 'done');
+      if (allDone) {
+        this.endPitStop(true);
+      }
+    }
+  },
+
+  selectProblem(problemId) {
+    if (!this.state.inPitStop) return;
+    const p = this.state.currentPitStop.problems.find(x => x.id === problemId);
+    if (!p || p.status !== 'pending') return;
+
+    if (this.state.pendingProblem === problemId) {
+      this.state.pendingProblem = null;
+    } else {
+      this.state.pendingProblem = problemId;
+    }
+    UI.renderProblems();
+  },
+
+  assignWorker(workerId) {
+    if (!this.state.inPitStop) return;
+    if (!this.state.pendingProblem) {
+      UI.toast('warn', 'Sélectionnez d\'abord un problème', 'Tapez sur une carte rouge');
+      return;
+    }
+    const w = this.state.workers.find(x => x.id === workerId);
+    const p = this.state.currentPitStop.problems.find(x => x.id === this.state.pendingProblem);
+
+    if (!w || !p) return;
+    if (w.status === 'busy' || w.status === 'error') return;
+
+    // Calculate task duration
+    const wrongSpec = w.spec !== '*' && w.spec !== p.fnNeeded;
+    const isCold = w.status === 'cold';
+
+    let duration = p.baseTime;
+    if (wrongSpec) duration *= CONFIG.WILD_PENALTY;
+    if (isCold) duration *= CONFIG.COLD_PENALTY;
+    if (w.spec === '*' && w.spec !== p.fnNeeded) duration *= 1.3;
+
+    // Maybe fail (random 500)
+    const willFail = Math.random() < CONFIG.ERROR_RATE && isCold;
+
+    p.status = 'working';
+    p.assignedWorker = w.id;
+    p.duration = duration;
+
+    w.status = 'busy';
+    w.assignedTo = p.id;
+    w.taskStartedAt = performance.now();
+    w.taskDuration = duration;
+    w.willFail = willFail;
+
+    this.state.pendingProblem = null;
+    UI.renderProblems();
+    UI.renderWorkers();
+  },
+
+  completeTask(worker) {
+    const p = this.state.currentPitStop?.problems.find(x => x.id === worker.assignedTo);
+    if (!p) return;
+
+    if (worker.willFail) {
+      // 500 error
+      p.status = 'failed';
+      worker.status = 'error';
+      worker.willFail = false;
+      worker.assignedTo = null;
+      worker.taskStartedAt = null;
+      UI.toast('error', `${worker.fn}: 500 Internal Error`, 'Cold start raté — santé -20');
+      this.state.health = Math.max(0, this.state.health - 20);
+
+      // After 2s, recover worker as cold
+      setTimeout(() => {
+        if (worker.status === 'error') {
+          worker.status = 'cold';
+          UI.renderWorkers();
+        }
+      }, 2200);
+
+      // Try to mark this stop as failed
+      this.endPitStop(false);
+      return;
+    }
+
+    p.status = 'done';
+    worker.status = 'warm';
+    worker.lastUsedAt = performance.now();
+    worker.assignedTo = null;
+    worker.taskStartedAt = null;
+    UI.updateWorkerProgress(worker.id, 0);
+  },
+
+  endPitStop(success) {
+    const ps = this.state.currentPitStop;
+    if (!ps || ps.complete) return;
+    ps.complete = true;
+
+    const elapsed = (performance.now() - ps.startedAt) / 1000;
+    this.state.stops++;
+
+    if (success) {
+      this.state.successes++;
+      let reward = CONFIG.PIT_BASE_REWARD;
+      let bonus = 0;
+      if (elapsed < 2.0) {
+        bonus = CONFIG.SUB_2_BONUS;
+        UI.toast('success', `Sub-2-second! +${bonus}`, `${elapsed.toFixed(2)}s — perfection`);
+      } else if (elapsed < 3.5) {
+        bonus = 200;
+        UI.toast('success', `Pit propre! +${reward + bonus}`, `${elapsed.toFixed(2)}s`);
+      } else {
+        UI.toast('success', `Pit terminé +${reward}`, `${elapsed.toFixed(2)}s — peut mieux faire`);
+      }
+      this.state.score += reward + bonus;
+      if (!this.state.fastestPit || elapsed < this.state.fastestPit) {
+        this.state.fastestPit = elapsed;
+      }
+    } else {
+      this.state.failures++;
+      this.state.health = Math.max(0, this.state.health - 15);
+    }
+
+    setTimeout(() => {
+      UI.hidePitPanel();
+      UI.unparkCar();
+      this.state.inPitStop = false;
+      this.state.currentPitStop = null;
+      this.state.lap++;
+      this.state.nextPitStopAt = this.state.raceTime + this.randomBetween(CONFIG.STOP_INTERVAL[0], CONFIG.STOP_INTERVAL[1]);
+
+      if (this.state.lap > CONFIG.TOTAL_LAPS || this.state.health <= 0) {
+        this.endRace();
+      } else {
+        UI.toast('info', `Lap ${this.state.lap}/${CONFIG.TOTAL_LAPS}`, 'En piste !');
+      }
+    }, 1400);
+  },
+
+  endRace() {
+    this.state.running = false;
+    cancelAnimationFrame(this.rafId);
+
+    // Save high score
+    const prev = parseInt(localStorage.getItem('sps_hiscore') || '0', 10);
+    if (this.state.score > prev) {
+      localStorage.setItem('sps_hiscore', this.state.score);
+    }
+
+    UI.showGameOver(this.state);
+  },
+
+  toMenu() {
+    UI.show('menu');
+    UI.refreshHiScore();
+  },
+
+  howTo() {
+    UI.toast('info', 'Comment jouer',
+      '1. Touchez un problème  2. Touchez un worker  3. Surveillez les timeouts');
+  },
+};
+
+/* ===========================================================
+   UI Layer
+   =========================================================== */
+
+const UI = {
+  show(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+  },
+
+  refreshHiScore() {
+    document.getElementById('hiScore').textContent = localStorage.getItem('sps_hiscore') || '0';
+  },
+
+  updateHUD() {
+    if (!Game.state) return;
+    document.getElementById('lapNow').textContent = Math.min(Game.state.lap, CONFIG.TOTAL_LAPS);
+    document.getElementById('raceTime').textContent = this.formatTime(Game.state.raceTime);
+    document.getElementById('scoreVal').textContent = Game.state.score.toLocaleString('fr-FR');
+    document.getElementById('stopsVal').textContent = Game.state.stops;
+
+    const h = Game.state.health;
+    const hVal = document.getElementById('healthVal');
+    hVal.textContent = h + '%';
+    hVal.className = 'v ' + (h > 60 ? '' : h > 30 ? 'warn' : 'crit');
+
+    // Position drift based on score
+    const pos = Math.max(1, Math.min(8, 5 - Math.floor(Game.state.score / 600) + Math.floor(Game.state.failures * 1.5)));
+    document.getElementById('posNum').textContent = 'P' + pos;
+  },
+
+  formatTime(s) {
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return `${m}:${sec.toString().padStart(2, '0')}`;
+  },
+
+  parkCar() {
+    const car = document.getElementById('car');
+    car.style.left = '50%';
+    car.style.transform = 'translateX(-50%)';
+    car.classList.add('in-pit');
+  },
+
+  unparkCar() {
+    const car = document.getElementById('car');
+    car.classList.remove('in-pit');
+    car.style.left = 'calc(100% + 60px)';
+    setTimeout(() => {
+      car.style.transition = 'none';
+      car.style.left = '-60px';
+      setTimeout(() => {
+        car.style.transition = '';
+        car.style.left = '32px';
+        car.style.transform = '';
+      }, 60);
+    }, 800);
+  },
+
+  showPitPanel() {
+    document.getElementById('pitPanel').classList.remove('hidden');
+  },
+
+  hidePitPanel() {
+    document.getElementById('pitPanel').classList.add('hidden');
+  },
+
+  updatePitTimer(elapsed) {
+    const el = document.getElementById('pitTimer');
+    document.getElementById('pitTimerVal').textContent = elapsed.toFixed(2) + 's';
+    el.classList.remove('warm', 'warn');
+    if (elapsed < 2) el.classList.add('warm');
+    else if (elapsed < 8) el.classList.add('warn');
+  },
+
+  renderProblems() {
+    const container = document.getElementById('problems');
+    if (!Game.state.currentPitStop) {
+      container.innerHTML = '';
+      return;
+    }
+    container.innerHTML = Game.state.currentPitStop.problems.map(p => {
+      const cls = ['problem'];
+      if (p.status === 'working') cls.push('working');
+      if (p.status === 'done') cls.push('done');
+      if (p.status === 'failed') cls.push('failed');
+      if (Game.state.pendingProblem === p.id) cls.push('selected');
+
+      const meta = p.status === 'working'
+        ? `${p.duration?.toFixed(1)}s exec`
+        : p.status === 'done' ? 'OK 200'
+        : p.status === 'failed' ? 'ERR 500'
+        : `~${p.baseTime.toFixed(1)}s`;
+
+      return `
+        <div class="${cls.join(' ')}" onclick="Game.selectProblem('${p.id}')">
+          <div class="head">
+            <span class="icon">${p.icon}</span>
+            <span class="severity ${p.severity}">${p.severity === 'critical' ? 'crit' : p.severity === 'high' ? 'high' : 'med'}</span>
+          </div>
+          <div class="name">${p.name}</div>
+          <div class="meta">${meta}</div>
+          ${p.status === 'working' ? `<div class="progress" id="prog-${p.id}"></div>` : ''}
+          <div class="check">✓</div>
+        </div>
+      `;
+    }).join('');
+
+    // Hook up working progress
+    setTimeout(() => {
+      Game.state.currentPitStop?.problems.forEach(p => {
+        if (p.status === 'working' && p.assignedWorker) {
+          const w = Game.state.workers.find(x => x.id === p.assignedWorker);
+          if (w && w.taskStartedAt) {
+            const elapsed = (performance.now() - w.taskStartedAt) / 1000;
+            const pct = Math.min(elapsed / w.taskDuration, 1) * 100;
+            const el = document.getElementById('prog-' + p.id);
+            if (el) el.style.width = pct + '%';
+          }
+        }
+      });
+    }, 0);
+  },
+
+  renderWorkers() {
+    const container = document.getElementById('workers');
+    container.innerHTML = Game.state.workers.map(w => {
+      const cls = ['worker'];
+      if (w.status === 'busy') cls.push('busy');
+      if (w.status === 'cold') cls.push('cold');
+      if (w.status === 'warm') cls.push('warm-glow');
+      if (w.status === 'error') cls.push('failed');
+
+      const statusBadge = {
+        cold: '<span class="badge-status cold">❄️ cold start</span>',
+        warm: '<span class="badge-status warm">🔥 warm</span>',
+        busy: '<span class="badge-status busy">⏳ executing</span>',
+        error: '<span class="badge-status error">❌ 500 error</span>',
+      }[w.status];
+
+      const timer = w.status === 'busy' && w.taskStartedAt
+        ? `<span class="timer-pill" id="t-${w.id}">${((performance.now() - w.taskStartedAt) / 1000).toFixed(1)}s</span>`
+        : '';
+
+      return `
+        <div class="${cls.join(' ')}" onclick="Game.assignWorker('${w.id}')">
+          <div class="avatar">${w.icon}</div>
+          <div class="info">
+            <div class="fn-name">${w.fn}.js</div>
+            <div class="fn-meta">${statusBadge} • ${w.desc}</div>
+          </div>
+          ${timer}
+          <div class="progress-ring" id="ring-${w.id}"></div>
+        </div>
+      `;
+    }).join('');
+  },
+
+  updateWorkerProgress(workerId, pct) {
+    const el = document.getElementById('ring-' + workerId);
+    if (el) el.style.width = pct + '%';
+    // also problem progress
+    const w = Game.state.workers.find(x => x.id === workerId);
+    if (w?.assignedTo) {
+      const pe = document.getElementById('prog-' + w.assignedTo);
+      if (pe) pe.style.width = pct + '%';
+    }
+    const t = document.getElementById('t-' + workerId);
+    if (t && w?.taskStartedAt) {
+      t.textContent = ((performance.now() - w.taskStartedAt) / 1000).toFixed(1) + 's';
+    }
+  },
+
+  toast(type, text, sub = '') {
+    const icons = { success: '✓', error: '✕', warn: '!', info: 'ⓘ' };
+    const div = document.createElement('div');
+    div.className = 'toast';
+    div.innerHTML = `
+      <div class="toast-icon ${type}">${icons[type]}</div>
+      <div class="toast-text">${text}${sub ? `<span class="sub">${sub}</span>` : ''}</div>
+    `;
+    document.getElementById('toasts').appendChild(div);
+    setTimeout(() => div.remove(), 2900);
+  },
+
+  showGameOver(state) {
+    const score = state.score;
+    const won = state.health > 0 && state.lap > CONFIG.TOTAL_LAPS;
+
+    document.getElementById('endEmoji').textContent = won ? (state.fastestPit < 2 ? '🏆' : '🏁') : '💥';
+    document.getElementById('endTitle').textContent = won
+      ? (state.fastestPit < 2 ? 'Victoire — Sub-2!' : 'Course terminée')
+      : 'Race over';
+    document.getElementById('endSubtitle').textContent = won
+      ? `${state.successes} pit stops réussis sur ${state.stops}`
+      : `Health a atteint ${state.health}% — fonctions instables`;
+
+    document.getElementById('endScore').textContent = score.toLocaleString('fr-FR');
+    document.getElementById('endFastest').textContent = state.fastestPit ? state.fastestPit.toFixed(2) + 's' : '—';
+    document.getElementById('endSuccess').textContent = state.successes;
+    document.getElementById('endFailed').textContent = state.failures;
+
+    UI.show('gameOver');
+  },
+};
+
+/* ===========================================================
+   Boot
+   =========================================================== */
+
+function tickClock() {
+  const now = new Date();
+  const h = now.getHours();
+  const m = now.getMinutes().toString().padStart(2, '0');
+  document.getElementById('clockTime').textContent = `${h}:${m}`;
+}
+tickClock();
+setInterval(tickClock, 30000);
+
+UI.refreshHiScore();
+
+// Prevent pull-to-refresh
+document.addEventListener('touchmove', e => {
+  if (e.target.closest('.workers')) return;
+  e.preventDefault();
+}, { passive: false });
+</script>
+
+</body>
+</html>

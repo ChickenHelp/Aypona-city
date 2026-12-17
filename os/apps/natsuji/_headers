@@ -1,0 +1,14 @@
+# JPC1000 · _headers fallback (used if netlify.toml isn't picked up)
+#
+# Allow iframe embedding by Aypona OS (https://ayponaphone.netlify.app/).
+# We use Content-Security-Policy: frame-ancestors instead of the legacy
+# X-Frame-Options because the latter only supports a single origin.
+
+/*
+  Content-Security-Policy: frame-ancestors 'self' https://ayponaphone.netlify.app
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: midi=(self "https://ayponaphone.netlify.app"), microphone=()
+
+/index.html
+  Cache-Control: public, max-age=300, must-revalidate

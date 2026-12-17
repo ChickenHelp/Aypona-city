@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06080F">
+<title>AyFly — Suivi de vols</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div id="map"></div>
+<div id="globe"></div>
+<div class="scanlines"></div>
+<div class="scene-tip" id="scene-tip"></div>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 24 24"><path fill="#1a0e00" d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0 0 11.5 2 1.5 1.5 0 0 0 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+    </div>
+    <div>
+      <div class="name">Ay<b>Fly</b></div>
+      <div class="tag">Flight Tracker</div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="v" id="st-flights">0</div><div class="k">Vols</div></div>
+    <div class="stat"><div class="v" id="st-km">0</div><div class="k">Km</div></div>
+    <div class="stat"><div class="v" id="st-countries">0</div><div class="k">Pays</div></div>
+    <div class="stat"><div class="v" id="st-hours">0h</div><div class="k">Heures</div></div>
+  </div>
+
+  <div class="controls">
+    <div class="seg" id="view-seg">
+      <button data-view="2d" class="on" title="Carte 2D">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3 4 5v16l5-2 6 2 5-2V3l-5 2-6-2Z"/><path d="M9 3v16M15 5v16"/></svg>
+        <span class="lbl">Carte</span>
+      </button>
+      <button data-view="3d" title="Globe 3D">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.4 4 5.6 4 9s-1.5 6.6-4 9c-2.5-2.4-4-5.6-4-9s1.5-6.6 4-9Z"/></svg>
+        <span class="lbl">Globe</span>
+      </button>
+    </div>
+    <button class="live-btn" id="live-btn" title="Avions en temps réel">
+      <span class="led"></span><span class="lbl">Live</span>
+    </button>
+  </div>
+</header>
+
+<!-- BANDEAU LIVE -->
+<div class="live-bar" id="live-bar">
+  <div><span class="lv" id="lv-count">—</span> <span class="k">avions</span></div>
+  <div class="sep"></div>
+  <div><span class="k" id="lv-status">en pause</span></div>
+  <div class="sep"></div>
+  <div class="alt-legend"><span>sol</span><span class="grad"></span><span>FL400</span></div>
+</div>
+
+<!-- PANEL -->
+<aside class="panel" id="panel">
+  <div class="grabber"></div>
+  <div class="panel-head" id="panel-head">
+    <h2>Mes vols</h2><span class="count" id="count">0</span>
+    <div class="head-actions">
+      <button class="icon-btn" id="import-btn" title="Importer JSON">&#8615;</button>
+      <button class="icon-btn" id="export-btn" title="Exporter JSON">&#8613;</button>
+      <button class="icon-btn primary" id="add-btn" title="Ajouter un vol">+</button>
+    </div>
+  </div>
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+    <input id="search-in" type="text" placeholder="Rechercher un vol, une ville…">
+  </div>
+  <div class="list" id="list"></div>
+</aside>
+
+<!-- DETAIL -->
+<section class="detail" id="detail"></section>
+
+<!-- MODAL -->
+<div class="overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-head"><h2>Nouveau vol</h2><button class="icon-btn" id="m-cancel">&#10005;</button></div>
+    <div class="modal-body">
+      <div class="two">
+        <div class="field"><label>Compagnie</label><input id="m-air" type="text" placeholder="Air France"></div>
+        <div class="field mono"><label>N&deg; de vol</label><input id="m-num" type="text" placeholder="AF006"></div>
+      </div>
+      <div class="field"><label>D&eacute;part</label><input id="m-from" list="airports-dl" placeholder="LYS · Lyon"></div>
+      <div class="swap"><button id="m-swap" title="Inverser">&#8645;</button></div>
+      <div class="field"><label>Arriv&eacute;e</label><input id="m-to" list="airports-dl" placeholder="JFK · New York"></div>
+      <div class="two">
+        <div class="field"><label>D&eacute;part (date/heure)</label><input id="m-dep" type="datetime-local"></div>
+        <div class="field"><label>Arriv&eacute;e (date/heure)</label><input id="m-arr" type="datetime-local"></div>
+      </div>
+      <div class="err" id="m-err"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="document.getElementById('m-cancel').click()">Annuler</button>
+      <button class="btn amber" id="m-add">Ajouter le vol</button>
+    </div>
+  </div>
+</div>
+
+<datalist id="airports-dl"></datalist>
+<input type="file" id="import-file" accept="application/json" style="display:none">
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/globe.gl"></script>
+<script src="js/airports.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

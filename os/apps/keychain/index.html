@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1">
+  <meta name="description" content="Gestionnaire de mots de passe chiffré pour Aypona OS — AES-256-GCM, 100% local.">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Aypona Keychain</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23007AFF'/%3E%3Cpath d='M50 28c-8 0-14 6-14 14v6h-4c-2 0-4 2-4 4v22c0 2 2 4 4 4h36c2 0 4-2 4-4V52c0-2-2-4-4-4h-4v-6c0-8-6-14-14-14zm0 6c5 0 8 3 8 8v6H42v-6c0-5 3-8 8-8z' fill='white'/%3E%3C/svg%3E">
+</head>
+<body>
+
+  <!-- =========================================================
+       ÉCRAN DE VERROUILLAGE
+       ========================================================= -->
+  <section id="lock-screen" class="screen visible">
+    <div class="lock-card">
+      <div class="app-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+
+      <h1 id="lock-title">Aypona Keychain</h1>
+      <p id="lock-subtitle">Entrez votre mot de passe maître pour déverrouiller votre coffre.</p>
+
+      <form id="unlock-form" autocomplete="off" novalidate>
+        <div class="field-group">
+          <div class="input-shell">
+            <input id="master-password" type="password" placeholder="Mot de passe maître"
+                   autocomplete="off" autocapitalize="off" spellcheck="false" required>
+            <button type="button" class="toggle-visibility" id="toggle-master-pw" aria-label="Afficher / masquer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+
+          <div id="confirm-password-field" class="input-shell hidden">
+            <input id="confirm-password" type="password" placeholder="Confirmer le mot de passe"
+                   autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button type="button" class="toggle-visibility" id="toggle-confirm-pw" aria-label="Afficher / masquer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="lock-error" class="error-msg" role="alert"></div>
+
+        <button type="submit" id="unlock-btn" class="btn btn-primary">Déverrouiller</button>
+
+        <div style="text-align:center;">
+          <button type="button" id="reset-link" class="text-link hidden">Réinitialiser le coffre</button>
+          <button type="button" id="import-link" class="text-link hidden">Importer un coffre existant</button>
+        </div>
+      </form>
+
+      <input type="file" id="lock-import-input" class="hidden-input" accept="application/json,.json">
+    </div>
+  </section>
+
+  <!-- =========================================================
+       ÉCRAN COFFRE (DASHBOARD)
+       ========================================================= -->
+  <section id="vault-screen" class="screen">
+    <header class="vault-header">
+      <h1>
+        Coffre
+        <span class="badge">Aypona OS</span>
+      </h1>
+      <div class="header-actions">
+        <button id="header-add" class="icon-btn" aria-label="Ajouter">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <button id="header-settings" class="icon-btn" aria-label="Paramètres">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="search-bar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="search-input" type="search" placeholder="Rechercher dans le coffre…" autocomplete="off">
+    </div>
+
+    <div id="entries-list" class="entries-list" aria-live="polite"></div>
+
+    <div id="empty-state" class="empty-state hidden">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      </svg>
+      <h2>Coffre vide</h2>
+      <p>Appuyez sur le « + » pour ajouter votre premier identifiant Aypona OS.</p>
+    </div>
+
+    <button id="fab-add" class="fab" aria-label="Ajouter un identifiant">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+  </section>
+
+  <!-- =========================================================
+       BACKDROP MODALES
+       ========================================================= -->
+  <div id="modal-backdrop" class="modal-backdrop" aria-hidden="true"></div>
+
+  <!-- =========================================================
+       MODALE : AJOUTER UN IDENTIFIANT
+       ========================================================= -->
+  <div id="add-modal" class="modal" role="dialog" aria-labelledby="add-modal-title" aria-modal="true">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <h2 id="add-modal-title">Nouvel identifiant</h2>
+      <button id="close-add-modal" class="modal-close" aria-label="Fermer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <form id="add-form" autocomplete="off" novalidate>
+      <div class="modal-body">
+        <div class="input-shell">
+          <input id="new-name" type="text" placeholder="Nom du service Aypona OS"
+                 autocomplete="off" spellcheck="false" required>
+        </div>
+
+        <div class="input-shell">
+          <input id="new-username" type="text" placeholder="Nom d'utilisateur ou e-mail"
+                 autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+
+        <div class="input-shell">
+          <input id="new-password" type="password" placeholder="Mot de passe"
+                 autocomplete="off" autocapitalize="off" spellcheck="false" required>
+          <button type="button" class="toggle-visibility" id="toggle-new-pw" aria-label="Afficher / masquer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+
+        <div class="generate-row">
+          <button type="button" id="generate-pw-btn" class="generate-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>
+            Générer un mot de passe fort
+          </button>
+        </div>
+
+        <div id="add-error" class="error-msg" role="alert"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- =========================================================
+       MODALE : PARAMÈTRES (export / import / verrouiller)
+       ========================================================= -->
+  <div id="settings-modal" class="modal" role="dialog" aria-labelledby="settings-modal-title" aria-modal="true">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <h2 id="settings-modal-title">Paramètres</h2>
+      <button id="close-settings-modal" class="modal-close" aria-label="Fermer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <p style="font-size:13px; color: var(--text-secondary); padding: 0 4px 4px;">
+        Le coffre est chiffré localement avec AES-256-GCM. Aucune donnée n'est jamais envoyée à un serveur.
+      </p>
+
+      <div class="sheet-list">
+        <button id="settings-export" class="sheet-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="label">Exporter le coffre chiffré</span>
+          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button id="settings-import" class="sheet-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span class="label">Importer un coffre</span>
+          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button id="settings-lock" class="sheet-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span class="label">Verrouiller maintenant</span>
+          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+
+      <p style="font-size:11px; color: var(--text-tertiary); padding: 0 4px; line-height: 1.5;">
+        ⚠️ L'export contient vos données chiffrées. Conservez-le en lieu sûr ; sans votre mot de passe maître, ni vous ni personne ne pourra le déchiffrer.
+      </p>
+    </div>
+
+    <input type="file" id="vault-import-input" class="hidden-input" accept="application/json,.json">
+  </div>
+
+  <!-- =========================================================
+       CONTAINER TOASTS
+       ========================================================= -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Module principal -->
+  <script type="module" src="assets/app.js"></script>
+</body>
+</html>

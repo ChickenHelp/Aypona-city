@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0c0a" />
+<title>AyRsoft — Comparateur IA de répliques airsoft</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0c0a; --bg2:#0f1410;
+  --glass:rgba(18,24,18,.55); --glass-2:rgba(24,30,24,.7);
+  --stroke:rgba(255,255,255,.08); --stroke-2:rgba(255,255,255,.14);
+  --amber:#ff7a1a; --amber-soft:rgba(255,122,26,.14); --amber-line:rgba(255,122,26,.45);
+  --od:#9bab63; --od-soft:rgba(155,171,99,.12);
+  --text:#e9ede6; --muted:#8b958a; --muted-2:#5e665d;
+  --red:#ff5d4d; --radius:20px;
+  --mono:'Space Mono',ui-monospace,monospace;
+  --disp:'Saira Condensed',system-ui,sans-serif;
+  --body:'Inter',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:var(--body); color:var(--text);
+  background:
+    radial-gradient(1100px 540px at 78% -8%, rgba(255,122,26,.10), transparent 60%),
+    radial-gradient(900px 600px at 8% 12%, rgba(155,171,99,.06), transparent 55%),
+    linear-gradient(180deg,var(--bg2),var(--bg) 60%);
+  background-attachment:fixed;
+  min-height:100dvh; -webkit-font-smoothing:antialiased;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+.wrap{max-width:920px;margin:0 auto;padding:22px 18px 90px}
+
+/* ---------- header ---------- */
+.top{display:flex;align-items:center;gap:13px;margin:6px 2px 24px}
+.mark{
+  width:46px;height:46px;border-radius:13px;flex:0 0 auto;position:relative;
+  background:linear-gradient(150deg,#171d16,#0c100c);
+  border:1px solid var(--stroke-2);
+  display:grid;place-items:center;overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 8px 22px rgba(0,0,0,.5);
+}
+.mark::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7px;
+  background:repeating-linear-gradient(45deg,var(--amber) 0 7px,#1a1a14 7px 14px);opacity:.9}
+.mark span{font-family:var(--disp);font-weight:700;font-size:23px;color:var(--amber);letter-spacing:.5px;margin-top:-6px}
+.title h1{font-family:var(--disp);font-weight:700;font-size:27px;letter-spacing:.6px;line-height:1}
+.title h1 b{color:var(--amber);font-weight:700}
+.title p{font-size:12.5px;color:var(--muted);margin-top:3px;letter-spacing:.2px}
+.os-back{margin-left:auto;font-size:12px;color:var(--muted);background:var(--glass);
+  border:1px solid var(--stroke);padding:8px 12px;border-radius:11px;cursor:pointer;
+  backdrop-filter:blur(12px);display:none}
+.os-back:hover{color:var(--text);border-color:var(--stroke-2)}
+
+/* ---------- panel ---------- */
+.panel{
+  background:var(--glass);border:1px solid var(--stroke);border-radius:var(--radius);
+  backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);
+  box-shadow:0 18px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.05);
+  padding:20px;
+}
+.eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:2.5px;color:var(--amber);
+  text-transform:uppercase;margin-bottom:11px;display:flex;align-items:center;gap:8px}
+.eyebrow::before{content:"";width:18px;height:2px;background:var(--amber-line)}
+
+textarea{
+  width:100%;min-height:78px;resize:vertical;background:rgba(0,0,0,.28);
+  border:1px solid var(--stroke);border-radius:13px;color:var(--text);
+  font-family:var(--body);font-size:15px;padding:13px 14px;line-height:1.5;
+}
+textarea::placeholder{color:var(--muted-2)}
+textarea:focus{outline:none;border-color:var(--amber-line);box-shadow:0 0 0 3px var(--amber-soft)}
+
+.filters{margin-top:16px;display:flex;flex-direction:column;gap:14px}
+.frow label{font-family:var(--mono);font-size:10.5px;letter-spacing:1.5px;color:var(--muted);
+  text-transform:uppercase;display:block;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:13px;padding:8px 13px;border-radius:999px;cursor:pointer;user-select:none;
+  background:rgba(255,255,255,.03);border:1px solid var(--stroke);color:var(--muted);
+  transition:.15s}
+.chip:hover{color:var(--text);border-color:var(--stroke-2)}
+.chip[aria-pressed="true"]{background:var(--amber-soft);border-color:var(--amber-line);color:var(--amber)}
+.chip.od[aria-pressed="true"]{background:var(--od-soft);border-color:rgba(155,171,99,.4);color:var(--od)}
+
+.budget{display:flex;align-items:center;gap:14px}
+.budget input[type=range]{flex:1;accent-color:var(--amber);height:4px}
+.budget .val{font-family:var(--mono);font-size:15px;color:var(--amber);min-width:78px;text-align:right}
+
+.go{margin-top:18px;width:100%;border:none;cursor:pointer;border-radius:14px;
+  font-family:var(--disp);font-weight:700;font-size:18px;letter-spacing:1px;text-transform:uppercase;
+  color:#120a02;background:linear-gradient(180deg,#ff9647,var(--amber));padding:15px;
+  box-shadow:0 10px 28px rgba(255,122,26,.32);transition:.15s}
+.go:hover{filter:brightness(1.06)}
+.go:active{transform:translateY(1px)}
+.go:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(.4)}
+
+/* ---------- results ---------- */
+#out{margin-top:22px;display:flex;flex-direction:column;gap:16px}
+.synth{font-size:14.5px;color:var(--muted);line-height:1.6;padding:0 2px}
+.synth b{color:var(--text);font-weight:600}
+
+.rep{padding:18px;position:relative;overflow:hidden}
+.rep .rank{position:absolute;top:14px;right:16px;font-family:var(--mono);font-size:11px;
+  color:var(--muted-2);letter-spacing:1px}
+.rep h3{font-family:var(--disp);font-weight:700;font-size:22px;letter-spacing:.4px;line-height:1.1;padding-right:46px}
+.rep .brand{font-family:var(--mono);font-size:11px;letter-spacing:1.5px;color:var(--od);
+  text-transform:uppercase;margin-top:3px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 14px}
+.tag{font-size:11px;font-family:var(--mono);letter-spacing:.5px;padding:4px 9px;border-radius:7px;
+  background:rgba(255,255,255,.04);border:1px solid var(--stroke);color:var(--muted)}
+.tag.price{color:var(--amber);border-color:var(--amber-line);background:var(--amber-soft)}
+
+/* energy gauge */
+.gauge{margin:0 0 14px}
+.gauge .glabel{display:flex;justify-content:space-between;font-family:var(--mono);
+  font-size:11px;color:var(--muted);letter-spacing:1px;margin-bottom:6px}
+.gauge .glabel b{color:var(--text)}
+.bar{height:8px;border-radius:6px;background:rgba(255,255,255,.06);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:6px;
+  background:linear-gradient(90deg,var(--od),var(--amber))}
+.bar .ref{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--red);opacity:.85}
+.bar .ref::after{content:"2 J";position:absolute;top:-15px;left:50%;transform:translateX(-50%);
+  font-family:var(--mono);font-size:8.5px;color:var(--red);white-space:nowrap}
+
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:4px}
+.col h4{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;
+  margin-bottom:7px;color:var(--muted)}
+.col.pro h4{color:var(--od)} .col.con h4{color:var(--red)}
+.col li{list-style:none;font-size:13px;line-height:1.5;padding-left:15px;position:relative;color:var(--text);margin-bottom:4px}
+.col.pro li::before{content:"+";position:absolute;left:0;color:var(--od);font-weight:700}
+.col.con li::before{content:"–";position:absolute;left:0;color:var(--red);font-weight:700}
+
+.legal{margin-top:14px;font-size:12.5px;line-height:1.55;color:var(--muted);
+  background:rgba(255,93,77,.06);border:1px solid rgba(255,93,77,.18);border-radius:11px;padding:11px 13px}
+.legal b{color:var(--red)}
+.buy{margin-top:12px;display:flex;flex-wrap:wrap;gap:7px}
+.buy a,.buy span{font-size:12px;font-family:var(--mono);color:var(--text);text-decoration:none;
+  background:rgba(255,255,255,.04);border:1px solid var(--stroke);padding:6px 11px;border-radius:8px}
+.buy a:hover{border-color:var(--amber-line);color:var(--amber)}
+
+/* sub sections */
+.subhead{font-family:var(--disp);font-weight:700;font-size:21px;letter-spacing:.5px;margin:6px 2px -2px;display:flex;align-items:center;gap:10px}
+.subhead em{font-family:var(--mono);font-size:11px;font-style:normal;color:var(--muted);letter-spacing:1px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.item{padding:14px}
+.item .cat{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--amber);margin-bottom:5px}
+.item .nm{font-weight:600;font-size:14.5px;margin-bottom:4px}
+.item .why{font-size:12.5px;color:var(--muted);line-height:1.5}
+.item .pr{font-family:var(--mono);font-size:12px;color:var(--od);margin-top:7px}
+
+.tips{padding:16px}
+.tips li{list-style:none;font-size:13px;line-height:1.6;color:var(--muted);padding-left:22px;position:relative;margin-bottom:7px}
+.tips li::before{content:"§";position:absolute;left:0;top:0;color:var(--amber);font-family:var(--mono)}
+.tips li:last-child{margin-bottom:0}
+
+.foot{text-align:center;font-size:11px;color:var(--muted-2);font-family:var(--mono);letter-spacing:.5px;margin-top:28px;line-height:1.7}
+
+/* view toggle */
+.viewtog{display:inline-flex;gap:3px;padding:3px;border-radius:11px;background:rgba(0,0,0,.32);
+  border:1px solid var(--stroke);margin:0 2px 2px}
+.viewtog button{font-family:var(--mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;
+  color:var(--muted);background:none;border:none;cursor:pointer;padding:8px 16px;border-radius:8px;transition:.15s}
+.viewtog button:hover{color:var(--text)}
+.viewtog button[aria-pressed="true"]{background:var(--amber-soft);color:var(--amber)}
+
+/* comparison table */
+.cmp{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--radius);
+  border:1px solid var(--stroke);background:var(--glass);
+  backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);
+  box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.cmp table{border-collapse:collapse;width:100%;min-width:580px}
+.cmp th,.cmp td{padding:12px 13px;text-align:left;vertical-align:top;border-bottom:1px solid var(--stroke)}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:none}
+.cmp .rowlab{font-family:var(--mono);font-size:9.5px;letter-spacing:1.2px;text-transform:uppercase;
+  color:var(--muted);white-space:nowrap;position:sticky;left:0;background:#12160f;
+  border-right:1px solid var(--stroke-2);z-index:2}
+.cmp thead .rep-h{min-width:160px}
+.cmp .rep-name{font-family:var(--disp);font-weight:700;font-size:17px;letter-spacing:.3px;line-height:1.12;display:block}
+.cmp .rep-brand{font-family:var(--mono);font-size:9px;letter-spacing:1px;color:var(--od);text-transform:uppercase;margin-top:4px;display:block}
+.cmp .pill{display:inline-block;font-family:var(--mono);font-size:8.5px;letter-spacing:1px;
+  color:#120a02;background:var(--amber);padding:2px 7px;border-radius:6px;margin-bottom:7px}
+.cmp td.bestcell,.cmp th.bestcell{background:var(--amber-soft)}
+.cmp td.rowlab.bestcell{background:#12160f}
+.cmp .data{font-family:var(--mono);font-size:13px;color:var(--text)}
+.cmp td{font-size:13px;color:var(--text)}
+.cmp .plist{margin:0;padding:0}
+.cmp .plist li{list-style:none;font-size:12px;line-height:1.45;color:var(--muted);margin-bottom:4px;padding-left:12px;position:relative}
+.cmp .plist.pro li::before{content:"+";position:absolute;left:0;color:var(--od);font-weight:700}
+.cmp .plist.con li::before{content:"–";position:absolute;left:0;color:var(--red);font-weight:700}
+
+/* states */
+.loader{display:flex;flex-direction:column;align-items:center;gap:14px;padding:38px 0;color:var(--muted)}
+.scan{width:200px;height:5px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden;position:relative}
+.scan::after{content:"";position:absolute;top:0;bottom:0;width:42%;border-radius:4px;
+  background:linear-gradient(90deg,transparent,var(--amber),transparent);animation:sweep 1.1s infinite}
+@keyframes sweep{0%{left:-42%}100%{left:100%}}
+.loader p{font-family:var(--mono);font-size:12px;letter-spacing:1px}
+.error{color:var(--red);font-size:13.5px;line-height:1.6;background:rgba(255,93,77,.07);
+  border:1px solid rgba(255,93,77,.2);border-radius:13px;padding:14px 16px}
+.error b{display:block;margin-bottom:4px;font-family:var(--disp);font-size:16px}
+
+@media(max-width:560px){
+  .cols,.grid2{grid-template-columns:1fr}
+  .title h1{font-size:24px}
+}
+@media(prefers-reduced-motion:reduce){.scan::after{animation:none;left:0;width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div class="mark"><span>AY</span></div>
+    <div class="title">
+      <h1>AY<b>RSOFT</b></h1>
+      <p>Comparateur IA · répliques, accessoires & tenue · marché européen</p>
+    </div>
+    <button class="os-back" id="osBack">‹ OS</button>
+  </div>
+
+  <div class="panel">
+    <div class="eyebrow">Brief de l'opérateur</div>
+    <textarea id="brief" placeholder="Décris ton besoin : ex. « première AEG polyvalente fiable, parties CQB et forêt, budget serré, je débute »"></textarea>
+
+    <div class="filters">
+      <div class="frow">
+        <label>Type de réplique</label>
+        <div class="chips" data-group="type">
+          <button class="chip" aria-pressed="false">AEG</button>
+          <button class="chip" aria-pressed="false">GBB pistolet</button>
+          <button class="chip" aria-pressed="false">GBBR fusil</button>
+          <button class="chip" aria-pressed="false">Sniper / spring</button>
+          <button class="chip" aria-pressed="false">HPA</button>
+          <button class="chip" aria-pressed="false">Pompe</button>
+        </div>
+      </div>
+      <div class="frow">
+        <label>Rôle sur le terrain</label>
+        <div class="chips" data-group="role">
+          <button class="chip od" aria-pressed="false">CQB</button>
+          <button class="chip od" aria-pressed="false">Polyvalent</button>
+          <button class="chip od" aria-pressed="false">DMR</button>
+          <button class="chip od" aria-pressed="false">Sniper</button>
+          <button class="chip od" aria-pressed="false">Support / LMG</button>
+          <button class="chip od" aria-pressed="false">Secondaire</button>
+        </div>
+      </div>
+      <div class="frow">
+        <label>Niveau</label>
+        <div class="chips" data-group="niveau">
+          <button class="chip" aria-pressed="false">Débutant</button>
+          <button class="chip" aria-pressed="false">Confirmé</button>
+          <button class="chip" aria-pressed="false">Expert / DIY</button>
+        </div>
+      </div>
+      <div class="frow">
+        <label>Budget max (réplique)</label>
+        <div class="budget">
+          <input type="range" id="budget" min="50" max="800" step="10" value="250" />
+          <span class="val" id="budgetVal">≤ 250 €</span>
+        </div>
+      </div>
+    </div>
+
+    <button class="go" id="go">Comparer les répliques</button>
+  </div>
+
+  <div id="out"></div>
+
+  <div class="foot">
+    AyRsoft · Aypona OS — Prix indicatifs, à vérifier chez le revendeur.<br>
+    Airsoft réservé aux 18 ans et + · respecte la législation de ton pays et le règlement du terrain.
+  </div>
+</div>
+
+<script>
+const sel = {type:null, role:null, niveau:null};
+
+// chips (single-select per group)
+document.querySelectorAll('.chips').forEach(group=>{
+  const key = group.dataset.group;
+  group.addEventListener('click', e=>{
+    const b = e.target.closest('.chip'); if(!b) return;
+    const on = b.getAttribute('aria-pressed')==='true';
+    group.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'));
+    b.setAttribute('aria-pressed', on?'false':'true');
+    sel[key] = on ? null : b.textContent.trim();
+  });
+});
+
+const budget = document.getElementById('budget');
+const budgetVal = document.getElementById('budgetVal');
+budget.addEventListener('input', ()=> budgetVal.textContent = '≤ '+budget.value+' €');
+
+// OS bridge (Aypona OS embed)
+try{ if(window.parent !== window){ document.getElementById('osBack').style.display='block'; } }catch(e){}
+document.getElementById('osBack').addEventListener('click', ()=>{
+  try{ window.parent.postMessage({type:'AYPONA_NAV', action:'back', app:'ayrsoft'}, '*'); }catch(e){}
+});
+
+const out = document.getElementById('out');
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+document.getElementById('go').addEventListener('click', run);
+
+async function run(){
+  const brief = document.getElementById('brief').value.trim();
+  if(!brief && !sel.type && !sel.role){
+    out.innerHTML = `<div class="error"><b>Brief vide</b>Décris ton besoin ou sélectionne au moins un type / rôle.</div>`;
+    return;
+  }
+  const btn = document.getElementById('go');
+  btn.disabled = true; btn.textContent = 'Analyse en cours…';
+  out.innerHTML = `<div class="panel loader"><div class="scan"></div><p>SCAN DU MARCHÉ EU · ${[sel.type,sel.role,sel.niveau].filter(Boolean).join(' · ')||'tous critères'}</p></div>`;
+
+  const payload = { brief, type:sel.type, role:sel.role, niveau:sel.niveau, budget:Number(budget.value) };
+
+  try{
+    const r = await fetch('/.netlify/functions/ayrsoft-ayrsoft', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
+    });
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const data = await r.json();
+    render(data);
+  }catch(err){
+    out.innerHTML = `<div class="error"><b>Connexion impossible</b>
+      Le moteur IA (fonction Netlify <code>/ayrsoft</code> + Groq) n'a pas répondu.
+      Vérifie le déploiement et la variable <code>GROQ_API_KEY</code>.<br><br>
+      <span style="opacity:.7">Détail : ${esc(err.message)}</span></div>`;
+  }finally{
+    btn.disabled = false; btn.textContent = 'Comparer les répliques';
+  }
+}
+
+function gauge(j){
+  const max = 3.0; // J — échelle haute (sniper terrain)
+  const pct = Math.max(4, Math.min(100, (Number(j)/max)*100));
+  const refPct = (2/max)*100; // 2 J = limite vente libre FR
+  return `<div class="gauge">
+    <div class="glabel"><span>ÉNERGIE</span><span><b>${j} J</b> à la bouche</span></div>
+    <div class="bar"><i style="width:${pct}%"></i><span class="ref" style="left:${refPct}%"></span></div>
+  </div>`;
+}
+
+let lastData = null;
+let viewMode = 'cards';
+
+function render(d){ lastData = d; draw(true); }
+
+function renderCards(reps){
+  let h = '';
+  reps.forEach((x,i)=>{
+    const fps = x.fps ? `${x.fps} fps` : null;
+    const price = (x.prix_min||x.prix_max) ? `${x.prix_min??'?'}–${x.prix_max??'?'} €` : null;
+    h += `<div class="panel rep">
+      <div class="rank">#${i+1}</div>
+      <h3>${esc(x.nom)}</h3>
+      <div class="brand">${esc(x.marque||'')} ${x.type?'· '+esc(x.type):''}</div>
+      <div class="tags">
+        ${x.propulsion?`<span class="tag">${esc(x.propulsion)}</span>`:''}
+        ${fps?`<span class="tag">${esc(fps)}</span>`:''}
+        ${x.niveau?`<span class="tag">${esc(x.niveau)}</span>`:''}
+        ${price?`<span class="tag price">${esc(price)}</span>`:''}
+      </div>
+      ${x.energie_joules?gauge(x.energie_joules):''}
+      <div class="cols">
+        <div class="col pro"><h4>Points forts</h4><ul>${(x.points_forts||[]).map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>
+        <div class="col con"><h4>Limites</h4><ul>${(x.points_faibles||[]).map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>
+      </div>
+      ${x.conformite?`<div class="legal"><b>Légal · </b>${esc(x.conformite)}</div>`:''}
+      ${(x.ou_acheter&&x.ou_acheter.length)?`<div class="buy">${x.ou_acheter.map(s=>`<span>${esc(s)}</span>`).join('')}</div>`:''}
+    </div>`;
+  });
+  return h;
+}
+
+function plist(arr,cls){
+  if(!arr||!arr.length) return '—';
+  return `<ul class="plist ${cls}">`+arr.map(x=>`<li>${esc(x)}</li>`).join('')+`</ul>`;
+}
+
+function renderTable(reps){
+  const rows = [
+    ['Type',        r=> esc(r.type||'—')],
+    ['Propulsion',  r=> esc(r.propulsion||'—')],
+    ['Énergie',     r=> r.energie_joules?`${esc(r.energie_joules)} J`:'—', 'data'],
+    ['Vitesse',     r=> r.fps?`${esc(r.fps)} fps`:'—', 'data'],
+    ['Prix indic.', r=> (r.prix_min||r.prix_max)?`${esc(r.prix_min??'?')}–${esc(r.prix_max??'?')} €`:'—', 'data'],
+    ['Niveau',      r=> esc(r.niveau||'—')],
+    ['Points forts',r=> plist(r.points_forts,'pro')],
+    ['Limites',     r=> plist(r.points_faibles,'con')],
+    ['Conformité',  r=> esc(r.conformite||'—')],
+    ['Où acheter',  r=> (r.ou_acheter||[]).map(esc).join(', ')||'—'],
+  ];
+  const head = `<th class="rowlab"></th>` + reps.map((r,i)=>{
+    const best = i===0;
+    return `<th class="rep-h ${best?'bestcell':''}">
+      ${best?'<span class="pill">RECO #1</span>':''}
+      <span class="rep-name">${esc(r.nom)}</span>
+      <span class="rep-brand">${esc(r.marque||'')}</span></th>`;
+  }).join('');
+  const body = rows.map(([label,fn,cls])=>{
+    const cells = reps.map((r,i)=>`<td class="${i===0?'bestcell':''} ${cls==='data'?'data':''}">${fn(r)}</td>`).join('');
+    return `<tr><td class="rowlab">${label}</td>${cells}</tr>`;
+  }).join('');
+  return `<div class="cmp"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+function draw(doScroll){
+  const d = lastData; if(!d) return;
+  let h = '';
+  if(d.synthese) h += `<div class="synth">${esc(d.synthese)}</div>`;
+
+  const reps = d.repliques||[];
+  if(reps.length){
+    h += `<div class="viewtog">
+      <button data-v="cards" aria-pressed="${viewMode==='cards'}">Cartes</button>
+      <button data-v="table" aria-pressed="${viewMode==='table'}">Tableau</button>
+    </div>`;
+    h += viewMode==='table' ? renderTable(reps) : renderCards(reps);
+  }
+
+  if((d.accessoires||[]).length){
+    h += `<div class="subhead">Accessoires <em>recommandés</em></div><div class="grid2">`;
+    d.accessoires.forEach(a=>{
+      h += `<div class="panel item">
+        <div class="cat">${esc(a.categorie||'')}</div>
+        <div class="nm">${esc(a.nom||'')}</div>
+        <div class="why">${esc(a.raison||'')}</div>
+        ${a.prix_eur?`<div class="pr">~ ${esc(a.prix_eur)} €</div>`:''}
+      </div>`;
+    });
+    h += `</div>`;
+  }
+
+  if((d.tenue||[]).length){
+    h += `<div class="subhead">Tenue & protection <em>loadout</em></div><div class="grid2">`;
+    d.tenue.forEach(t=>{
+      h += `<div class="panel item">
+        <div class="cat">${esc(t.piece||'')}</div>
+        <div class="nm">${esc(t.recommandation||'')}</div>
+        <div class="why">${esc(t.raison||'')}</div>
+        ${t.prix_eur?`<div class="pr">~ ${esc(t.prix_eur)} €</div>`:''}
+      </div>`;
+    });
+    h += `</div>`;
+  }
+
+  if((d.conseils_legaux||[]).length){
+    h += `<div class="subhead">Cadre légal EU <em>à lire</em></div>
+      <div class="panel tips"><ul>${d.conseils_legaux.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`;
+  }
+
+  out.innerHTML = h || `<div class="error"><b>Aucun résultat</b>Reformule ton brief.</div>`;
+
+  out.querySelectorAll('.viewtog button').forEach(b=>{
+    b.addEventListener('click', ()=>{ viewMode = b.dataset.v; draw(false); });
+  });
+
+  if(doScroll) out.scrollIntoView({behavior:'smooth', block:'start'});
+}
+</script>
+</body>
+</html>

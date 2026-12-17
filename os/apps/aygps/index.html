@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#0a0a0c" />
+<title>AyGps — Nativus</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+:root{
+  --bg:#0a0a0c;
+  --panel:rgba(28,28,30,.72);
+  --panel-solid:#1c1c1e;
+  --stroke:rgba(255,255,255,.10);
+  --txt:#f5f5f7;
+  --txt-2:rgba(235,235,245,.6);
+  --txt-3:rgba(235,235,245,.32);
+  --blue:#0a84ff;
+  --green:#30d158;
+  --accent:#0a84ff;
+  --radius:22px;
+  --shadow:0 10px 40px rgba(0,0,0,.45);
+  --safe-t:env(safe-area-inset-top,0px);
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-l:env(safe-area-inset-left,0px);
+  --safe-r:env(safe-area-inset-right,0px);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;background:var(--bg);font-family:var(--font);color:var(--txt);}
+#map{position:fixed;inset:0;background:var(--bg);}
+.leaflet-control-attribution{font-size:9px;background:rgba(0,0,0,.4)!important;color:rgba(255,255,255,.4)!important;}
+.leaflet-control-attribution a{color:rgba(255,255,255,.55)!important;}
+
+/* ---------- Splash ---------- */
+#splash{position:fixed;inset:0;z-index:1000;background:radial-gradient(120% 120% at 50% 0%,#16161a 0%,#0a0a0c 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .6s ease,visibility .6s;}
+#splash.hide{opacity:0;visibility:hidden;}
+.logo-badge{width:96px;height:96px;border-radius:24px;background:linear-gradient(160deg,#0a84ff,#0040a0);display:flex;align-items:center;justify-content:center;box-shadow:0 20px 50px rgba(10,132,255,.4),inset 0 1px 1px rgba(255,255,255,.4);position:relative;overflow:hidden;}
+.logo-badge svg{width:54px;height:54px;}
+.logo-badge::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.25),transparent 50%);}
+.brand-title{font-size:34px;font-weight:800;letter-spacing:-.02em;}
+.brand-title b{color:var(--blue);}
+.brand-sub{font-size:13px;color:var(--txt-2);letter-spacing:.18em;text-transform:uppercase;font-weight:600;}
+.splash-spin{margin-top:8px;width:22px;height:22px;border:2.5px solid rgba(255,255,255,.15);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ---------- Top maneuver banner (CarPlay) ---------- */
+#nav-banner{position:fixed;top:calc(var(--safe-t) + 12px);left:calc(var(--safe-l) + 12px);right:calc(var(--safe-r) + 12px);z-index:60;
+  background:var(--panel);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);
+  border:1px solid var(--stroke);border-radius:var(--radius);box-shadow:var(--shadow);
+  display:none;align-items:center;gap:16px;padding:16px 18px;
+  transform:translateY(-130%);transition:transform .45s cubic-bezier(.22,1,.36,1);}
+#nav-banner.show{display:flex;transform:translateY(0);}
+.maneuver-icon{flex:0 0 auto;width:58px;height:58px;border-radius:16px;background:rgba(10,132,255,.18);display:flex;align-items:center;justify-content:center;}
+.maneuver-icon svg{width:38px;height:38px;stroke:var(--blue);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}
+.maneuver-text{flex:1;min-width:0;}
+.maneuver-dist{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1;}
+.maneuver-road{font-size:16px;color:var(--txt-2);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;}
+
+/* ---------- Search bar ---------- */
+#search-wrap{position:fixed;top:calc(var(--safe-t) + 14px);left:calc(var(--safe-l) + 12px);right:calc(var(--safe-r) + 12px);z-index:50;transition:transform .4s,opacity .3s;}
+#search-wrap.hidden{transform:translateY(-160%);opacity:0;pointer-events:none;}
+.search-bar{background:var(--panel);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);
+  border:1px solid var(--stroke);border-radius:16px;box-shadow:var(--shadow);display:flex;align-items:center;gap:10px;padding:0 14px;height:52px;}
+.search-bar svg{width:20px;height:20px;stroke:var(--txt-3);fill:none;stroke-width:2.2;flex:0 0 auto;}
+.search-bar input{flex:1;background:none;border:none;outline:none;color:var(--txt);font-size:17px;font-family:var(--font);font-weight:500;}
+.search-bar input::placeholder{color:var(--txt-3);}
+.search-clear{display:none;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.18);align-items:center;justify-content:center;cursor:pointer;}
+.search-clear svg{width:12px;height:12px;stroke:rgba(255,255,255,.7);stroke-width:3;}
+.search-clear.show{display:flex;}
+#results{margin-top:8px;background:var(--panel);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);
+  border:1px solid var(--stroke);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;max-height:46vh;overflow-y:auto;display:none;}
+#results.show{display:block;}
+.result-item{display:flex;align-items:center;gap:14px;padding:13px 16px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.06);transition:background .15s;}
+.result-item:last-child{border-bottom:none;}
+.result-item:active{background:rgba(255,255,255,.08);}
+.result-pin{flex:0 0 auto;width:36px;height:36px;border-radius:10px;background:rgba(10,132,255,.15);display:flex;align-items:center;justify-content:center;}
+.result-pin svg{width:18px;height:18px;stroke:var(--blue);fill:none;stroke-width:2;}
+.result-name{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.result-addr{font-size:13px;color:var(--txt-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;}
+
+/* ---------- Route preview card ---------- */
+#route-card{position:fixed;left:calc(var(--safe-l) + 12px);right:calc(var(--safe-r) + 12px);bottom:calc(var(--safe-b) + 12px);z-index:55;
+  background:var(--panel);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);
+  border:1px solid var(--stroke);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;
+  transform:translateY(160%);transition:transform .5s cubic-bezier(.22,1,.36,1);display:none;}
+#route-card.show{display:block;transform:translateY(0);}
+.route-dest{font-size:20px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.route-stats{display:flex;align-items:baseline;gap:14px;margin-top:8px;}
+.route-eta{font-size:30px;font-weight:800;color:var(--green);letter-spacing:-.02em;line-height:1;}
+.route-meta{font-size:15px;color:var(--txt-2);font-weight:500;}
+.route-actions{display:flex;gap:10px;margin-top:16px;}
+.btn{flex:1;height:50px;border-radius:14px;border:none;font-family:var(--font);font-size:17px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s,filter .15s;}
+.btn:active{transform:scale(.97);}
+.btn-go{background:var(--green);color:#04210d;}
+.btn-go svg{width:20px;height:20px;fill:#04210d;}
+.btn-cancel{flex:0 0 auto;width:50px;background:rgba(255,255,255,.12);color:var(--txt);}
+.btn-cancel svg{width:18px;height:18px;stroke:var(--txt);stroke-width:2.6;fill:none;}
+
+/* ---------- Bottom nav HUD (during navigation) ---------- */
+#nav-hud{position:fixed;left:calc(var(--safe-l) + 12px);right:calc(var(--safe-r) + 12px);bottom:calc(var(--safe-b) + 12px);z-index:55;
+  background:var(--panel);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);
+  border:1px solid var(--stroke);border-radius:var(--radius);box-shadow:var(--shadow);
+  display:none;align-items:center;justify-content:space-between;padding:16px 22px;
+  transform:translateY(160%);transition:transform .5s cubic-bezier(.22,1,.36,1);}
+#nav-hud.show{display:flex;transform:translateY(0);}
+.hud-block{display:flex;flex-direction:column;align-items:center;}
+.hud-arrive{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1;}
+.hud-arrive.green{color:var(--green);}
+.hud-label{font-size:12px;color:var(--txt-2);margin-top:3px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;}
+.hud-end{flex:0 0 auto;width:54px;height:54px;border-radius:50%;background:#ff453a;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s;}
+.hud-end:active{transform:scale(.92);}
+.hud-end svg{width:22px;height:22px;fill:#fff;}
+
+/* ---------- Floating controls ---------- */
+.fab-col{position:fixed;right:calc(var(--safe-r) + 14px);z-index:45;display:flex;flex-direction:column;gap:10px;
+  top:50%;transform:translateY(-50%);}
+.fab{width:48px;height:48px;border-radius:14px;background:var(--panel);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);
+  border:1px solid var(--stroke);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s,background .2s;}
+.fab:active{transform:scale(.9);}
+.fab svg{width:22px;height:22px;stroke:var(--txt);fill:none;stroke-width:2;}
+.fab.active{background:rgba(10,132,255,.9);border-color:transparent;}
+.fab.active svg{stroke:#fff;fill:#fff;}
+.fab.muted svg .wave{display:none;}
+
+/* ---------- Speedometer ---------- */
+#speed{position:fixed;left:calc(var(--safe-l) + 14px);bottom:calc(var(--safe-b) + 14px);z-index:44;
+  width:72px;height:72px;border-radius:50%;background:var(--panel);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);
+  border:1px solid var(--stroke);box-shadow:var(--shadow);display:none;flex-direction:column;align-items:center;justify-content:center;}
+#speed.show{display:flex;}
+.speed-val{font-size:26px;font-weight:800;line-height:1;letter-spacing:-.03em;}
+.speed-unit{font-size:10px;color:var(--txt-2);font-weight:700;letter-spacing:.06em;margin-top:2px;}
+
+/* ---------- Location marker ---------- */
+.loc-marker{position:relative;width:26px;height:26px;}
+.loc-dot{position:absolute;top:50%;left:50%;width:18px;height:18px;border-radius:50%;background:var(--blue);border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15),0 2px 8px rgba(10,132,255,.6);transform:translate(-50%,-50%);}
+.loc-pulse{position:absolute;top:50%;left:50%;width:18px;height:18px;border-radius:50%;background:rgba(10,132,255,.35);transform:translate(-50%,-50%);animation:pulse 2s ease-out infinite;}
+@keyframes pulse{0%{width:18px;height:18px;opacity:.7;}100%{width:70px;height:70px;opacity:0;}}
+.loc-heading{position:absolute;top:50%;left:50%;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:16px solid var(--blue);transform-origin:50% 100%;transform:translate(-50%,-100%) translateY(-9px) rotate(var(--hdg,0deg));filter:drop-shadow(0 0 3px rgba(10,132,255,.7));transition:transform .2s linear;}
+.dest-marker{width:30px;height:30px;}
+.dest-marker svg{width:30px;height:30px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5));}
+
+/* ---------- Toast ---------- */
+#toast{position:fixed;top:calc(var(--safe-t) + 80px);left:50%;z-index:80;
+  background:var(--panel-solid);border:1px solid var(--stroke);border-radius:14px;padding:12px 20px;font-size:14px;font-weight:600;
+  box-shadow:var(--shadow);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap;max-width:90vw;
+  transform:translate(-50%,-20px);}
+#toast.show{opacity:1;transform:translate(-50%,0);}
+
+/* ---------- Embedded in Aypona OS overlay ---------- */
+body.embedded{--safe-t:8px;}
+body.embedded #splash{background:rgba(10,10,12,.92);}
+body.embedded .brand-sub::after{content:" · overlay";opacity:.6;}
+
+/* ---------- Landscape / CarPlay ---------- */
+@media (orientation:landscape) and (max-height:520px){
+  #nav-banner{left:calc(var(--safe-l) + 12px);right:auto;width:340px;top:calc(var(--safe-t) + 12px);}
+  #search-wrap{width:380px;right:auto;}
+  #results{max-height:60vh;}
+  #route-card{left:calc(var(--safe-l) + 12px);right:auto;width:380px;}
+  #nav-hud{left:calc(var(--safe-l) + 12px);right:auto;width:340px;}
+  .fab-col{top:auto;bottom:calc(var(--safe-b)+14px);transform:none;}
+  #speed{left:auto;right:calc(var(--safe-r)+74px);bottom:calc(var(--safe-b)+14px);}
+}
+.leaflet-routeline{filter:drop-shadow(0 1px 3px rgba(0,0,0,.4));}
+</style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<!-- Splash -->
+<div id="splash">
+  <div class="logo-badge">
+    <svg viewBox="0 0 24 24" fill="none"><path d="M12 2 3 21l9-4 9 4-9-19Z" fill="#fff"/><path d="M12 2v15" stroke="rgba(0,64,160,.55)" stroke-width="1.4"/></svg>
+  </div>
+  <div style="text-align:center">
+    <div class="brand-title">Ay<b>Gps</b></div>
+    <div class="brand-sub" style="margin-top:6px">Nativus Studio</div>
+  </div>
+  <div class="splash-spin"></div>
+</div>
+
+<!-- Maneuver banner -->
+<div id="nav-banner">
+  <div class="maneuver-icon"><span id="man-icon"></span></div>
+  <div class="maneuver-text">
+    <div class="maneuver-dist" id="man-dist">—</div>
+    <div class="maneuver-road" id="man-road">Recherche…</div>
+  </div>
+</div>
+
+<!-- Search -->
+<div id="search-wrap">
+  <div class="search-bar">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="search-input" type="text" placeholder="Rechercher une destination" autocomplete="off" />
+    <div class="search-clear" id="search-clear"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></div>
+  </div>
+  <div id="results"></div>
+</div>
+
+<!-- Route preview -->
+<div id="route-card">
+  <div class="route-dest" id="route-dest">Destination</div>
+  <div class="route-stats">
+    <div class="route-eta" id="route-dur">—</div>
+    <div class="route-meta" id="route-dist">—</div>
+    <div class="route-meta" id="route-arr">—</div>
+  </div>
+  <div class="route-actions">
+    <button class="btn btn-cancel" id="btn-cancel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <button class="btn btn-go" id="btn-go"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Démarrer</button>
+  </div>
+</div>
+
+<!-- Nav HUD -->
+<div id="nav-hud">
+  <div class="hud-block"><div class="hud-arrive green" id="hud-arr">—</div><div class="hud-label">arrivée</div></div>
+  <div class="hud-block"><div class="hud-arrive" id="hud-time">—</div><div class="hud-label">temps</div></div>
+  <div class="hud-block"><div class="hud-arrive" id="hud-dist">—</div><div class="hud-label">distance</div></div>
+  <div class="hud-end" id="btn-end"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></div>
+</div>
+
+<!-- Controls -->
+<div class="fab-col">
+  <div class="fab" id="fab-theme" title="Jour / Nuit"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg></div>
+  <div class="fab" id="fab-voice" title="Voix"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></div>
+  <div class="fab active" id="fab-locate" title="Recentrer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></div>
+</div>
+
+<!-- Speedometer -->
+<div id="speed"><div class="speed-val" id="speed-val">0</div><div class="speed-unit">KM/H</div></div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* ============ CONFIG ============ */
+var TILES = {
+  night: { url:"https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", attr:'&copy; OpenStreetMap, &copy; CARTO' },
+  day:   { url:"https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", attr:'&copy; OpenStreetMap, &copy; CARTO' }
+};
+// Netlify Functions proxies (primary) with public endpoints as fallback for local/file usage.
+var FN = "/.netlify/functions/aygps-";
+var OSRM_PUBLIC = "https://router.project-osrm.org/route/v1/driving/";
+var NOMINATIM_PUBLIC = "https://nominatim.openstreetmap.org/search";
+
+/* ============ STATE ============ */
+var map, tileLayer, theme="night";
+var userPos=null, userHeading=0, userSpeed=0, locMarker=null, hasCentered=false;
+var followMode=true, watchId=null;
+var destMarker=null, routeLine=null, routeCasing=null;
+var routeSteps=[], routeCoords=[], currentStepIdx=0;
+var navigating=false, voiceOn=true, lastSpoken=-1;
+var searchTimer=null, destData=null;
+
+/* off-route recalculation */
+var OFF_ROUTE_M=45, OFF_ROUTE_HITS=2, RECALC_COOLDOWN=8000;
+var offRouteCount=0, lastRecalc=0, recalculating=false;
+
+/* Aypona OS overlay bridge */
+var EMBEDDED=(window.self!==window.top);
+var STUDIO="Nativus", SCOPE="nativus", APP_ID="aygps";
+var operator=null;
+
+/* ============ HELPERS ============ */
+var $=function(id){return document.getElementById(id);};
+function toRad(d){return d*Math.PI/180;}
+function haversine(a,b){ // [lat,lng]
+  var R=6371000, dLat=toRad(b[0]-a[0]), dLng=toRad(b[1]-a[1]);
+  var s=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(toRad(a[0]))*Math.cos(toRad(b[0]))*Math.sin(dLng/2)*Math.sin(dLng/2);
+  return R*2*Math.atan2(Math.sqrt(s),Math.sqrt(1-s));
+}
+function fmtDist(m){
+  if(m<950) return Math.round(m/10)*10+" m";
+  return (m/1000).toFixed(m<10000?1:0)+" km";
+}
+function fmtDur(s){
+  var m=Math.round(s/60);
+  if(m<60) return m+" min";
+  var h=Math.floor(m/60); return h+" h "+(m%60)+" min";
+}
+function arriveTime(s){
+  var d=new Date(Date.now()+s*1000);
+  return d.getHours()+":"+("0"+d.getMinutes()).slice(-2);
+}
+function toast(msg){
+  var t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._tm); t._tm=setTimeout(function(){t.classList.remove("show");},2600);
+}
+
+/* ============ MANEUVER ICONS (SF-style SVG) ============ */
+var ICONS={
+  straight:'<path d="M12 21V5M12 5l-5 5M12 5l5 5"/>',
+  left:'<path d="M21 18H10a4 4 0 0 1-4-4V7M6 7l-4 4M6 7l4 4"/>',
+  right:'<path d="M3 18h11a4 4 0 0 0 4-4V7M18 7l4 4M18 7l-4 4"/>',
+  slightLeft:'<path d="M18 21c0-6-1-9-6-12M7 6h5M7 6v5"/>',
+  slightRight:'<path d="M6 21c0-6 1-9 6-12M17 6h-5M17 6v5"/>',
+  sharpLeft:'<path d="M19 19c-7 0-11-3-11-9M8 16l-4-6M8 16l6-2"/>',
+  sharpRight:'<path d="M5 19c7 0 11-3 11-9M16 16l4-6M16 16l-6-2"/>',
+  uturn:'<path d="M8 21V11a4 4 0 0 1 8 0v3M16 14l-3 3M16 14l3 3"/>',
+  roundabout:'<circle cx="12" cy="11" r="5"/><path d="M12 21v-5M12 11l4-3"/>',
+  depart:'<circle cx="12" cy="12" r="3"/><path d="M12 9V3"/>',
+  arrive:'<path d="M12 21s-7-7-7-12a7 7 0 0 1 14 0c0 5-7 12-7 12Z"/><circle cx="12" cy="9" r="2.4"/>',
+  merge:'<path d="M12 21v-7M12 14c0-4-3-6-7-7M12 14c0-4 3-6 7-7"/>'
+};
+function maneuverInfo(step){
+  var t=step.maneuver.type, mod=step.maneuver.modifier||"";
+  var icon=ICONS.straight, label="Continuez";
+  if(t==="depart"){icon=ICONS.depart;label="Départ";}
+  else if(t==="arrive"){icon=ICONS.arrive;label="Arrivée";}
+  else if(t==="roundabout"||t==="rotary"){icon=ICONS.roundabout;label="Au rond-point";}
+  else if(t==="merge"){icon=ICONS.merge;label="Insérez-vous";}
+  else if(t==="end of road"){
+    icon= mod.indexOf("left")>=0?ICONS.left:ICONS.right;
+    label= mod.indexOf("left")>=0?"Au bout, à gauche":"Au bout, à droite";
+  }
+  else if(t==="fork"){
+    icon= mod.indexOf("left")>=0?ICONS.slightLeft:ICONS.slightRight;
+    label= mod.indexOf("left")>=0?"Restez à gauche":"Restez à droite";
+  }
+  else { // turn / new name / continue
+    switch(mod){
+      case "left": icon=ICONS.left;label="Tournez à gauche";break;
+      case "right": icon=ICONS.right;label="Tournez à droite";break;
+      case "slight left": icon=ICONS.slightLeft;label="Légèrement à gauche";break;
+      case "slight right": icon=ICONS.slightRight;label="Légèrement à droite";break;
+      case "sharp left": icon=ICONS.sharpLeft;label="Franchement à gauche";break;
+      case "sharp right": icon=ICONS.sharpRight;label="Franchement à droite";break;
+      case "uturn": icon=ICONS.uturn;label="Faites demi-tour";break;
+      default: icon=ICONS.straight;label="Continuez tout droit";
+    }
+  }
+  var road=step.name && step.name.length? (t==="arrive"?step.name:"sur "+step.name) : "";
+  return {svg:'<svg viewBox="0 0 24 24" fill="none">'+icon+'</svg>', label:label, road:road, voice:label+(road?" "+road:"")};
+}
+
+/* ============ MAP INIT ============ */
+function initMap(){
+  map=L.map("map",{zoomControl:false,attributionControl:true,zoomSnap:.5,maxZoom:19}).setView([45.764,4.8357],13); // Lyon default
+  setTiles(theme);
+  map.on("dragstart",function(){ if(followMode){setFollow(false);} });
+}
+function setTiles(t){
+  theme=t;
+  if(tileLayer) map.removeLayer(tileLayer);
+  tileLayer=L.tileLayer(TILES[t].url,{attribution:TILES[t].attr,maxZoom:19,detectRetina:true}).addTo(map);
+  $("fab-theme").classList.toggle("active",t==="day");
+}
+
+/* ============ GEOLOCATION ============ */
+function startGeo(){
+  if(!navigator.geolocation){ toast("Géolocalisation indisponible"); return; }
+  watchId=navigator.geolocation.watchPosition(onPos,onGeoErr,{enableHighAccuracy:true,maximumAge:1000,timeout:15000});
+}
+function onPos(p){
+  var c=p.coords;
+  userPos=[c.latitude,c.longitude];
+  if(c.heading!=null && !isNaN(c.heading) && c.speed>0.5) userHeading=c.heading;
+  userSpeed = c.speed!=null && !isNaN(c.speed) ? Math.max(0,c.speed*3.6) : 0;
+  drawUser();
+  if(!hasCentered){ hasCentered=true; map.setView(userPos, navigating?17:15,{animate:true}); }
+  if(followMode) recenter();
+  if(navigating) updateNav();
+}
+function onGeoErr(e){
+  if(e.code===1) toast("Autorise la localisation pour démarrer");
+  else toast("Signal GPS faible…");
+}
+function drawUser(){
+  if(!userPos) return;
+  if(!locMarker){
+    var icon=L.divIcon({className:"",iconSize:[26,26],iconAnchor:[13,13],
+      html:'<div class="loc-marker"><div class="loc-pulse"></div><div class="loc-heading"></div><div class="loc-dot"></div></div>'});
+    locMarker=L.marker(userPos,{icon:icon,interactive:false,zIndexOffset:1000}).addTo(map);
+  } else locMarker.setLatLng(userPos);
+  var el=locMarker.getElement();
+  if(el){ var h=el.querySelector(".loc-heading"); if(h) h.style.setProperty("--hdg",userHeading+"deg"); }
+  // speed
+  $("speed-val").textContent=Math.round(userSpeed);
+}
+function recenter(){
+  if(!userPos) return;
+  if(navigating){
+    map.setView(userPos, Math.max(map.getZoom(),16),{animate:true,duration:.5});
+  } else {
+    map.panTo(userPos,{animate:true});
+  }
+}
+function setFollow(on){
+  followMode=on;
+  $("fab-locate").classList.toggle("active",on);
+  if(on) recenter();
+}
+
+/* ============ SEARCH ============ */
+var input=$("search-input");
+input.addEventListener("input",function(){
+  var q=input.value.trim();
+  $("search-clear").classList.toggle("show",q.length>0);
+  clearTimeout(searchTimer);
+  if(q.length<2){ hideResults(); return; }
+  searchTimer=setTimeout(function(){ doSearch(q); },380);
+});
+$("search-clear").addEventListener("click",function(){ input.value=""; $("search-clear").classList.remove("show"); hideResults(); });
+
+function doSearch(q){
+  var qs="?q="+encodeURIComponent(q)+"&limit=6";
+  if(userPos){ qs+="&lat="+userPos[0]+"&lng="+userPos[1]; }
+  // 1) try the Netlify proxy, 2) fall back to public Nominatim (local/file dev)
+  fetch(FN+"geocode"+qs,{headers:{"Accept":"application/json"}})
+    .then(function(r){ if(!r.ok) throw 0; return r.json(); })
+    .then(showResults)
+    .catch(function(){
+      var url=NOMINATIM_PUBLIC+"?format=json&addressdetails=1&limit=6&accept-language=fr&q="+encodeURIComponent(q);
+      if(userPos){ url+="&viewbox="+(userPos[1]-1)+","+(userPos[0]+1)+","+(userPos[1]+1)+","+(userPos[0]-1); }
+      fetch(url,{headers:{"Accept":"application/json"}})
+        .then(function(r){return r.json();})
+        .then(showResults)
+        .catch(function(){ toast("Recherche indisponible"); });
+    });
+}
+function showResults(items){
+  var box=$("results");
+  if(!items||!items.length){ box.innerHTML='<div class="result-item"><div class="result-addr">Aucun résultat</div></div>'; box.classList.add("show"); return; }
+  box.innerHTML="";
+  items.forEach(function(it){
+    var name=it.display_name.split(",")[0];
+    var addr=it.display_name.split(",").slice(1,4).join(",").trim();
+    var div=document.createElement("div");
+    div.className="result-item";
+    div.innerHTML='<div class="result-pin"><svg viewBox="0 0 24 24"><path d="M12 21s-7-7-7-12a7 7 0 0 1 14 0c0 5-7 12-7 12Z"/><circle cx="12" cy="9" r="2.4"/></svg></div>'+
+      '<div style="min-width:0"><div class="result-name">'+esc(name)+'</div><div class="result-addr">'+esc(addr)+'</div></div>';
+    div.addEventListener("click",function(){
+      input.value=name; hideResults(); input.blur();
+      selectDest({lat:parseFloat(it.lat),lng:parseFloat(it.lon),name:name});
+    });
+    box.appendChild(div);
+  });
+  box.classList.add("show");
+}
+function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML;}
+function hideResults(){ $("results").classList.remove("show"); }
+
+/* ============ ROUTING ============ */
+function selectDest(d){
+  if(!userPos){ toast("Position introuvable. Active le GPS."); return; }
+  destData=d;
+  if(destMarker) map.removeLayer(destMarker);
+  var icon=L.divIcon({className:"",iconSize:[30,30],iconAnchor:[15,30],
+    html:'<div class="dest-marker"><svg viewBox="0 0 24 24"><path d="M12 23s-8-8-8-13a8 8 0 0 1 16 0c0 5-8 13-8 13Z" fill="#ff453a"/><circle cx="12" cy="10" r="3" fill="#fff"/></svg></div>'});
+  destMarker=L.marker([d.lat,d.lng],{icon:icon}).addTo(map);
+  fetchRoute(userPos,[d.lat,d.lng],function(route){
+    if(!route){ toast("Itinéraire introuvable"); return; }
+    drawRoute(route);
+    map.fitBounds(routeLine.getBounds(),{paddingTopLeft:[40,160],paddingBottomRight:[40,220]});
+    $("route-dest").textContent=d.name;
+    $("route-dur").textContent=fmtDur(route.duration);
+    $("route-dist").textContent="· "+fmtDist(route.distance);
+    $("route-arr").textContent="· arrivée "+arriveTime(route.duration);
+    $("route-card").classList.add("show");
+    setFollow(false);
+  });
+}
+function fetchRoute(from,to,cb){
+  var coords=from[1]+","+from[0]+";"+to[1]+","+to[0];
+  var ok=function(data){
+    if(!data||!data.routes||!data.routes.length){ cb(null); return; }
+    cb(data.routes[0]);
+  };
+  // 1) Netlify proxy
+  fetch(FN+"route?coords="+encodeURIComponent(coords))
+    .then(function(r){ if(!r.ok) throw 0; return r.json(); })
+    .then(ok)
+    .catch(function(){
+      // 2) fallback to public OSRM
+      var url=OSRM_PUBLIC+coords+"?overview=full&geometries=geojson&steps=true&annotations=false";
+      fetch(url).then(function(r){return r.json();}).then(ok).catch(function(){ cb(null); });
+    });
+}
+function drawRoute(route){
+  routeCoords=route.geometry.coordinates.map(function(c){return [c[1],c[0]];});
+  routeSteps=route.legs[0].steps;
+  currentStepIdx=0; lastSpoken=-1; offRouteCount=0;
+  if(routeLine) map.removeLayer(routeLine);
+  if(routeCasing) map.removeLayer(routeCasing);
+  routeCasing=L.polyline(routeCoords,{color:"#003d82",weight:11,opacity:.9,lineCap:"round",lineJoin:"round",className:"leaflet-routeline"}).addTo(map);
+  routeLine=L.polyline(routeCoords,{color:"#0a84ff",weight:6,opacity:1,lineCap:"round",lineJoin:"round"}).addTo(map);
+}
+
+/* ============ NAVIGATION ============ */
+$("btn-go").addEventListener("click",startNav);
+$("btn-cancel").addEventListener("click",cancelRoute);
+$("btn-end").addEventListener("click",cancelRoute);
+
+function startNav(){
+  navigating=true;
+  $("route-card").classList.remove("show");
+  $("search-wrap").classList.add("hidden");
+  $("nav-banner").classList.add("show");
+  $("nav-hud").classList.add("show");
+  $("speed").classList.add("show");
+  setFollow(true);
+  if(userPos) map.setView(userPos,17,{animate:true});
+  speak("Navigation démarrée. "+ (routeSteps[0]?maneuverInfo(routeSteps[0]).voice:""));
+  bridge("nav:start",{dest:destData});
+  updateNav();
+}
+function cancelRoute(){
+  navigating=false;
+  $("route-card").classList.remove("show");
+  $("nav-banner").classList.remove("show");
+  $("nav-hud").classList.remove("show");
+  $("speed").classList.remove("show");
+  $("search-wrap").classList.remove("hidden");
+  if(routeLine) map.removeLayer(routeLine);
+  if(routeCasing) map.removeLayer(routeCasing);
+  if(destMarker) map.removeLayer(destMarker);
+  routeLine=routeCasing=destMarker=null; routeSteps=[]; routeCoords=[];
+  if(window.speechSynthesis) speechSynthesis.cancel();
+  bridge("nav:end",{});
+}
+function updateNav(){
+  if(!navigating||!userPos||!routeSteps.length) return;
+
+  // --- off-route detection & automatic recalculation ---
+  if(!recalculating){
+    var devi=distanceToRoute(userPos);
+    if(devi>OFF_ROUTE_M){
+      offRouteCount++;
+      if(offRouteCount>=OFF_ROUTE_HITS && (Date.now()-lastRecalc)>RECALC_COOLDOWN){ recalcRoute(); return; }
+    } else { offRouteCount=0; }
+  }
+
+  // advance current step when close to its END maneuver point
+  var step=routeSteps[currentStepIdx];
+  var nextManeuver= routeSteps[currentStepIdx+1] ? routeSteps[currentStepIdx+1].maneuver.location : step.maneuver.location;
+  var manPt=[nextManeuver[1],nextManeuver[0]];
+  var distToManeuver=haversine(userPos,manPt);
+
+  if(distToManeuver<28 && currentStepIdx<routeSteps.length-1){
+    currentStepIdx++; lastSpoken=-1;
+    step=routeSteps[currentStepIdx];
+    nextManeuver= routeSteps[currentStepIdx+1] ? routeSteps[currentStepIdx+1].maneuver.location : step.maneuver.location;
+    manPt=[nextManeuver[1],nextManeuver[0]];
+    distToManeuver=haversine(userPos,manPt);
+  }
+
+  var info=maneuverInfo(routeSteps[currentStepIdx+1]||step);
+  $("man-icon").innerHTML=info.svg;
+  $("man-dist").textContent=fmtDist(distToManeuver);
+  $("man-road").textContent=info.road||info.label;
+
+  // voice cues at ~250m and ~40m
+  if(voiceOn){
+    if(distToManeuver<260 && distToManeuver>180 && lastSpoken!==1){ speak("Dans "+fmtDist(distToManeuver)+", "+info.voice); lastSpoken=1; }
+    else if(distToManeuver<45 && lastSpoken!==2){ speak(info.voice); lastSpoken=2; }
+  }
+
+  // remaining distance / time from current position along route
+  var rem=remainingFrom(currentStepIdx,distToManeuver);
+  $("hud-dist").textContent=fmtDist(rem.dist);
+  $("hud-time").textContent=fmtDur(rem.dur);
+  $("hud-arr").textContent=arriveTime(rem.dur);
+
+  // arrived?
+  if(currentStepIdx>=routeSteps.length-1 && distToManeuver<30){
+    $("man-icon").innerHTML='<svg viewBox="0 0 24 24" fill="none">'+ICONS.arrive+'</svg>';
+    $("man-dist").textContent="Arrivé";
+    $("hud-arr").classList.remove("green");
+    speak("Vous êtes arrivé à destination");
+    toast("Vous êtes arrivé 🎉");
+    setTimeout(cancelRoute,3500);
+  }
+}
+function remainingFrom(idx,distToNext){
+  var dist=distToNext, dur=0;
+  // duration share of current step proportional to remaining dist
+  var step=routeSteps[idx];
+  if(step.distance>0) dur+=step.duration*(distToNext/step.distance);
+  for(var i=idx+1;i<routeSteps.length;i++){ dist+=routeSteps[i].distance; dur+=routeSteps[i].duration; }
+  return {dist:dist,dur:dur};
+}
+
+/* ---- off-route: min distance from pos to the route polyline (meters) ---- */
+function distanceToRoute(pos){
+  if(routeCoords.length<2) return 0;
+  var min=Infinity;
+  // local equirectangular projection (meters) around pos — accurate at street scale
+  var latRef=toRad(pos[0]), mPerLat=111320, mPerLng=111320*Math.cos(latRef);
+  function P(c){ return [ (c[1]-pos[1])*mPerLng, (c[0]-pos[0])*mPerLat ]; } // [x,y] in meters, pos at origin
+  for(var i=0;i<routeCoords.length-1;i++){
+    var a=P(routeCoords[i]), b=P(routeCoords[i+1]);
+    var dx=b[0]-a[0], dy=b[1]-a[1], len2=dx*dx+dy*dy;
+    var t = len2>0 ? -(a[0]*dx+a[1]*dy)/len2 : 0;
+    t=Math.max(0,Math.min(1,t));
+    var px=a[0]+t*dx, py=a[1]+t*dy;
+    var d=Math.sqrt(px*px+py*py);
+    if(d<min) min=d;
+  }
+  return min;
+}
+function recalcRoute(){
+  if(recalculating||!userPos||!destData) return;
+  recalculating=true; lastRecalc=Date.now(); offRouteCount=0;
+  $("man-road").textContent="Recalcul de l'itinéraire…";
+  speak("Recalcul de l'itinéraire");
+  bridge("nav:recalc",{});
+  fetchRoute(userPos,[destData.lat,destData.lng],function(route){
+    recalculating=false;
+    if(!route){ toast("Recalcul impossible — signal perdu"); return; }
+    drawRoute(route);                 // resets steps + currentStepIdx
+    lastSpoken=-1;
+    toast("Nouvel itinéraire");
+    if(followMode && userPos) map.setView(userPos,17,{animate:true});
+    updateNav();
+  });
+}
+
+/* ============ VOICE ============ */
+function speak(text){
+  if(!voiceOn||!window.speechSynthesis) return;
+  var u=new SpeechSynthesisUtterance(text);
+  u.lang="fr-FR"; u.rate=1.02; u.pitch=1;
+  var voices=speechSynthesis.getVoices();
+  var fr=voices.filter(function(v){return v.lang.indexOf("fr")===0;})[0];
+  if(fr) u.voice=fr;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+if(window.speechSynthesis) speechSynthesis.onvoiceschanged=function(){};
+
+/* ============ CONTROLS ============ */
+$("fab-theme").addEventListener("click",function(){ setTiles(theme==="night"?"day":"night"); });
+$("fab-locate").addEventListener("click",function(){ setFollow(true); if(userPos) map.setView(userPos, navigating?17:15,{animate:true}); });
+$("fab-voice").addEventListener("click",function(){
+  voiceOn=!voiceOn;
+  $("fab-voice").classList.toggle("muted",!voiceOn);
+  $("fab-voice").classList.toggle("active",voiceOn);
+  toast(voiceOn?"Voix activée":"Voix coupée");
+  if(!voiceOn && window.speechSynthesis) speechSynthesis.cancel();
+});
+$("fab-voice").classList.add("active");
+
+/* ============ AYPONA OS OVERLAY BRIDGE ============ */
+/* Namespaced postMessage protocol (aypona:*) for scoped overlay embedding.
+   Child -> Parent : ready / nav:start / nav:end / nav:recalc / request-scope
+   Parent -> Child : scope (operator+role) / theme / recenter / close        */
+function bridge(type,payload){
+  if(!EMBEDDED) return;
+  try{
+    window.parent.postMessage({
+      ns:"aypona", app:APP_ID, studio:STUDIO, scope:SCOPE,
+      type:type, payload:payload||{}, ts:Date.now()
+    },"*");
+  }catch(e){}
+}
+function initBridge(){
+  if(!EMBEDDED) return;
+  document.body.classList.add("embedded");
+  window.addEventListener("message",function(ev){
+    var m=ev.data;
+    if(!m||m.ns!=="aypona") return;          // ignore foreign messages
+    // optional scope guard: only accept messages routed to this app/scope
+    if(m.app && m.app!==APP_ID) return;
+    switch(m.type){
+      case "scope": // { operator, role, scope }
+        operator=m.payload||null;
+        if(operator && operator.scope && operator.scope!==SCOPE){ /* out of Nativus scope */ }
+        break;
+      case "theme":
+        if(m.payload && (m.payload.value==="day"||m.payload.value==="night")) setTiles(m.payload.value);
+        break;
+      case "recenter":
+        setFollow(true); if(userPos) map.setView(userPos, navigating?17:15,{animate:true});
+        break;
+      case "stop": case "close":
+        cancelRoute();
+        break;
+    }
+  });
+  // announce readiness + ask the OS for the current operator/scope grant
+  bridge("ready",{name:"AyGps",version:"1.1",capabilities:["nav","route","recalc"]});
+  bridge("request-scope",{});
+}
+
+/* ============ BOOT ============ */
+window.addEventListener("load",function(){
+  initMap();
+  initBridge();
+  startGeo();
+  setTimeout(function(){ $("splash").classList.add("hide"); },EMBEDDED?700:1500);
+});
+document.addEventListener("touchmove",function(e){ if(e.scale!==1) e.preventDefault(); },{passive:false});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+<title>Streamhack+</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+:root{--bg:#0a0a0a;--s1:#141414;--s2:#1c1c1c;--red:#e8001d;--gold:#f5c400;--muted:#7a7a7a;--border:rgba(255,255,255,0.07);--safe-top:env(safe-area-inset-top,0px);--safe-bot:env(safe-area-inset-bottom,0px);}
+html,body{background:var(--bg);color:#fff;font-family:'Inter',sans-serif;height:100%;overflow:hidden;}
+#app{display:flex;flex-direction:column;height:100vh;max-height:100dvh;}
+#topbar{flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:calc(var(--safe-top)+10px) 16px 10px;background:var(--bg);position:relative;}
+.logo{display:flex;align-items:center;}
+.logo-word{font-size:21px;font-weight:900;font-style:italic;text-transform:uppercase;color:#fff;letter-spacing:-.5px;}
+.logo-cross{display:inline-flex;flex-direction:column;margin-left:3px;}
+.logo-cross span:first-child{display:block;width:15px;height:7px;background:var(--gold);}
+.logo-cross span:last-child{display:block;width:15px;height:7px;background:var(--red);}
+.av{position:absolute;right:16px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;background:var(--s2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--muted);overflow:hidden;}
+.av img{width:100%;height:100%;object-fit:cover;}
+#screen{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+#screen::-webkit-scrollbar{display:none;}
+#bnav{flex-shrink:0;display:flex;background:rgba(10,10,10,.98);border-top:1px solid var(--border);padding:8px 0 calc(var(--safe-bot)+6px);}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;}
+.nb-i{font-size:18px;color:var(--muted);}
+.nb-l{font-size:9px;color:var(--muted);text-align:center;}
+.nb.on .nb-i,.nb.on .nb-l{color:var(--red);}
+/* HERO */
+.hero{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#111;}
+.hs{position:absolute;inset:0;display:flex;align-items:flex-end;opacity:0;transition:opacity .4s;pointer-events:none;}
+.hs.on{opacity:1;pointer-events:all;}
+.hbg{position:absolute;inset:0;}
+.hbg img{width:100%;height:100%;object-fit:cover;object-position:center top;}
+.hbg-clr{width:100%;height:100%;}
+.hgrad{position:absolute;inset:0;background:linear-gradient(to top,rgba(10,10,10,1) 0%,rgba(10,10,10,.5) 45%,transparent 100%);}
+.hcnt{position:relative;z-index:2;padding:0 16px 14px;width:100%;}
+.hbadge{display:inline-flex;align-items:center;gap:5px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;background:rgba(0,0,0,.65);padding:3px 8px;border:1px solid rgba(255,255,255,.12);margin-bottom:6px;color:#bbb;}
+.hlive{width:6px;height:6px;border-radius:50%;background:var(--red);animation:pulse 1.3s ease-in-out infinite;flex-shrink:0;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.htitle{font-size:26px;font-weight:900;line-height:1.02;letter-spacing:-.3px;margin-bottom:4px;}
+.hsub{font-size:12px;color:rgba(255,255,255,.6);margin-bottom:10px;}
+.hacts{display:flex;gap:8px;}
+.bplay{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 0;background:var(--red);font-size:13px;font-weight:700;color:#fff;border:none;cursor:pointer;}
+.blist{display:flex;align-items:center;gap:6px;padding:10px 16px;background:rgba(255,255,255,.14);font-size:13px;font-weight:600;color:#fff;border:none;cursor:pointer;}
+.dots{display:flex;justify-content:center;gap:6px;padding:9px 0 2px;}
+.dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.25);transition:all .3s;cursor:pointer;}
+.dot.on{background:#fff;width:18px;border-radius:3px;}
+/* CAT TILES */
+.catrow{display:flex;gap:8px;padding:10px 16px;overflow-x:auto;scrollbar-width:none;}
+.catrow::-webkit-scrollbar{display:none;}
+.ct{flex:0 0 calc(33.33% - 6px);aspect-ratio:16/9;position:relative;overflow:hidden;cursor:pointer;border-radius:3px;display:flex;align-items:center;justify-content:center;}
+.ctbg{position:absolute;inset:0;}
+.ctlbl{position:relative;z-index:2;font-size:13px;font-weight:900;font-style:italic;text-transform:uppercase;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.8);text-align:center;padding:0 3px;line-height:1.2;}
+/* SH */
+.sh{display:flex;align-items:baseline;justify-content:space-between;padding:18px 16px 9px;}
+.sht{font-size:19px;font-weight:800;letter-spacing:-.3px;}
+.shl{font-size:13px;font-weight:600;color:var(--red);cursor:pointer;}
+/* HROW */
+.hr{padding:0 16px;display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;align-items:flex-start;}
+.hr::-webkit-scrollbar{display:none;}
+/* LANDSCAPE CARD */
+.lc{flex:0 0 175px;cursor:pointer;}
+.lct{width:175px;height:98px;background:var(--s2);position:relative;overflow:hidden;border-radius:3px;}
+.lct img.lcbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.lcib{position:absolute;inset:0;}
+.lclive{position:absolute;top:5px;left:6px;background:var(--red);font-size:9px;font-weight:700;letter-spacing:1px;padding:2px 5px;color:#fff;display:flex;align-items:center;gap:4px;}
+.lcdur{position:absolute;bottom:5px;right:6px;background:rgba(0,0,0,.75);font-size:10px;padding:1px 5px;color:#ddd;}
+.lcprog{position:absolute;bottom:0;left:0;right:0;height:2px;background:rgba(255,255,255,.1);}
+.lcpf{height:100%;background:var(--red);}
+.lcplay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:rgba(232,0,29,.85);display:flex;align-items:center;justify-content:center;font-size:14px;opacity:0;transition:opacity .2s;}
+.lc:active .lcplay{opacity:1;}
+.lci{padding:5px 0 0;}
+.lct2{font-size:13px;font-weight:600;line-height:1.3;color:#fff;}
+.lcs{font-size:11px;color:var(--muted);margin-top:1px;}
+/* PORTRAIT CARD */
+.pc{flex:0 0 105px;cursor:pointer;}
+.pct{width:105px;height:155px;background:var(--s2);position:relative;overflow:hidden;border-radius:3px;}
+.pcib{position:absolute;inset:0;}
+.pcposter{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.pcbadge{position:absolute;bottom:0;left:0;right:0;padding:22px 6px 5px;background:linear-gradient(to top,rgba(0,0,0,.9),transparent);font-size:9px;color:#ddd;font-weight:700;letter-spacing:1px;}
+.pci{padding:4px 0 0;}
+.pct2{font-size:12px;font-weight:600;color:#fff;line-height:1.3;}
+.pcs{font-size:10px;color:var(--muted);margin-top:1px;}
+/* SERIE CARD */
+.sc{flex:0 0 220px;cursor:pointer;position:relative;}
+.sct{width:220px;height:124px;background:var(--s2);position:relative;overflow:hidden;border-radius:4px;}
+.sct img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.sc-grad{position:absolute;inset:0;background:linear-gradient(to top,rgba(10,10,10,.95) 0%,rgba(10,10,10,.3) 50%,transparent 100%);}
+.sc-info{position:absolute;bottom:0;left:0;right:0;padding:8px 10px;}
+.sc-badge{font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--red);margin-bottom:3px;}
+.sc-title{font-size:12px;font-weight:800;line-height:1.2;color:#fff;}
+.sc-count{font-size:10px;color:var(--muted);margin-top:3px;}
+.sc-play{position:absolute;top:8px;right:8px;background:rgba(232,0,29,.85);width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;padding-left:1px;}
+/* SUBPAGE */
+.spback{display:flex;align-items:center;gap:10px;padding:12px 16px 8px;}
+.spback-btn{font-size:26px;cursor:pointer;color:var(--muted);}
+.sptitle{font-size:17px;font-weight:800;}
+.spbadge{font-size:11px;font-weight:700;color:var(--red);margin-left:auto;}
+.spgrid{padding:0 16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+.spc{cursor:pointer;}
+.spct{width:100%;aspect-ratio:2/3;background:var(--s2);position:relative;overflow:hidden;border-radius:3px;}
+.spib{position:absolute;inset:0;}
+.spposter{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.spbadge2{position:absolute;bottom:0;left:0;right:0;padding:18px 5px 4px;background:linear-gradient(to top,rgba(0,0,0,.9),transparent);font-size:8px;color:#ddd;font-weight:700;letter-spacing:1px;}
+.spt{font-size:11px;font-weight:600;color:#fff;margin-top:4px;line-height:1.3;}
+.sps{font-size:10px;color:var(--muted);margin-top:1px;}
+/* SERIE DETAIL */
+.serie-hero{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#111;}
+.serie-hero img{width:100%;height:100%;object-fit:cover;}
+.serie-hero-grad{position:absolute;inset:0;background:linear-gradient(to top,rgba(10,10,10,1) 0%,rgba(10,10,10,.4) 50%,transparent 100%);}
+.serie-hero-info{position:absolute;bottom:0;left:0;right:0;padding:12px 16px 14px;}
+.serie-hero-badge{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--red);margin-bottom:6px;}
+.serie-hero-title{font-size:22px;font-weight:900;line-height:1.1;margin-bottom:4px;}
+.serie-hero-sub{font-size:12px;color:rgba(255,255,255,.6);}
+.serie-ep-list{padding:0 16px;display:flex;flex-direction:column;gap:10px;margin-top:16px;}
+.ep-card{display:flex;gap:12px;align-items:center;cursor:pointer;background:var(--s2);border-radius:4px;padding:10px;border:1px solid var(--border);}
+.ep-thumb{width:100px;height:56px;border-radius:3px;overflow:hidden;flex-shrink:0;position:relative;background:var(--bg);}
+.ep-thumb img{width:100%;height:100%;object-fit:cover;}
+.ep-num{position:absolute;top:4px;left:5px;background:rgba(0,0,0,.75);font-size:9px;font-weight:700;padding:1px 5px;color:#ddd;}
+.ep-info{flex:1;min-width:0;}
+.ep-title{font-size:13px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ep-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+.ep-id{font-size:9px;font-weight:700;color:var(--gold);font-family:monospace;letter-spacing:1px;margin-top:4px;}
+.ep-play{width:32px;height:32px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;}
+/* SEARCH */
+.sbar{display:flex;align-items:center;gap:10px;background:var(--s2);padding:11px 14px;border-radius:10px;margin:12px 16px 8px;}
+.sbar input{background:transparent;border:none;outline:none;font-size:15px;color:#fff;width:100%;font-family:'Inter',sans-serif;}
+.sbar input::placeholder{color:var(--muted);}
+.sgrid{padding:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.sgc{position:relative;aspect-ratio:16/9;overflow:hidden;cursor:pointer;border-radius:3px;background:var(--s2);}
+.sgib{position:absolute;inset:0;}
+.sggrad{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.85) 0%,rgba(0,0,0,.2) 60%,transparent 100%);}
+.sgb{position:absolute;top:5px;right:5px;background:rgba(0,0,0,.7);padding:2px 5px;font-size:8px;color:#ccc;font-weight:700;}
+.sgl{position:absolute;bottom:0;left:0;right:0;padding:18px 8px 7px;background:linear-gradient(to top,rgba(0,0,0,.85),transparent);font-size:12px;font-weight:700;color:#fff;}
+/* LIVE */
+.ltabs{display:flex;border-bottom:1px solid var(--border);padding:0 16px;}
+.ltab{font-size:15px;font-weight:800;padding:12px 14px 12px 0;border-bottom:2px solid transparent;color:var(--muted);cursor:pointer;margin-bottom:-1px;}
+.ltab.on{color:#fff;border-bottom-color:var(--red);}
+.livehero{margin:12px 16px 0;border-radius:3px;overflow:hidden;background:#000;position:relative;}
+.livehero iframe{width:100%;aspect-ratio:16/9;border:none;display:block;}
+.livebadge{position:absolute;top:8px;right:8px;z-index:10;background:var(--red);font-size:10px;font-weight:700;letter-spacing:1px;padding:3px 8px;color:#fff;display:flex;align-items:center;gap:5px;}
+.livecap{padding:8px 16px 0;}
+.livect{font-size:15px;font-weight:700;}
+.livecs{font-size:12px;color:var(--muted);margin-top:2px;}
+.lprog{height:2px;background:var(--s2);margin:8px 16px 0;}
+.lpf{height:100%;background:var(--red);}
+.livelist{margin-top:10px;}
+.li{display:flex;gap:10px;padding:10px 16px;align-items:center;border-bottom:1px solid var(--border);cursor:pointer;}
+.lit{width:75px;height:42px;background:var(--s2);border-radius:3px;flex-shrink:0;position:relative;overflow:hidden;}
+.liib{position:absolute;inset:0;}
+.lilive{position:absolute;top:3px;left:3px;background:var(--red);font-size:7px;font-weight:700;padding:1px 4px;color:#fff;letter-spacing:1px;}
+.lip{position:absolute;bottom:0;left:0;right:0;height:2px;background:rgba(255,255,255,.1);}
+.lipf{height:100%;background:var(--red);}
+.lii{flex:1;min-width:0;}
+.lit2{font-size:13px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.lis{font-size:11px;color:var(--muted);margin-top:1px;}
+/* CHAINES */
+.cg{padding:0 16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.cc{background:var(--s1);padding:16px 8px;display:flex;flex-direction:column;align-items:center;border-radius:3px;cursor:pointer;min-height:62px;gap:3px;}
+.ccl{font-size:11px;font-weight:800;color:#fff;text-align:center;text-transform:uppercase;}
+.ccs{font-size:9px;text-align:center;color:rgba(255,255,255,.35);}
+.cc2{display:flex;gap:8px;padding:8px 16px;}
+.cc2i{flex:1;background:var(--s1);padding:18px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:3px;cursor:pointer;}
+/* MES VIDEOS */
+.mvlist{margin:0 16px;border-radius:3px;overflow:hidden;border:1px solid var(--border);}
+.mvi{display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--border);background:var(--s1);cursor:pointer;}
+.mvi:last-child{border-bottom:none;}
+.mvico{width:36px;height:36px;border-radius:8px;background:#2850d8;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.mvl{font-size:15px;font-weight:500;flex:1;}
+.mva{color:var(--muted);font-size:19px;}
+/* MODAL */
+#modal{position:fixed;inset:0;background:#000;z-index:999;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .35s cubic-bezier(.4,0,.2,1);}
+#modal.show{transform:translateY(0);}
+.mhdr{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#000;border-bottom:1px solid #111;flex-shrink:0;}
+.mback{font-size:26px;cursor:pointer;color:var(--muted);flex-shrink:0;line-height:1;}
+.mttl{font-size:14px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mplat{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--red);flex-shrink:0;}
+#mplayer{width:100%;aspect-ratio:16/9;background:#111;flex-shrink:0;overflow:hidden;}
+#mplayer iframe{width:100%;height:100%;border:none;}
+.mno{display:flex;align-items:center;justify-content:center;height:100%;flex-direction:column;gap:12px;}
+.mbody{padding:14px 16px;overflow-y:auto;flex:1;}
+.mrow{display:flex;gap:12px;align-items:flex-start;}
+#mposter{display:none;flex-shrink:0;}
+#mposter img{width:72px;height:105px;object-fit:cover;border-radius:3px;}
+.mtitle{font-size:18px;font-weight:800;margin-bottom:4px;}
+.msub{font-size:13px;color:var(--muted);line-height:1.5;}
+.mtags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+.mtag{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1px;padding:4px 9px;background:var(--s2);color:var(--muted);border-radius:2px;}
+#msynopsis{display:none;margin-top:14px;padding:12px 14px;background:var(--s2);border-radius:3px;border-left:3px solid var(--red);}
+.msynlbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--red);margin-bottom:6px;}
+#msynopsis p{font-size:13px;color:#ccc;line-height:1.6;font-style:italic;}
+#mvid-id{display:none;margin-top:10px;}
+.mvid-id-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--muted);}
+#mvid-id-val{font-size:12px;font-weight:800;color:var(--gold);margin-left:8px;letter-spacing:1.5px;font-family:monospace;}
+/* COLORS */
+.ca{background:linear-gradient(135deg,#0d0020,#1c0045);}
+.cb{background:linear-gradient(135deg,#12000a,#220015);}
+.cc2c{background:linear-gradient(135deg,#001616,#002222);}
+.cnbd{background:linear-gradient(135deg,#2a0e00,#4a1800);}
+.cmrs{background:linear-gradient(135deg,#1a0000,#2a0505);}
+.ct34{background:linear-gradient(135deg,#0a0a00,#1a1400);}
+.cir{background:linear-gradient(135deg,#001020,#002040);}
+.cmi{background:linear-gradient(135deg,#1a0000,#3a0505);}
+.cdoc{background:linear-gradient(135deg,#001030,#002050);}
+.cdiv{background:linear-gradient(135deg,#200015,#380025);}
+.cinfo{background:linear-gradient(135deg,#001800,#002800);}
+.cmus{background:linear-gradient(135deg,#1a0010,#300020);}
+.spacer{height:28px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div class="logo"><span class="logo-word">Streamhack</span><span class="logo-cross"><span></span><span></span></span></div>
+    <div class="av" id="av">SH</div>
+  </div>
+  <div id="screen"></div>
+  <div id="bnav">
+    <div class="nb on" data-t="accueil"><div class="nb-i">&#127968;</div><div class="nb-l">Accueil</div></div>
+    <div class="nb" data-t="recherche"><div class="nb-i">&#128269;</div><div class="nb-l">Recherche</div></div>
+    <div class="nb" data-t="direct"><div class="nb-i">&#128250;</div><div class="nb-l">TV en direct</div></div>
+    <div class="nb" data-t="chaines"><div class="nb-i">&#8862;</div><div class="nb-l">Cha&icirc;nes &amp; Apps</div></div>
+    <div class="nb" data-t="videos"><div class="nb-i">&#127890;</div><div class="nb-l">Mes vid&eacute;os</div></div>
+  </div>
+</div>
+<div id="modal">
+  <div class="mhdr">
+    <span class="mback" id="mclose">&#8249;</span>
+    <span class="mttl" id="mttl">Streamhack+</span>
+    <span class="mplat" id="mplat">SH+</span>
+  </div>
+  <div id="mplayer"></div>
+  <div class="mbody">
+    <div class="mrow">
+      <div id="mposter"><img id="mposterimg" alt=""/></div>
+      <div style="flex:1;min-width:0"><div class="mtitle" id="mtitle"></div><div class="msub" id="msub"></div></div>
+    </div>
+    <div class="mtags" id="mtags"></div>
+    <div id="msynopsis"><div class="msynlbl">Synopsis</div><p id="msynp"></p></div>
+    <div id="mvid-id"><span class="mvid-id-lbl">ID</span><span id="mvid-id-val"></span></div>
+  </div>
+</div>
+<script>
+window.onerror=function(msg,src,line){document.getElementById('screen').innerHTML='<div style="padding:20px;color:#e8001d;font-size:13px">ERR L'+line+': '+msg+'</div>';return true;};
+var tg=window.Telegram&&window.Telegram.WebApp;
+if(tg){tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#0a0a0a');tg.setBackgroundColor&&tg.setBackgroundColor('#0a0a0a');var u=tg.initDataUnsafe&&tg.initDataUnsafe.user;if(u){var av=document.getElementById('av');if(u.photo_url)av.innerHTML='<img src="'+u.photo_url+'" alt=""/>';else av.textContent=(u.first_name||'U')[0].toUpperCase();}}
+
+var R=[];
+function reg(c){for(var i=0;i<R.length;i++){if(R[i]===c)return i;}R.push(c);return R.length-1;}
+function play(idx){playCard(R[idx]);}
+
+// ── VIDEOS ───────────────────────────────────────────────────────────────────
+var VIDEOS={
+  IRA01:{t:'F3 Spa Francorchamps Practice',s:'Scuderia El Talon Aypona',cl:'ca',badge:'iRACING',src:'yt',ytId:'mKvhyFqs3Gk',vid_id:'IRA01',port:'img/IRA01/portrait/sach_port.jpg',land:'img/IRA01/paysage/sach_land.jpg',tags:['iRacing','F3','Spa'],session:'practice',circuit:'Spa-Francorchamps'},
+  IRA02:{t:'F4 Race Day Sachsenring 2026 S2 pt1',s:'Scuderia El Talon Aypona',cl:'ca',badge:'iRACING',src:'yt',ytId:'DQseAMAWB14',vid_id:'IRA02',port:'img/IRA02/portrait/f3race_port.jpg',land:'img/IRA02/paysage/f3race_land.jpg',tags:['iRacing','F4','Sachsenring'],session:'race',circuit:'Sachsenring'},
+  IRA05:{t:'F4 Race Day Sachsenring 2026 S2 pt2',s:'Scuderia El Talon Aypona',cl:'ca',badge:'iRACING',src:'yt',ytId:'sUiTW6Zd-0k',vid_id:'IRA05',port:'img/IRA05/portrait/f4race2_port.jpg',land:'img/IRA05/paysage/f4race2_land.jpg',tags:['iRacing','F4','Sachsenring'],session:'race',circuit:'Sachsenring'},
+  IRA03:{t:'eNASCAR Coca-Cola Qualifying 2026',s:'Bristol Motorway',cl:'cb',badge:'iRACING',src:'yt',ytId:'fiXgTX6TCKk',vid_id:'IRA03',port:'img/IRA03/portrait/nascar_port.jpg',land:'img/IRA03/paysage/nascar_land.jpg',tags:['iRacing','NASCAR']},
+  IRA04:{t:'INDYCAR Pro Series - Laguna Seca',s:'Thrustmaster - Round 8',cl:'cb',badge:'iRACING',src:'yt',ytId:'YGEwc6GSrzg',vid_id:'IRA04',port:'img/IRA04/portrait/indycar_port.jpg',land:'img/IRA04/paysage/indycar_land.jpg',tags:['iRacing','IndyCar'],syn:"The IndyCar Thrustmaster iRacing Pro Series concludes with high stakes at Laguna Seca. Drivers navigate tight technical corners and the famous Corkscrew to fight for the championship prize pool."},
+  CS201:{t:'Falcons vs NRG - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'f0HFiKKyTus',vid_id:'CS201',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST'],syn:'The most important rounds of Falcons vs NRG highlights from BLAST Premier Open Rotterdam 2026.'},
+  CS202:{t:'Navi vs B8 - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'YNmRrERt4ho',vid_id:'CS202',port:'img/CS202/portrait/cs2_blast_port.jpg',land:'img/CS202/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST'],syn:'The most important rounds of NAVI vs B8 highlights from BLAST Premier Open Rotterdam 2026.'},
+  CS203:{t:'Faze vs Aurora - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'LwpM-OAC-aQ',vid_id:'CS203',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS204:{t:'Furia vs Tyloo - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'-WrK7A78k_c',vid_id:'CS204',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS205:{t:'P Vision vs NiP - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'7JB0o3bxCH0',vid_id:'CS205',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS206:{t:'Spirit vs Team Liquid - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'Tcx6icrbaCs',vid_id:'CS206',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS207:{t:'Mouz vs The Mongolz - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'rb3cM_IjQ_A',vid_id:'CS207',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS208:{t:'Vitality vs 9z - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'sUc3uWIdteY',vid_id:'CS208',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS209:{t:'NRG vs B8 - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'N5geYnU15HY',vid_id:'CS209',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS210:{t:'Faze vs Tyloo - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'gs2PN_j5W0c',vid_id:'CS210',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS211:{t:'Falcons vs Navi - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'yQzd9s49FgM',vid_id:'CS211',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS212:{t:'Aurora vs Furia - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'XwmCYg8J-uM',vid_id:'CS212',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS213:{t:'Team Liquid vs NiP - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'SXyAVvOUxVE',vid_id:'CS213',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS214:{t:'Mouz vs 9z - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'8Pxdg7Ku4f8',vid_id:'CS214',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS215:{t:'P Vision vs Furia - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'0sNEybzDKl8',vid_id:'CS215',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS216:{t:'Mongolz vs Furia - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'QKG00fXVupo',vid_id:'CS216',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS217:{t:'Falcons vs Tyloo - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'fZ29LpTmloQ',vid_id:'CS217',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS218:{t:'Furia vs NRG - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'jN6pPy0Tdvk',vid_id:'CS218',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS219:{t:'Mongolz vs Team Liquid - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'0df1g3oUG8E',vid_id:'CS219',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS220:{t:'Spirit vs 9z - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'TBMCuYOp7xQ',vid_id:'CS220',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS221:{t:'Aurora vs Navi - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'j6b49miHrT0',vid_id:'CS221',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS222:{t:'Falcons vs Furia - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'1kgDAtHMbIw',vid_id:'CS222',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS223:{t:'P Vision vs Vitality - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'Z8PbbS1gsEs',vid_id:'CS223',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS224:{t:'Mongolz vs Spirit - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'kz1MXmnUGrU',vid_id:'CS224',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS225:{t:'Aurora vs Spirit - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'-_XuBvap56U',vid_id:'CS225',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS226:{t:'P Vision vs Falcons - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'D7EVnDn04Mc',vid_id:'CS226',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS227:{t:'Vitality vs Aurora - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'sAIuhRhYKu4',vid_id:'CS227',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS228:{t:'Navi vs P Vision - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'fZb-UhpJhcw',vid_id:'CS228',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  CS229:{t:'Vitality vs Navi - BLAST Rotterdam 2026',s:'Official Highlights',cl:'cc2c',badge:'CS2',src:'yt',ytId:'uiFEee_-5-A',vid_id:'CS229',port:'img/CS201/portrait/cs2_blast_port.jpg',land:'img/CS201/paysage/cs2_blast_land.jpg',tags:['CS2','BLAST','Rotterdam','Highlights']},
+  DOC02:{t:'No Perfect Formula',s:'Cadillac - Documentary',cl:'cdoc',badge:'DOC',src:'yt',ytId:'VMNSXFpi4Ig',vid_id:'DOC02',port:'img/DOC02/portrait/npf_port.jpg',land:'img/DOC02/paysage/npf_land.jpg',tags:['Documentaire','Cadillac','Racing'],syn:'An inside look at Cadillac Racing as they pursue endurance racing glory. The pursuit of perfection on the world stage of motorsport.'},
+  CIN01:{t:'Never Back Down',s:'Jeff Wadlow - 2008',cl:'cnbd',badge:'COMBAT',src:'yt',ytId:'T2dPNGCY-zk',vid_id:'CIN01',port:'img/CIN01/portrait/nbd_port.jpg',land:'img/CIN01/paysage/nbd_land.jpg',tags:['Cinema','Combat','MMA'],syn:"Nouveau venu a Orlando, Jake est humilie aux poings par Ryan. Un coach charismatique va lui enseigner une discipline melangeant divers arts martiaux..."},
+  CIN02:{t:'Mr. & Mrs. Smith',s:'Doug Liman - 2005',cl:'cmrs',badge:'ACTION',src:'yt',ytId:'6Jhu0JInRAQ',vid_id:'CIN02',port:'img/CIN02/portrait/mrs_port.jpg',land:'img/CIN02/paysage/mrs_land.jpg',tags:['Cinema','Action','Thriller'],syn:"Mr et Mrs Smith forment un couple banal. Pourtant, chacun est un tueur professionnel et ils vont se retrouver en competition sur un meme contrat..."},
+  CIN03:{t:'T-34',s:'Aleksey Sidorov - 2018',cl:'ct34',badge:'GUERRE',src:'yt',ytId:'2M2D3vZZK7g',vid_id:'CIN03',port:'img/CIN03/portrait/t34_port.jpg',land:'img/CIN03/paysage/t34_land.jpg',tags:['Cinema','Guerre'],syn:"En 1944, un groupe de soldats russes mene par Nikolai Ivushkin fuit l'Allemagne a bord d'un tank T-34 a moitie detruit."},
+  CIN04:{t:'Italian Race',s:'Matteo Rovere - 2016',cl:'cir',badge:'RACING',src:'yt',ytId:'fIEdEGk4NGQ',vid_id:'CIN04',port:'img/CIN04/portrait/ir_port.jpg',land:'img/CIN04/paysage/ir_land.jpg',tags:['Cinema','Racing'],syn:"A 17 ans, Giulia De Martino participe au Championnat GT. Apres la mort de son pere, son frere toxicomane refait surface. Pour garder la maison familiale, elle n'a d'autre choix que de remporter le championnat..."},
+  DOC01:{t:'La fabrique de l ignorance',s:'ARTE - Manipuler l opinion publique',cl:'cdoc',badge:'DOC',src:'yt',ytId:'6IGVqsnxCE0',vid_id:'DOC01',port:'img/DOC01/portrait/doc01_port.jpg',land:'img/DOC01/paysage/doc01_land.jpg',tags:['Documentaire','ARTE','Science'],syn:"Comment, des ravages du tabac au deni du changement climatique, on instrumentalise la science pour dementir... la science. Une vertigineuse investigation dans les trous noirs de la recherche et de l information."},
+  CIN05:{t:'Maximum Impact',s:'Alexander Nevsky - 2017',cl:'cmi',badge:'ACTION',src:'yt',ytId:'qYujOMKE29I',vid_id:'CIN05',port:'img/CIN05/portrait/mi_port.jpg',land:'img/CIN05/paysage/mi_land.jpg',tags:['Cinema','Action'],syn:"Une equipe d'agents russes et americains s'assemblent pour sauver la petite-fille du Secretaire de la Defense americain, kidnapee par un syndicat du crime asiatique."},
+};
+
+// ── SERIES ───────────────────────────────────────────────────────────────────
+var SERIES=[
+  {id:'SER-F3',title:'Formule 3',sub:'iRacing - Scuderia El Talon Aypona',badge:'iRACING',cl:'ca',cover:'img/IRA01/paysage/sach_land.jpg',videos:['IRA01'],cat:'F3'},
+  {id:'SER-F4',title:'Formule 4',sub:'iRacing - Scuderia El Talon Aypona',badge:'iRACING',cl:'ca',cover:'img/IRA02/paysage/f3race_land.jpg',videos:['IRA02','IRA05'],cat:'F4'},
+  {id:'SER-ENASCAR',title:'eNASCAR Coca-Cola iRacing Series 2026',sub:'Saison reguliere',badge:'iRACING',cl:'cb',cover:'img/IRA03/paysage/nascar_land.jpg',videos:['IRA03']},
+  {id:'SER-INDYCAR',title:'INDYCAR Thrustmaster Pro Series 2026',sub:'Playoffs',badge:'iRACING',cl:'cb',cover:'img/IRA04/paysage/indycar_land.jpg',videos:['IRA04']},
+  {id:'SER-F4EU',title:'F4 European Championship',sub:'iRacing - Saison 2026',badge:'iRACING',cl:'ca',cover:'',videos:[]},
+  {id:'SER-F4CH',title:'F4 Challenge',sub:'iRacing - Saison 2026',badge:'iRACING',cl:'ca',cover:'',videos:[]},
+  {id:'SER-SFL',title:'Super Formula Lights',sub:'iRacing - Saison 2026',badge:'iRACING',cl:'cb',cover:'',videos:[]},
+  {id:'SER-SF',title:'Super Formula',sub:'iRacing - Saison 2026',badge:'iRACING',cl:'cb',cover:'',videos:[]},
+  {id:'CIN-ACTION',title:'Action',sub:'Films d action et thriller',badge:'CINEMA',cl:'cmi',cover:'img/CIN02/paysage/mrs_land.jpg',videos:['CIN02','CIN05'],genre:'action'},
+  {id:'CIN-RACING',title:'Racing',sub:'Films de course automobile',badge:'CINEMA',cl:'cir',cover:'img/CIN04/paysage/ir_land.jpg',videos:['CIN04'],genre:'racing'},
+  {id:'CIN-GUERRE',title:'Guerre',sub:'Films de guerre',badge:'CINEMA',cl:'ct34',cover:'img/CIN03/paysage/t34_land.jpg',videos:['CIN03'],genre:'guerre'},
+  {id:'CIN-COMBAT',title:'Combat',sub:'Arts martiaux et combat',badge:'CINEMA',cl:'cnbd',cover:'img/CIN01/paysage/nbd_land.jpg',videos:['CIN01'],genre:'combat'},
+  {id:'SER-BLAST',title:'BLAST Rotterdam 2026 - Highlights',sub:'CS2 - Highlights officiels - 29 matchs',badge:'CS2',cl:'cc2c',cover:'img/CS201/paysage/cs2_blast_land.jpg',videos:['CS201','CS202','CS203','CS204','CS205','CS206','CS207','CS208','CS209','CS210','CS211','CS212','CS213','CS214','CS215','CS216','CS217','CS218','CS219','CS220','CS221','CS222','CS223','CS224','CS225','CS226','CS227','CS228','CS229']},
+];
+
+// ── DERIVED ARRAYS ───────────────────────────────────────────────────────────
+var CINEMA_ALL=[VIDEOS.CIN01,VIDEOS.CIN02,VIDEOS.CIN03,VIDEOS.CIN04,VIDEOS.CIN05];
+var IRACING=[VIDEOS.IRA01,VIDEOS.IRA02,VIDEOS.IRA03,VIDEOS.IRA04,VIDEOS.IRA05];
+var CS2=[VIDEOS.CS201,VIDEOS.CS202];
+var ALL_VIDEOS=Object.keys(VIDEOS).map(function(k){return VIDEOS[k];});
+
+var SLIDES=[
+  {t:'DALLARA F3<br>ZANDVOORT',badge:'iRacing - EN DIRECT',live:1,cl:'ca',src:'kick',kickId:'streamhack_plus',hero:'img/IRA02/paysage/f3race_land.jpg',s:'Yanis Herda #21 - Course officielle',tags:['iRacing']},
+  {t:'BLAST ROTTERDAM 2026',badge:'CS2 - Serie Highlights',cl:'cc2c',src:'yt',ytId:'f0HFiKKyTus',hero:'img/CS201/paysage/cs2_blast_land.jpg',s:'Falcons vs NRG + Navi vs B8',tags:['CS2']},
+  {t:'NEVER BACK DOWN',badge:'Cinema - Combat',cl:'cnbd',src:'yt',ytId:'T2dPNGCY-zk',vid_id:'CIN01',hero:'img/CIN01/paysage/nbd_hero.jpg',s:'Jeff Wadlow - 2008',tags:['Cinema']},
+  {t:'MR. & MRS. SMITH',badge:'Cinema - Action',cl:'cmrs',src:'yt',ytId:'6Jhu0JInRAQ',vid_id:'CIN02',hero:'img/CIN02/paysage/mrs_hero.jpg',s:'Doug Liman - 2005',tags:['Cinema']},
+  {t:'T-34',badge:'Cinema - Guerre',cl:'ct34',src:'yt',ytId:'2M2D3vZZK7g',vid_id:'CIN03',hero:'img/CIN03/paysage/t34_hero.jpg',s:'Aleksey Sidorov - 2018',tags:['Cinema']},
+  {t:'ITALIAN RACE',badge:'Cinema - Racing',cl:'cir',src:'yt',ytId:'fIEdEGk4NGQ',vid_id:'CIN04',hero:'img/CIN04/paysage/ir_hero.jpg',s:'Matteo Rovere - 2016',tags:['Cinema']},
+  {t:'MAXIMUM IMPACT',badge:'Cinema - Action',cl:'cmi',src:'yt',ytId:'qYujOMKE29I',vid_id:'CIN05',hero:'img/CIN05/paysage/mi_hero.jpg',s:'Alexander Nevsky - 2017',tags:['Cinema']},
+  {t:'LA FABRIQUE DE L IGNORANCE',badge:'Documentaire - ARTE',cl:'cdoc',src:'yt',ytId:'6IGVqsnxCE0',vid_id:'DOC01',hero:'img/DOC01/paysage/doc01_land.jpg',s:'ARTE - 2023',tags:['Documentaire']},
+  {t:'NO PERFECT FORMULA',badge:'Documentaire - Cadillac',cl:'cdoc',src:'yt',ytId:'VMNSXFpi4Ig',vid_id:'DOC02',hero:'img/DOC02/paysage/npf_land.jpg',s:'Cadillac Racing',tags:['Documentaire']},
+];
+
+var LIVE=[
+  {t:'F3 Race Day Sachsenring 2026 S2',s:'Scuderia El Talon Aypona',cl:'ca',src:'yt',ytId:'DQseAMAWB14',land:'img/IRA02/paysage/f3race_land.jpg',live:1,prog:44},
+  {t:'eNASCAR Coca-Cola Qualifying 2026',s:'Bristol Motorway',cl:'cb',src:'yt',ytId:'fiXgTX6TCKk',land:'img/IRA03/paysage/nascar_land.jpg',prog:73},
+  {t:'INDYCAR Pro Series - Laguna Seca',s:'Thrustmaster - Round 8',cl:'cb',src:'yt',ytId:'YGEwc6GSrzg',land:'img/IRA04/paysage/indycar_land.jpg',prog:55},
+  {t:'BLAST Open Rotterdam - Falcons vs NRG',s:'CS2 Highlights',cl:'cc2c',src:'yt',ytId:'f0HFiKKyTus',land:'img/CS201/paysage/cs2_blast_land.jpg',prog:30},
+];
+
+var CHAINS=[
+  {label:'iRacing',sub:'Sim Racing',bg:'#0d0020',a:'#7b3fff'},
+  {label:'CS2',sub:'Esport',bg:'#001515',a:'#00c8c8'},
+  {label:'Cinema',sub:'Films',bg:'#1a0a00',a:'#ff9500'},
+  {label:'Kick',sub:'Live',bg:'#002800',a:'#53fc18'},
+  {label:'YouTube',sub:'VOD',bg:'#1a0000',a:'#ff2222'},
+  {label:'Replay',sub:'Archives',bg:'#0d0d1a',a:'#6666ff'},
+];
+
+var TRENDS=ALL_VIDEOS.map(function(v){return {t:v.t,s:v.s,cl:v.cl,badge:v.badge,src:v.src,ytId:v.ytId,land:v.land,port:v.port};});
+
+// ── STATE ────────────────────────────────────────────────────────────────────
+var heroIdx=0,heroTimer=null,recentWatched=[];
+
+// ── HELPERS ──────────────────────────────────────────────────────────────────
+function lcard(c){
+  var idx=reg(c);
+  var bg=c.land?'<img class="lcbg" src="'+c.land+'" alt=""/>':c.port?'<img class="lcbg" src="'+c.port+'" alt=""/>':'<div class="lcib '+c.cl+'"></div>';
+  return '<div class="lc" onclick="play('+idx+')">'
+    +'<div class="lct">'+bg
+    +(c.live?'<div class="lclive"><span style="width:5px;height:5px;border-radius:50%;background:#fff;display:inline-block;animation:pulse 1.3s ease-in-out infinite"></span>LIVE</div>':'')
+    +(c.prog?'<div class="lcprog"><div class="lcpf" style="width:'+c.prog+'%"></div></div>':'')
+    +'<div class="lcplay">&#9654;</div></div>'
+    +'<div class="lci"><div class="lct2">'+(c.t||'')+'</div><div class="lcs">'+(c.s||'')+'</div></div>'
+    +'</div>';
+}
+function pcard(c){
+  var idx=reg(c);
+  var inner=c.port?'<img class="pcposter" src="'+c.port+'" alt=""/>':'<div class="pcib '+c.cl+'"></div>';
+  return '<div class="pc" onclick="play('+idx+')">'
+    +'<div class="pct">'+inner+'<div class="pcbadge">'+(c.badge||'')+'</div></div>'
+    +'<div class="pci"><div class="pct2">'+(c.t||'')+'</div><div class="pcs">'+(c.s||'')+'</div></div>'
+    +'</div>';
+}
+function buildSerieGrid(arr){
+  if(!arr||!arr.length)return '<div style="padding:12px 16px;color:var(--muted);font-size:13px">Aucune s&eacute;rie disponible</div>';
+  var out='<div class="hr">';
+  for(var k=0;k<arr.length;k++)out+=serieCard(arr[k]);
+  return out+'</div>';
+}
+function serieCard(s){
+  var idx=reg(s);
+  var n=s.videos.length;
+  return '<div class="sc" onclick="showSerie('+idx+')">'
+    +'<div class="sct">'
+    +(s.cover?'<img src="'+s.cover+'" alt=""/>':'<div style="position:absolute;inset:0" class="'+s.cl+'"></div>')
+    +'<div class="sc-grad"></div>'
+    +'<div class="sc-info">'
+    +'<div class="sc-badge">'+s.badge+'</div>'
+    +'<div class="sc-title">'+s.title+'</div>'
+    +'<div class="sc-count">'+n+' vid&eacute;o'+(n>1?'s':'')+'</div>'
+    +'</div>'
+    +'<div class="sc-play">&#9654;</div>'
+    +'</div>'
+    +'</div>';
+}
+function hrow(arr,fn){var out='<div class="hr">';for(var k=0;k<arr.length;k++)out+=fn(arr[k]);return out+'</div>';}
+function shdr(title,link,lc){return '<div class="sh"><span class="sht">'+title+'</span><span class="shl"'+(lc?' style="color:'+lc+'"':'')+'>'+link+'</span></div>';}
+function recentRow(){
+  if(!recentWatched.length)return '<div style="padding:12px 16px 0;font-size:13px;color:var(--muted)">Lance une vid&eacute;o pour retrouver ici ta derni&egrave;re lecture</div>';
+  var out='<div class="hr">';for(var k=0;k<Math.min(recentWatched.length,6);k++)out+=lcard(recentWatched[k]);return out+'</div>';
+}
+function top10Row(){
+  var all=IRACING.concat(CS2).concat(CINEMA_ALL);
+  var out='<div class="hr">';
+  for(var i=0;i<Math.min(all.length,10);i++){
+    var v=all[i],vi=reg(v);
+    var inner=v.port?'<img class="pcposter" src="'+v.port+'" alt=""/>':'<div class="pcib '+v.cl+'"></div>';
+    out+='<div class="pc" onclick="play('+vi+')" style="position:relative">'
+      +'<div class="pct">'+inner
+      +'<div style="position:absolute;top:5px;left:7px;z-index:4;font-size:30px;font-weight:900;color:#fff;line-height:1;text-shadow:0 2px 6px rgba(0,0,0,.9)">'+(i+1)+'</div>'
+      +'<div class="pcbadge">SH+</div></div>'
+      +'<div class="pci"><div class="pct2">'+(v.t||'')+'</div><div class="pcs">'+(v.s||'')+'</div></div>'
+      +'</div>';
+  }
+  return out+'</div>';
+}
+
+// ── TABS ─────────────────────────────────────────────────────────────────────
+function renderAccueil(){
+  var slides='';
+  for(var i=0;i<SLIDES.length;i++){
+    var s=SLIDES[i],si=reg(s);
+    slides+='<div class="hs'+(i===0?' on':'')+'" id="hs'+i+'">'
+      +'<div class="hbg">'+(s.hero?'<img src="'+s.hero+'" alt=""/>':'<div class="hbg-clr '+s.cl+'"></div>')+'</div>'
+      +'<div class="hgrad"></div>'
+      +'<div class="hcnt">'
+      +'<div class="hbadge">'+(s.live?'<span class="hlive"></span>&nbsp;':'')+s.badge+'</div>'
+      +'<div class="htitle">'+s.t+'</div>'
+      +'<div class="hsub">'+s.s+'</div>'
+      +'<div class="hacts"><button class="bplay" onclick="play('+si+')">&#9654; &nbsp;Regarder</button><button class="blist">+ &nbsp;Ma liste</button></div>'
+      +'</div></div>';
+  }
+  var dots='';for(var i=0;i<SLIDES.length;i++)dots+='<div class="dot'+(i===0?' on':'')+'" id="dot'+i+'" onclick="goSlide('+i+')"></div>';
+  var cats=[
+    {l:'iRACING',cl:'ca',fn:'showIRacing()'},
+    {l:'CS2',cl:'cc2c',fn:'showCS2()'},
+    {l:'CINEMA',cl:'cnbd',fn:'showCinema()'},
+    {l:'DOCUMENTAIRE',cl:'cdoc',fn:'showDoc()'},
+    {l:'DIVERTISSEMENT',cl:'cdiv',fn:'showDiv()'},
+    {l:'INFO',cl:'cinfo',fn:'showInfo()'},
+    {l:'MUSIQUE',cl:'cmus',fn:'showMus()'},
+  ];
+  var tiles='';for(var i=0;i<cats.length;i++)tiles+='<div class="ct" onclick="'+cats[i].fn+'"><div class="ctbg '+cats[i].cl+'"></div><span class="ctlbl">'+cats[i].l+'</span></div>';
+  return '<div class="hero">'+slides+'</div>'
+    +'<div class="dots">'+dots+'</div>'
+    +'<div class="catrow">'+tiles+'</div>'
+    +shdr('Continuer la lecture','Tous')+'<div id="recentrow">'+recentRow()+'</div>'
+    +shdr('S&eacute;ries','Toutes')+'<div class="hr">'+SERIES.map(serieCard).join('')+'</div>'
+    +shdr('iRacing &mdash; En ce moment','iRacing','#f5c400')+hrow(IRACING,lcard)
+    +shdr('Top 10 du moment','Tous')+top10Row()
+    +shdr('CS2 &mdash; S&eacute;ries','CS2','#00c8c8')+'<div class="hr">'+SERIES.filter(function(s){return s.badge==='CS2';}).map(serieCard).join('')+'</div>'
+    +shdr('Du cin&eacute; fra&icirc;chement arriv&eacute;','Cin&eacute;ma')+hrow(CINEMA_ALL.slice(0,4),pcard)
+    +shdr('iRacing &mdash; S&eacute;ries','iRacing','#f5c400')+'<div class="hr">'+SERIES.filter(function(s){return s.badge==='iRACING'&&s.videos.length>0;}).map(serieCard).join('')+'</div>'
+    +shdr('Documentaires','Tous')+(function(){var docs=Object.keys(VIDEOS).filter(function(k){return k.indexOf('DOC')===0;}).map(function(k){return VIDEOS[k];});return hrow(docs,pcard);})() 
+    +'<div class="spacer"></div>';
+}
+
+function renderRecherche(){
+  var g='<div class="sgrid" id="sgrid">';
+  for(var i=0;i<TRENDS.length;i++){
+    var c=TRENDS[i],ci=reg(c);
+    var bg=c.land?'<img style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" src="'+c.land+'" alt=""/>':c.port?'<img style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top" src="'+c.port+'" alt=""/>':'<div class="sgib '+c.cl+'"></div>';
+    g+='<div class="sgc" onclick="play('+ci+')">'+bg+'<div class="sggrad"></div><div class="sgb">'+c.badge+'</div><div class="sgl">'+c.t+'</div></div>';
+  }
+  return '<div class="sbar"><span style="font-size:16px;color:var(--muted)">&#128269;</span><input placeholder="Search" oninput="filterSearch(this.value)"/></div>'
+    +shdr('Tendances','','')+g+'</div><div class="spacer"></div>';
+}
+
+function renderDirect(){
+  var items='';
+  for(var i=0;i<LIVE.length;i++){
+    var c=LIVE[i],ci=reg(c);
+    var bg=c.land?'<img style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" src="'+c.land+'" alt=""/>':'<div class="liib '+c.cl+'"></div>';
+    items+='<div class="li" onclick="play('+ci+')">'
+      +'<div class="lit">'+bg+(c.live?'<div class="lilive">LIVE</div>':'')+'<div class="lip"><div class="lipf" style="width:'+c.prog+'%"></div></div></div>'
+      +'<div class="lii"><div class="lit2">'+c.t+'</div><div class="lis">'+c.s+'</div></div>'
+      +'<span style="color:var(--muted);font-size:16px">&#9668;</span></div>';
+  }
+  return '<div class="ltabs"><div class="ltab on" onclick="setLT(this)">MAINTENANT</div><div class="ltab" onclick="setLT(this)">CE SOIR</div></div>'
+    +'<div class="livehero"><iframe src="https://player.kick.com/streamhack_plus?muted=true" allowfullscreen allow="autoplay;fullscreen" loading="lazy"></iframe>'
+    +'<div class="livebadge"><span style="width:6px;height:6px;border-radius:50%;background:#fff;display:inline-block;animation:pulse 1.3s ease-in-out infinite"></span>LIVE</div></div>'
+    +'<div class="livecap"><div class="livect">Dallara F3 &mdash; Streamhack+</div><div class="livecs">Yanis Herda #21</div></div>'
+    +'<div class="lprog"><div class="lpf" style="width:44%"></div></div>'
+    +shdr('Vos rendez-vous','')+'<div class="livelist">'+items+'</div><div class="spacer"></div>';
+}
+
+function renderChaines(){
+  var g='<div class="cg">';for(var i=0;i<CHAINS.length;i++){var c=CHAINS[i];g+='<div class="cc" style="background:'+c.bg+';border-bottom:2px solid '+c.a+'"><div class="ccl" style="color:'+c.a+'">'+c.label+'</div><div class="ccs">'+c.sub+'</div></div>';}
+  return shdr('Les cha&icirc;nes Streamhack+','')+g+'</div>'
+    +shdr('Plateformes','')+'<div class="cc2"><div class="cc2i" style="background:#140000;border-bottom:2px solid #ff2222"><div class="ccl" style="color:#ff2222;font-size:14px">YouTube</div><div class="ccs">VOD &amp; Replays</div></div><div class="cc2i" style="background:#002000;border-bottom:2px solid #53fc18"><div class="ccl" style="color:#53fc18;font-size:14px">Kick</div><div class="ccs">Live Stream</div></div></div>'
+    +'<div style="margin:12px 16px;padding:16px;background:var(--s1);border-radius:3px;border-left:3px solid var(--gold)"><div style="font-size:13px;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Partenaire Gold</div><div style="font-size:13px;color:#ddd;line-height:1.5">Streamhack+ est le diffuseur officiel de la <strong>Scuderia El Talon Aypona</strong> pour la saison iRacing 2026.</div></div><div class="spacer"></div>';
+}
+
+function renderVideos(){
+  var mvs=[{i:'&#11088;',l:'Ma playlist'},{i:'&#11015;&#65039;',l:'T&eacute;l&eacute;chargements'},{i:'&#127915;',l:'Locations et achats'},{i:'&#9989;',l:'Vus r&eacute;cemment'}];
+  var ml='<div class="mvlist">';for(var i=0;i<mvs.length;i++)ml+='<div class="mvi"><div class="mvico">'+mvs[i].i+'</div><div class="mvl">'+mvs[i].l+'</div><div class="mva">&#8250;</div></div>';
+  return shdr('Mes vid&eacute;os','')+ml+'</div>'+shdr('R&eacute;cemment regard&eacute;','Tous')+'<div id="recentrow-v">'+recentRow()+'</div>'+shdr('iRacing ajout&eacute;s','')+hrow(IRACING.slice(0,4),lcard)+'<div class="spacer"></div>';
+}
+
+// ── SUBPAGES ─────────────────────────────────────────────────────────────────
+function showIRacing(){
+  clearInterval(heroTimer);
+  var irSeries=SERIES.filter(function(s){return s.badge==='iRACING';});
+  var scr=document.getElementById('screen');
+  scr.innerHTML='<div class="spback"><span class="spback-btn" onclick="goHome()">&#8249;</span><span class="sptitle">iRACING</span><span class="spbadge">SH+</span></div>'
+    +shdr('S&eacute;ries','','')+buildSerieGrid(irSeries)
+    +shdr('Toutes les vid&eacute;os','','')+hrow(IRACING,lcard)
+    +'<div class="spacer"></div>';
+  scr.scrollTop=0;
+}
+
+function showCS2(){
+  clearInterval(heroTimer);
+  var cs2Series=SERIES.filter(function(s){return s.badge==='CS2';});
+  var scr=document.getElementById('screen');
+  scr.innerHTML='<div class="spback"><span class="spback-btn" onclick="goHome()">&#8249;</span><span class="sptitle">CS2</span><span class="spbadge">SH+</span></div>'
+    +shdr('S&eacute;ries','','')+buildSerieGrid(cs2Series)
+    +'<div class="spacer"></div>';
+  scr.scrollTop=0;
+}
+
+function showCinema(){
+  clearInterval(heroTimer);
+  var cinGenres=SERIES.filter(function(s){return s.badge==='CINEMA';});
+  var scr=document.getElementById('screen');
+  scr.innerHTML='<div class="spback"><span class="spback-btn" onclick="goHome()">&#8249;</span><span class="sptitle">CIN&Eacute;MA</span><span class="spbadge">SH+</span></div>'
+    +shdr('Cat&eacute;gories','','')+buildSerieGrid(cinGenres)
+    +shdr('Tous les films','','')+hrow(CINEMA_ALL,pcard)
+    +'<div class="spacer"></div>';
+  scr.scrollTop=0;
+}
+
+function showDiv(){
+  clearInterval(heroTimer);
+  var divs=Object.keys(VIDEOS).filter(function(k){return k.indexOf('DIV')===0;}).map(function(k){return VIDEOS[k];});
+  var scr=document.getElementById('screen');
+  if(!divs.length){
+    scr.innerHTML='<div class="spback"><span class="spback-btn" onclick="goHome()">&#8249;</span><span class="sptitle">DIVERTISSEMENT</span><span class="spbadge">SH+</span></div><div style="padding:48px 16px;text-align:center;color:var(--muted)"><div style="font-size:14px;font-weight:600">Bient&ocirc;t disponible</div></div>';
+    scr.scrollTop=0;return;
+  }
+  var cards='<div class="spgrid">';
+  for(var i=0;i<divs.length;i++){var c=divs[i],ci=reg(c);var inner=c.port?'<img class="spposter" src="'+c.port+'" alt="'+c.t+'"/>':'<div class="spib '+c.cl+'"></div>';cards+='<div class="spc" onclick="play('+ci+')">'+'<div class="spct">'+inner+'<div class="spbadge2">'+(c.badge||'DIV')+'</div></div>'+'<div class="spt">'+(c.t||'')+'</div><div class="sps">'+(c.s||'')+'</div></div>';}
+  scr.innerHTML='<div class="spback"><span class="spback-btn" onclick="goHome()">&#8249;</span><span class="sptitle">DIVERTISSEMENT</span><span class="spbadge">SH+</span></div>'+cards+'</div><div class="spacer"></div>';
+  scr.scrollTop=0;
+}
+function showInfo(){
+  clearInterval(heroTimer);
+  var infos=Object.keys(VIDEOS).filter(function(k){return k.indexOf('INFO')===0;}).map(function(k){return VIDEOS[k];});
+  var scr=document.getElementById('screen');
+  if(!infos.length){
+    scr.innerHTML='<div class="spback"><span class="spback-btn" onclick="goHome()">&#8249;</span><span class="sptitle">INFO</span><span class="spbadge">SH+</span></div><div style="padding:48px 16px;text-align:center;color:var(--muted)"><div style="font-size:14px;font-weight:600">Bient&ocirc;t disponible</div></div>';
+    scr.scrollTop=0;return;
+  }
+  var cards='<div class="spgrid">';
+  for(var i=0;i<infos.length;i++){var c=infos[i],ci=reg(c);var inner=c.port?'<img class="spposter" src="'+c.port+'" alt="'+c.t+'"/>':'<div class="spib '+c.cl+'"></div>';cards+='<div class="spc" onclick="play('+ci+')">'+'<div class="spct">'+inner+'<div class="spbadge2">'+(c.badge||'INFO')+'</div></div>'+'<div class="spt">'+(c.t||'')+'</div><div class="sps">'+(c.s||'')+'</div></div>';}
+  scr.innerHTML='<div class="spback"><span class="spback-btn" onclick="goHome()">&#8249;</span><span class="sptitle">INFO</span><span class="spbadge">SH+</span></div>'+cards+'</div><div class="spacer"></div>';
+  scr.scrollTop=0;
+}
+function showMus(){
+  clearInterval(heroTimer);
+  var scr=document.getElementById('screen');
+  scr.innerHTML='<div class="spback"><span class="spback-btn" onclick="goHome()">&#8249;</span><span class="sptitle">MUSIQUE</span><span class="spbadge">SH+</span></div><div style="padding:48px 16px;text-align:center;color:var(--muted)"><div style="font-size:14px;font-weight:600">Bient&ocirc;t disponible</div></div>';
+  scr.scrollTop=0;
+}
+function showDoc(){
+  clearInterval(heroTimer);
+  var docs=Object.keys(VIDEOS).filter(function(k){return k.indexOf('DOC')===0;}).map(function(k){return VIDEOS[k];});
+  var cards='<div class="spgrid">';
+  for(var i=0;i<docs.length;i++){
+    var c=docs[i],ci=reg(c);
+    var inner=c.port?'<img class="spposter" src="'+c.port+'" alt="'+c.t+'"/>':'<div class="spib '+c.cl+'"></div>';
+    cards+='<div class="spc" onclick="play('+ci+')">'
+      +'<div class="spct">'+inner+'<div class="spbadge2">'+(c.badge||'DOC')+'</div></div>'
+      +'<div class="spt">'+(c.t||'')+'</div><div class="sps">'+(c.s||'')+'</div></div>';
+  }
+  document.getElementById('screen').innerHTML='<div class="spback"><span class="spback-btn" onclick="goHome()">&#8249;</span><span class="sptitle">DOCUMENTAIRE</span><span class="spbadge">SH+</span></div>'+cards+'</div><div class="spacer"></div>';
+  document.getElementById('screen').scrollTop=0;
+}
+
+var _serieIdx=-1;
+function showSerie(idx){
+  clearInterval(heroTimer);
+  _serieIdx=idx;
+  renderSerieDetail(idx,'all');
+}
+function setSerieFilter(t){
+  renderSerieDetail(_serieIdx,t);
+}
+function renderSerieDetail(idx,filter){
+  _serieIdx=idx;
+  var s=R[idx];
+  var allVids=s.videos.map(function(id){return VIDEOS[id];}).filter(Boolean);
+  var hasSessions=allVids.some(function(v){return v.session;});
+  var circuits={};
+  allVids.forEach(function(v){var c=v.circuit||'General';if(!circuits[c])circuits[c]=[];circuits[c].push(v);});
+  var circuitNames=Object.keys(circuits);
+  var multiCircuit=circuitNames.length>1;
+  var filtered=filter==='all'?allVids:allVids.filter(function(v){return v.session===filter;});
+  var SESSION_LABELS={practice:'Essais Libres',qualifying:'Qualifications',race:'Race Day',timeattack:'Time Attack',all:'Tous'};
+  var sessionTypes=['all','practice','qualifying','timeattack','race'];
+  var availSessions=['all'].concat(sessionTypes.filter(function(t){return t!=='all'&&allVids.some(function(v){return v.session===t;});}));
+  var filterTabs='';
+  if(hasSessions&&availSessions.length>1){
+    filterTabs='<div class="ltabs" style="overflow-x:auto;flex-wrap:nowrap">';
+    for(var k=0;k<availSessions.length;k++){
+      var t=availSessions[k];
+      filterTabs+='<div class="ltab'+(filter===t?' on':'')+'" onclick="setSerieFilter('+JSON.stringify(t)+')">'+SESSION_LABELS[t]+'</div>';
+    }
+    filterTabs+='</div>';
+  }
+  var eps='';
+  if(multiCircuit&&filter==='all'){
+    for(var ci=0;ci<circuitNames.length;ci++){
+      var circ=circuitNames[ci];
+      eps+='<div style="padding:14px 16px 6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--gold)">'+circ+'</div>';
+      var cvids=circuits[circ];
+      for(var ei=0;ei<cvids.length;ei++)eps+=buildEpCard(cvids[ei],reg(cvids[ei]),ei);
+    }
+  }else{
+    for(var fi=0;fi<filtered.length;fi++)eps+=buildEpCard(filtered[fi],reg(filtered[fi]),fi);
+  }
+  if(!eps)eps='<div style="padding:24px 16px;color:var(--muted);font-size:13px">Aucune vid&eacute;o dans cette cat&eacute;gorie</div>';
+  var scr=document.getElementById('screen');
+  scr.innerHTML='<div class="spback"><span class="spback-btn" id="serie-back">&#8249;</span><span class="sptitle">'+s.title+'</span><span class="spbadge">SH+</span></div>'
+    +'<div class="serie-hero">'
+    +(s.cover?'<img src="'+s.cover+'" alt=""/>':'<div style="width:100%;height:100%" class="'+s.cl+'"></div>')
+    +'<div class="serie-hero-grad"></div>'
+    +'<div class="serie-hero-info">'
+    +'<div class="serie-hero-badge">'+s.badge+'</div>'
+    +'<div class="serie-hero-title">'+s.title+'</div>'
+    +'<div class="serie-hero-sub">'+s.sub+' &middot; '+allVids.length+' vid&eacute;o'+(allVids.length>1?'s':'')+'</div>'
+    +'</div></div>'
+    +filterTabs
+    +'<div class="serie-ep-list">'+eps+'</div>'
+    +'<div class="spacer"></div>';
+  document.getElementById('serie-back').onclick=function(){
+    if(s.badge==='CS2')showCS2();else if(s.badge==='CINEMA')showCinema();else showIRacing();
+  };
+}
+function buildEpCard(v,vi,i){
+  return '<div class="ep-card" onclick="play('+vi+')">'
+    +'<div class="ep-thumb">'
+    +(v.land?'<img src="'+v.land+'" alt=""/>':'<div style="position:absolute;inset:0" class="'+v.cl+'"></div>')
+    +(v.session?'<div class="ep-num" style="background:var(--red)">'+({practice:'EL',qualifying:'Q',race:'RACE',timeattack:'TT'}[v.session]||'EP')+'</div>':'<div class="ep-num">EP '+(i+1)+'</div>')
+    +'</div>'
+    +'<div class="ep-info">'
+    +'<div class="ep-title">'+v.t+'</div>'
+    +'<div class="ep-sub">'+v.s+(v.circuit?' &middot; '+v.circuit:'')+'</div>'
+    +'<div class="ep-id">'+v.vid_id+'</div>'
+    +'</div>'
+    +'<div class="ep-play">&#9654;</div>'
+    +'</div>';
+}
+
+// ── ROUTER ───────────────────────────────────────────────────────────────────
+var TABS={accueil:renderAccueil,recherche:renderRecherche,direct:renderDirect,chaines:renderChaines,videos:renderVideos};
+function navigate(tab){
+  clearInterval(heroTimer);
+  document.querySelectorAll('.nb').forEach(function(b){b.classList.toggle('on',b.dataset.t===tab);});
+  var scr=document.getElementById('screen');
+  scr.innerHTML=TABS[tab]();
+  scr.scrollTop=0;
+  if(tab==='accueil')startHero();
+}
+function goHome(){navigate('accueil');}
+document.querySelectorAll('.nb').forEach(function(b){b.addEventListener('click',function(){navigate(b.dataset.t);});});
+
+// ── HERO ─────────────────────────────────────────────────────────────────────
+function goSlide(i){
+  document.getElementById('hs'+heroIdx).classList.remove('on');
+  document.getElementById('dot'+heroIdx).classList.remove('on');
+  heroIdx=i;
+  document.getElementById('hs'+heroIdx).classList.add('on');
+  document.getElementById('dot'+heroIdx).classList.add('on');
+}
+function startHero(){heroIdx=0;heroTimer=setInterval(function(){goSlide((heroIdx+1)%SLIDES.length);},5000);}
+
+// ── PLAYER ───────────────────────────────────────────────────────────────────
+function playCard(c){
+  var nm=c.t||'';
+  recentWatched=recentWatched.filter(function(r){return r.t!==nm;});
+  recentWatched.unshift(c);
+  if(recentWatched.length>8)recentWatched.pop();
+  var rr=document.getElementById('recentrow');if(rr)rr.innerHTML=recentRow();
+  var rrv=document.getElementById('recentrow-v');if(rrv)rrv.innerHTML=recentRow();
+  document.getElementById('mttl').textContent=nm;
+  document.getElementById('mtitle').textContent=nm;
+  document.getElementById('msub').textContent=c.s||c.badge||'Streamhack+';
+  document.getElementById('mplat').textContent=c.src==='kick'?'Kick':c.src==='yt'?'YouTube':'SH+';
+  document.getElementById('mtags').innerHTML=(c.tags||[]).map(function(tg){return '<span class="mtag">'+tg+'</span>';}).join('');
+  var syn=document.getElementById('msynopsis');
+  if(c.syn){syn.style.display='block';document.getElementById('msynp').textContent=c.syn;}else syn.style.display='none';
+  var mp=document.getElementById('mposter');
+  if(c.port){mp.style.display='block';document.getElementById('mposterimg').src=c.port;}else mp.style.display='none';
+  var vid=document.getElementById('mvid-id');
+  if(c.vid_id){vid.style.display='block';document.getElementById('mvid-id-val').textContent=c.vid_id;}else vid.style.display='none';
+  var pl=document.getElementById('mplayer');
+  if(c.src==='yt'&&c.ytId)pl.innerHTML='<iframe src="https://www.youtube.com/embed/'+c.ytId+'?autoplay=1&rel=0&modestbranding=1" allow="autoplay;fullscreen;accelerometer;gyroscope" allowfullscreen></iframe>';
+  else if(c.src==='kick'&&c.kickId)pl.innerHTML='<iframe src="https://player.kick.com/'+c.kickId+'?autoplay=1" allow="autoplay;fullscreen" allowfullscreen></iframe>';
+  else pl.innerHTML='<div class="mno"><span style="font-size:40px;opacity:.3">&#9654;</span><span style="font-size:13px;color:var(--muted)">Bient&ocirc;t disponible</span></div>';
+  document.getElementById('modal').classList.add('show');
+  if(tg&&tg.BackButton){tg.BackButton.show();tg.BackButton.onClick(closeModal);}
+}
+function closeModal(){document.getElementById('modal').classList.remove('show');document.getElementById('mplayer').innerHTML='';if(tg&&tg.BackButton)tg.BackButton.hide();}
+document.getElementById('mclose').addEventListener('click',closeModal);
+
+// ── SEARCH ───────────────────────────────────────────────────────────────────
+function filterSearch(q){
+  var grid=document.getElementById('sgrid');if(!grid)return;
+  var src=q?TRENDS.filter(function(g){return g.t.toLowerCase().indexOf(q.toLowerCase())>=0;}):TRENDS;
+  var out='';
+  for(var i=0;i<src.length;i++){
+    var c=src[i],ci=reg(c);
+    var bg=c.land?'<img style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" src="'+c.land+'" alt=""/>':c.port?'<img style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top" src="'+c.port+'" alt=""/>':'<div class="sgib '+c.cl+'"></div>';
+    out+='<div class="sgc" onclick="play('+ci+')">'+bg+'<div class="sggrad"></div><div class="sgb">'+c.badge+'</div><div class="sgl">'+c.t+'</div></div>';
+  }
+  grid.innerHTML=out;
+}
+function setLT(el){document.querySelectorAll('.ltab').forEach(function(t){t.classList.remove('on');});el.classList.add('on');}
+
+navigate('accueil');
+</script>
+</body>
+</html>

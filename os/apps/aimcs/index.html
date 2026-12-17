@@ -1,0 +1,2072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RETICLE_01 // Aim Protocol</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bruno+Ace+SC&family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-0: #050608;
+  --bg-1: #0c0e12;
+  --bg-2: #161920;
+  --bg-3: #1f242e;
+  --border: #2a2e38;
+  --border-light: #3d4250;
+  --text: #e8eaee;
+  --text-dim: #6b7080;
+  --text-mid: #9ca0ac;
+  --accent: #c4ff04;
+  --accent-soft: rgba(196, 255, 4, 0.12);
+  --accent-glow: rgba(196, 255, 4, 0.4);
+  --danger: #ff2e6c;
+  --danger-soft: rgba(255, 46, 108, 0.12);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; }
+
+body {
+  background: var(--bg-0);
+  color: var(--text);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 13px;
+  overflow: hidden;
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* atmospheric background layers */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 80px 80px;
+  opacity: 0.18;
+  pointer-events: none;
+  z-index: 0;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    repeating-linear-gradient(transparent, transparent 2px, rgba(255,255,255,0.012) 2px, rgba(255,255,255,0.012) 3px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.app { position: relative; z-index: 2; height: 100vh; display: flex; flex-direction: column; }
+
+/* =========================== TOPBAR =========================== */
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(5,6,8,0.85);
+  backdrop-filter: blur(8px);
+  flex-shrink: 0;
+}
+
+.brand { display: flex; align-items: center; gap: 14px; }
+
+.brand-mark {
+  width: 28px; height: 28px;
+  border: 1.5px solid var(--accent);
+  position: relative;
+  box-shadow: 0 0 12px var(--accent-glow), inset 0 0 8px var(--accent-soft);
+}
+.brand-mark::before, .brand-mark::after {
+  content: ''; position: absolute; background: var(--accent);
+}
+.brand-mark::before { width: 14px; height: 1.5px; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.brand-mark::after  { width: 1.5px; height: 14px; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.brand-mark-corner {
+  position: absolute; width: 5px; height: 5px;
+  border: 1px solid var(--accent);
+}
+.brand-mark .c1 { top: -3px; left: -3px; border-right: none; border-bottom: none; }
+.brand-mark .c2 { top: -3px; right: -3px; border-left: none; border-bottom: none; }
+.brand-mark .c3 { bottom: -3px; left: -3px; border-right: none; border-top: none; }
+.brand-mark .c4 { bottom: -3px; right: -3px; border-left: none; border-top: none; }
+
+.brand-text { display: flex; flex-direction: column; gap: 1px; }
+.brand-name {
+  font-family: 'Bruno Ace SC', sans-serif;
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+.brand-tag {
+  font-size: 9px; color: var(--text-dim); letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+
+.status-row {
+  display: flex; gap: 28px;
+  font-size: 10px; color: var(--text-dim);
+  letter-spacing: 0.18em; text-transform: uppercase;
+  align-items: center;
+}
+.status-row .item span { color: var(--text); margin-left: 8px; }
+.status-row .live { color: var(--accent); }
+.status-row .live::before {
+  content: '■'; margin-right: 6px;
+  animation: blink 1.4s infinite;
+}
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+/* =========================== SCREENS =========================== */
+.screen { display: none; flex: 1; overflow: hidden; }
+.screen.active { display: flex; }
+
+/* =========================== MENU =========================== */
+#screen-menu {
+  flex-direction: column;
+  padding: 32px 28px;
+  gap: 20px;
+  overflow-y: auto;
+}
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
+}
+
+.panel {
+  background: linear-gradient(180deg, var(--bg-1) 0%, rgba(12,14,18,0.6) 100%);
+  border: 1px solid var(--border);
+  position: relative;
+  display: flex; flex-direction: column;
+}
+
+.panel::before {
+  content: ''; position: absolute;
+  top: -1px; left: 24px;
+  height: 1px; width: 60px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+
+.panel-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 600; font-size: 13px;
+  letter-spacing: 0.15em; text-transform: uppercase;
+}
+.panel-header .h-id {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-dim); font-size: 10px; font-weight: 400;
+}
+
+.panel-body { padding: 24px; flex: 1; overflow-y: auto; }
+
+/* Mode selection */
+.intro {
+  margin-bottom: 28px;
+}
+.intro h1 {
+  font-family: 'Bruno Ace SC', sans-serif;
+  font-size: 38px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  margin-bottom: 12px;
+}
+.intro h1 .accent { color: var(--accent); }
+.intro p {
+  color: var(--text-mid);
+  max-width: 540px;
+  line-height: 1.7;
+  font-size: 13px;
+}
+
+.mode-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.mode-card {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  padding: 22px;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s ease;
+  overflow: hidden;
+}
+.mode-card:hover {
+  border-color: var(--border-light);
+  background: var(--bg-3);
+}
+.mode-card.selected {
+  border-color: var(--accent);
+  background: linear-gradient(180deg, var(--accent-soft) 0%, var(--bg-2) 100%);
+}
+.mode-card.selected::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at top right, var(--accent-glow), transparent 60%);
+  pointer-events: none; opacity: 0.3;
+}
+
+.mode-card .mc-id {
+  font-size: 10px; color: var(--text-dim);
+  letter-spacing: 0.25em; margin-bottom: 14px;
+  display: flex; justify-content: space-between;
+}
+.mode-card.selected .mc-id span:last-child { color: var(--accent); }
+
+.mode-card .mc-name {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 26px; font-weight: 700;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+
+.mode-card .mc-desc {
+  color: var(--text-mid);
+  font-size: 12px; line-height: 1.6;
+  margin-bottom: 18px;
+}
+
+.mode-card .mc-meta {
+  display: flex; gap: 16px;
+  font-size: 10px; color: var(--text-dim);
+  letter-spacing: 0.15em; text-transform: uppercase;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+.mode-card .mc-meta strong {
+  display: block; color: var(--text); margin-top: 4px;
+  font-size: 12px; letter-spacing: 0.05em;
+}
+
+/* Settings */
+.settings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 28px;
+  margin-bottom: 24px;
+}
+
+.setting label {
+  display: flex; justify-content: space-between;
+  font-size: 11px; color: var(--text-dim);
+  letter-spacing: 0.15em; text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.setting label .val { color: var(--accent); font-weight: 600; }
+
+.setting input[type="range"] {
+  width: 100%;
+  height: 4px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  outline: none;
+}
+.setting input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  background: var(--accent);
+  border: 2px solid var(--bg-0);
+  cursor: pointer;
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+.setting input[type="range"]::-moz-range-thumb {
+  width: 14px; height: 14px;
+  background: var(--accent);
+  border: 2px solid var(--bg-0);
+  cursor: pointer;
+  border-radius: 0;
+}
+
+.duration-pills {
+  display: flex; gap: 8px;
+}
+.pill {
+  flex: 1;
+  padding: 9px 12px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  color: var(--text-mid);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; font-weight: 500;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.pill:hover { border-color: var(--border-light); color: var(--text); }
+.pill.active {
+  background: var(--accent);
+  color: var(--bg-0);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+/* Identity row */
+.identity-row {
+  display: flex; gap: 14px; align-items: stretch;
+  margin-top: auto;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+.identity-row .id-input {
+  flex: 1;
+  display: flex; flex-direction: column;
+}
+.identity-row .id-input label {
+  font-size: 10px; color: var(--text-dim);
+  letter-spacing: 0.2em; text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.identity-row input[type="text"] {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 13px 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px; font-weight: 500;
+  letter-spacing: 0.05em;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.identity-row input[type="text"]:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.btn-deploy {
+  background: var(--accent);
+  color: var(--bg-0);
+  border: none;
+  padding: 0 36px;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 17px; font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.15s;
+  display: flex; align-items: center; gap: 14px;
+  align-self: flex-end;
+}
+.btn-deploy:hover {
+  background: var(--text);
+  transform: translateX(-2px);
+  box-shadow: 4px 4px 0 var(--accent);
+}
+.btn-deploy:active { transform: translateX(0); box-shadow: 2px 2px 0 var(--accent); }
+.btn-deploy::before {
+  content: '▶'; font-size: 11px;
+}
+
+/* Leaderboard */
+.lb-tabs {
+  display: flex; gap: 2px;
+  background: var(--bg-2);
+  padding: 3px;
+  border: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.lb-tab {
+  flex: 1;
+  padding: 9px;
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.lb-tab.active {
+  background: var(--accent);
+  color: var(--bg-0);
+  font-weight: 700;
+}
+
+.lb-list { font-size: 12px; }
+.lb-row {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+}
+.lb-row:last-child { border-bottom: none; }
+.lb-row .rank {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 18px; font-weight: 700;
+  color: var(--text-dim);
+}
+.lb-row.top1 .rank { color: var(--accent); }
+.lb-row.top2 .rank { color: #b8c5cc; }
+.lb-row.top3 .rank { color: #c98c4a; }
+.lb-row .name { font-weight: 500; letter-spacing: 0.04em; }
+.lb-row .name .mode-tag {
+  font-size: 9px; color: var(--text-dim);
+  margin-left: 8px; letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.lb-row .score {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 16px; font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+}
+.lb-row.is-self { background: var(--accent-soft); padding-left: 8px; padding-right: 8px; margin: 0 -8px; }
+.lb-row.is-self .rank { color: var(--accent); }
+.lb-empty {
+  text-align: center; color: var(--text-dim);
+  padding: 40px 20px; font-size: 11px;
+  letter-spacing: 0.15em; text-transform: uppercase;
+}
+
+/* =========================== GAME =========================== */
+#screen-game {
+  flex-direction: column;
+  position: relative;
+}
+
+.game-hud {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 30px;
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(5,6,8,0.9);
+  align-items: center;
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.hud-stats {
+  display: flex; gap: 28px;
+}
+.hud-stats.right { justify-content: flex-end; }
+
+.hud-stat .label {
+  font-size: 9px; color: var(--text-dim);
+  letter-spacing: 0.25em; text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.hud-stat .value {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 22px; font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+.hud-stat.danger .value { color: var(--danger); }
+.hud-stat.accent .value { color: var(--accent); }
+
+.timer-block {
+  text-align: center;
+  padding: 0 24px;
+  position: relative;
+}
+.timer-block .label {
+  font-size: 9px; color: var(--text-dim);
+  letter-spacing: 0.3em; text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.timer-block .timer {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 36px; font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-shadow: 0 0 16px var(--accent-glow);
+  font-variant-numeric: tabular-nums;
+}
+.timer-block.warning .timer {
+  color: var(--danger);
+  text-shadow: 0 0 16px rgba(255, 46, 108, 0.4);
+  animation: pulse-warn 0.5s infinite;
+}
+@keyframes pulse-warn { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+.play-area {
+  flex: 1;
+  position: relative;
+  cursor: none;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at center, var(--bg-1) 0%, var(--bg-0) 100%);
+}
+
+.play-area-frame {
+  position: absolute; inset: 20px;
+  border: 1px dashed var(--border);
+  pointer-events: none;
+}
+.play-area-frame::before, .play-area-frame::after,
+.play-area-frame .ca, .play-area-frame .cb {
+  content: ''; position: absolute;
+  width: 16px; height: 16px;
+  border: 1.5px solid var(--accent);
+}
+.play-area-frame::before { top: -1px; left: -1px; border-right: none; border-bottom: none; }
+.play-area-frame::after  { top: -1px; right: -1px; border-left: none; border-bottom: none; }
+.play-area-frame .ca     { bottom: -1px; left: -1px; border-right: none; border-top: none; }
+.play-area-frame .cb     { bottom: -1px; right: -1px; border-left: none; border-top: none; }
+
+/* Targets */
+.target {
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  cursor: none;
+  background:
+    radial-gradient(circle at 30% 30%, #ff5b8a 0%, var(--danger) 40%, #c41348 100%);
+  box-shadow:
+    0 0 24px rgba(255,46,108,0.5),
+    inset 0 0 12px rgba(0,0,0,0.4),
+    inset 0 0 0 2px rgba(255,255,255,0.15);
+  animation: target-spawn 0.18s ease-out;
+}
+.target::before {
+  content: ''; position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.35);
+  border: 1.5px solid rgba(255,255,255,0.2);
+}
+.target::after {
+  content: ''; position: absolute;
+  inset: 42%;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+.target.tracking-target {
+  background:
+    radial-gradient(circle at 30% 30%, #d4ff4a 0%, var(--accent) 40%, #8ab500 100%);
+  box-shadow:
+    0 0 30px var(--accent-glow),
+    inset 0 0 12px rgba(0,0,0,0.4),
+    inset 0 0 0 2px rgba(255,255,255,0.2);
+}
+.target.tracking-target::after {
+  background: var(--bg-0);
+  box-shadow: none;
+}
+.target.tracking-target.locked {
+  box-shadow:
+    0 0 50px var(--accent-glow),
+    0 0 100px var(--accent-soft),
+    inset 0 0 12px rgba(0,0,0,0.4),
+    inset 0 0 0 2px rgba(255,255,255,0.4);
+}
+
+@keyframes target-spawn {
+  0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+.target.popping {
+  animation: target-pop 0.25s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes target-pop {
+  0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+}
+
+/* Crosshair */
+.crosshair {
+  position: absolute;
+  width: 28px; height: 28px;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  z-index: 100;
+  mix-blend-mode: difference;
+}
+.crosshair::before, .crosshair::after {
+  content: ''; position: absolute;
+  background: var(--accent);
+}
+.crosshair::before {
+  width: 100%; height: 1.5px;
+  top: 50%; left: 0;
+  transform: translateY(-50%);
+  box-shadow: 0 0 4px var(--accent-glow);
+}
+.crosshair::after {
+  width: 1.5px; height: 100%;
+  left: 50%; top: 0;
+  transform: translateX(-50%);
+  box-shadow: 0 0 4px var(--accent-glow);
+}
+.crosshair .gap {
+  position: absolute;
+  background: transparent;
+  top: 50%; left: 50%;
+  width: 4px; height: 4px;
+  border: 1px solid var(--accent);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+
+/* Hit indicator */
+.hit-indicator {
+  position: absolute;
+  pointer-events: none;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  transform: translate(-50%, -50%);
+  animation: hit-rise 0.7s ease-out forwards;
+  z-index: 99;
+}
+.hit-indicator.miss { color: var(--danger); }
+.hit-indicator.hit { color: var(--accent); }
+@keyframes hit-rise {
+  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 1; }
+  100% { transform: translate(-50%, -160%) scale(1); opacity: 0; }
+}
+
+/* Splash screen overlay (countdown) */
+.countdown-overlay {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(5,6,8,0.85);
+  backdrop-filter: blur(4px);
+  z-index: 50;
+}
+.countdown-num {
+  font-family: 'Bruno Ace SC', sans-serif;
+  font-size: 140px;
+  color: var(--accent);
+  text-shadow: 0 0 40px var(--accent-glow);
+  letter-spacing: 0.05em;
+  animation: count-pulse 1s ease-out;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes count-pulse {
+  0% { transform: scale(0.4); opacity: 0; }
+  30% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.2); opacity: 0; }
+}
+.countdown-label {
+  position: absolute;
+  bottom: 30%;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.5em;
+  color: var(--text-dim);
+  text-transform: uppercase;
+}
+
+/* Game-side abort */
+.btn-abort {
+  position: absolute;
+  top: 70px; right: 28px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 7px 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  z-index: 20;
+}
+.btn-abort:hover { border-color: var(--danger); color: var(--danger); }
+
+/* =========================== RESULTS =========================== */
+#screen-results {
+  flex-direction: column;
+  padding: 28px;
+  gap: 20px;
+  overflow-y: auto;
+}
+
+.results-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 32px;
+  align-items: center;
+  padding: 28px 32px;
+  background: linear-gradient(180deg, var(--bg-1) 0%, rgba(12,14,18,0.6) 100%);
+  border: 1px solid var(--border);
+  position: relative;
+}
+.results-header::before {
+  content: ''; position: absolute;
+  top: -1px; left: 24px;
+  height: 1px; width: 80px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+
+.grade-block { text-align: center; }
+.grade-label {
+  font-size: 9px; color: var(--text-dim);
+  letter-spacing: 0.3em; text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.grade {
+  font-family: 'Bruno Ace SC', sans-serif;
+  font-size: 96px;
+  line-height: 1;
+  color: var(--accent);
+  text-shadow: 0 0 30px var(--accent-glow);
+  letter-spacing: 0.02em;
+}
+.grade.poor { color: var(--danger); text-shadow: 0 0 30px rgba(255,46,108,0.4); }
+.grade-sub {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 11px;
+  color: var(--text-dim);
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  margin-top: 6px;
+}
+
+.score-block .label {
+  font-size: 10px; color: var(--text-dim);
+  letter-spacing: 0.3em; text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.score-value {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.score-mode {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--text-mid);
+  margin-top: 8px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.score-mode .duration { color: var(--text-dim); margin-left: 12px; }
+.delta-best {
+  font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase;
+  margin-top: 6px;
+}
+.delta-best.up { color: var(--accent); }
+.delta-best.down { color: var(--text-dim); }
+
+.results-actions {
+  display: flex; flex-direction: column; gap: 8px; align-self: stretch;
+  justify-content: center;
+}
+.btn-result {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 12px 22px;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 12px; font-weight: 600;
+  letter-spacing: 0.2em; text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex; align-items: center; gap: 10px;
+  white-space: nowrap;
+}
+.btn-result:hover { border-color: var(--accent); color: var(--accent); }
+.btn-result.primary {
+  background: var(--accent); color: var(--bg-0);
+  border-color: var(--accent);
+}
+.btn-result.primary:hover { background: var(--text); border-color: var(--text); color: var(--bg-0); }
+.btn-result.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.results-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 20px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1px;
+  background: var(--border);
+}
+
+.stat-cell {
+  background: var(--bg-1);
+  padding: 18px 20px;
+}
+.stat-cell .s-label {
+  font-size: 9px; color: var(--text-dim);
+  letter-spacing: 0.25em; text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.stat-cell .s-value {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.stat-cell .s-unit {
+  font-size: 11px; color: var(--text-dim);
+  margin-left: 4px;
+  font-weight: 400;
+}
+
+/* Reaction chart */
+.chart-wrap { padding: 20px; }
+.chart-svg {
+  width: 100%; height: 180px;
+  display: block;
+}
+.chart-label {
+  font-size: 10px; color: var(--text-dim);
+  letter-spacing: 0.15em; text-transform: uppercase;
+  margin-top: 12px;
+  display: flex; justify-content: space-between;
+}
+
+/* Heatmap (hit map) */
+.heatmap-wrap {
+  padding: 20px;
+}
+.heatmap-canvas {
+  width: 100%; aspect-ratio: 16 / 9;
+  background:
+    linear-gradient(var(--border) 1px, transparent 1px) 0 0 / 25px 25px,
+    linear-gradient(90deg, var(--border) 1px, transparent 1px) 0 0 / 25px 25px,
+    var(--bg-2);
+  position: relative;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.heat-dot {
+  position: absolute;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.heat-dot.hit {
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+.heat-dot.miss {
+  background: var(--danger);
+  box-shadow: 0 0 8px rgba(255,46,108,0.5);
+}
+.heatmap-legend {
+  display: flex; gap: 18px;
+  margin-top: 12px;
+  font-size: 10px; color: var(--text-dim);
+  letter-spacing: 0.15em; text-transform: uppercase;
+}
+.heatmap-legend .leg {
+  display: flex; align-items: center; gap: 8px;
+}
+.heatmap-legend .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+}
+.heatmap-legend .dot.hit { background: var(--accent); box-shadow: 0 0 6px var(--accent-glow); }
+.heatmap-legend .dot.miss { background: var(--danger); box-shadow: 0 0 6px rgba(255,46,108,0.5); }
+
+/* Distribution bars */
+.dist-wrap { padding: 20px; }
+.dist-row {
+  display: grid;
+  grid-template-columns: 80px 1fr 56px;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.dist-row .d-label {
+  font-size: 11px; color: var(--text-mid);
+  letter-spacing: 0.05em;
+}
+.dist-row .d-bar {
+  height: 8px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+}
+.dist-row .d-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent) 0%, rgba(196,255,4,0.7) 100%);
+  box-shadow: 0 0 8px var(--accent-glow);
+  transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.dist-row .d-count {
+  text-align: right;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 13px; font-weight: 600;
+  color: var(--text);
+}
+
+/* Submit row */
+.submit-row {
+  display: flex; gap: 14px; align-items: stretch;
+  padding: 18px 20px;
+  border-top: 1px solid var(--border);
+}
+.submit-row.success {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  padding: 16px 20px;
+  text-align: center;
+  display: block;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-1); }
+::-webkit-scrollbar-thumb { background: var(--border-light); }
+
+/* Responsive */
+@media (max-width: 960px) {
+  .menu-grid { grid-template-columns: 1fr; }
+  .results-grid { grid-template-columns: 1fr; }
+  .results-header { grid-template-columns: 1fr; gap: 18px; text-align: center; }
+  .grade-block { display: flex; gap: 18px; align-items: center; justify-content: center; }
+  .results-actions { flex-direction: row; justify-content: center; flex-wrap: wrap; }
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .intro h1 { font-size: 30px; }
+  .topbar { padding: 12px 16px; }
+  .status-row { display: none; }
+  .game-hud { padding: 12px 16px; gap: 12px; }
+  .hud-stats { gap: 16px; }
+  .hud-stat .value { font-size: 18px; }
+  .timer-block .timer { font-size: 28px; }
+  #screen-menu, #screen-results { padding: 16px; }
+  .panel-body { padding: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <span class="brand-mark-corner c1"></span>
+        <span class="brand-mark-corner c2"></span>
+        <span class="brand-mark-corner c3"></span>
+        <span class="brand-mark-corner c4"></span>
+      </div>
+      <div class="brand-text">
+        <div class="brand-name">RETICLE_01</div>
+        <div class="brand-tag">AIM PROTOCOL // V1.0</div>
+      </div>
+    </div>
+    <div class="status-row">
+      <div class="item">SYS <span class="live">ONLINE</span></div>
+      <div class="item">SESSION <span id="session-id">--</span></div>
+      <div class="item">UPTIME <span id="uptime">00:00</span></div>
+    </div>
+  </div>
+
+  <!-- MENU SCREEN -->
+  <div id="screen-menu" class="screen active">
+    <div class="menu-grid">
+
+      <div class="panel">
+        <div class="panel-header">
+          <span>// LOADOUT CONFIG</span>
+          <span class="h-id">[01.PROTOCOL]</span>
+        </div>
+        <div class="panel-body" style="display: flex; flex-direction: column;">
+          <div class="intro">
+            <h1>Calibrate <span class="accent">/precision/</span></h1>
+            <p>Train your aim with two protocol variants. Measure flick speed, tracking accuracy, and reaction time. Submit your run to the global registry and benchmark against operators worldwide.</p>
+          </div>
+
+          <div class="mode-grid">
+            <div class="mode-card selected" data-mode="flick">
+              <div class="mc-id"><span>MODE_01</span><span>SELECTED</span></div>
+              <div class="mc-name">FLICK</div>
+              <div class="mc-desc">Static targets spawn at random positions. Acquire and eliminate as fast as possible. Tests reaction time and click precision.</div>
+              <div class="mc-meta">
+                <div>SCORING<strong>HITS × MS</strong></div>
+                <div>SKILL<strong>REACTION</strong></div>
+              </div>
+            </div>
+            <div class="mode-card" data-mode="tracking">
+              <div class="mc-id"><span>MODE_02</span><span>STANDBY</span></div>
+              <div class="mc-name">TRACKING</div>
+              <div class="mc-desc">A single target moves continuously through the play area. Maintain crosshair on target as long as possible. Tests sustained accuracy.</div>
+              <div class="mc-meta">
+                <div>SCORING<strong>TIME-ON-TARGET</strong></div>
+                <div>SKILL<strong>CONTROL</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <div class="setting">
+              <label>TARGET SIZE <span class="val" id="size-val">52 PX</span></label>
+              <input type="range" id="size-slider" min="32" max="80" step="4" value="52">
+            </div>
+            <div class="setting">
+              <label>DURATION <span class="val" id="dur-val">30 S</span></label>
+              <div class="duration-pills">
+                <button class="pill" data-dur="15">15 S</button>
+                <button class="pill active" data-dur="30">30 S</button>
+                <button class="pill" data-dur="60">60 S</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="identity-row">
+            <div class="id-input">
+              <label>OPERATOR CALLSIGN</label>
+              <input type="text" id="callsign" maxlength="14" placeholder="ENTER CALLSIGN" autocomplete="off">
+            </div>
+            <button class="btn-deploy" id="btn-start">DEPLOY</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- LEADERBOARD -->
+      <div class="panel">
+        <div class="panel-header">
+          <span>// GLOBAL REGISTRY</span>
+          <span class="h-id">[02.LEADERBOARD]</span>
+        </div>
+        <div class="panel-body">
+          <div class="lb-tabs">
+            <button class="lb-tab active" data-lb="flick">FLICK</button>
+            <button class="lb-tab" data-lb="tracking">TRACKING</button>
+          </div>
+          <div class="lb-list" id="lb-list">
+            <div class="lb-empty">LOADING REGISTRY...</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="screen-game" class="screen">
+    <div class="game-hud">
+      <div class="hud-stats">
+        <div class="hud-stat accent">
+          <div class="label">SCORE</div>
+          <div class="value" id="hud-score">0</div>
+        </div>
+        <div class="hud-stat">
+          <div class="label">HITS</div>
+          <div class="value" id="hud-hits">0</div>
+        </div>
+        <div class="hud-stat danger">
+          <div class="label">MISS</div>
+          <div class="value" id="hud-miss">0</div>
+        </div>
+      </div>
+
+      <div class="timer-block" id="timer-block">
+        <div class="label">T-REMAINING</div>
+        <div class="timer" id="hud-timer">30.0</div>
+      </div>
+
+      <div class="hud-stats right">
+        <div class="hud-stat">
+          <div class="label">ACCURACY</div>
+          <div class="value" id="hud-acc">--</div>
+        </div>
+        <div class="hud-stat">
+          <div class="label">AVG-RT</div>
+          <div class="value" id="hud-rt">--</div>
+        </div>
+        <div class="hud-stat">
+          <div class="label">MODE</div>
+          <div class="value" id="hud-mode" style="font-size:14px;letter-spacing:0.15em;">FLICK</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="play-area" id="play-area">
+      <div class="play-area-frame">
+        <span class="ca"></span>
+        <span class="cb"></span>
+      </div>
+      <div class="crosshair" id="crosshair">
+        <div class="gap"></div>
+      </div>
+      <div class="countdown-overlay" id="countdown">
+        <div class="countdown-num" id="countdown-num">3</div>
+        <div class="countdown-label">PROTOCOL INITIALIZING</div>
+      </div>
+      <button class="btn-abort" id="btn-abort">[ ESC ] ABORT</button>
+    </div>
+  </div>
+
+  <!-- RESULTS SCREEN -->
+  <div id="screen-results" class="screen">
+    <div class="results-header">
+      <div class="grade-block">
+        <div>
+          <div class="grade-label">GRADE</div>
+          <div class="grade" id="r-grade">A</div>
+          <div class="grade-sub" id="r-grade-sub">PROFICIENT</div>
+        </div>
+      </div>
+      <div class="score-block">
+        <div class="label">FINAL SCORE</div>
+        <div class="score-value" id="r-score">0</div>
+        <div class="score-mode" id="r-mode">FLICK PROTOCOL <span class="duration">// 30S</span></div>
+        <div class="delta-best" id="r-delta"></div>
+      </div>
+      <div class="results-actions">
+        <button class="btn-result primary" id="r-submit">▲ SUBMIT TO REGISTRY</button>
+        <button class="btn-result" id="r-retry">↻ RETRY PROTOCOL</button>
+        <button class="btn-result" id="r-menu">◄ RETURN TO MENU</button>
+      </div>
+    </div>
+
+    <div class="results-grid">
+      <div>
+        <div class="panel" style="margin-bottom: 20px;">
+          <div class="panel-header">
+            <span>// PERFORMANCE METRICS</span>
+            <span class="h-id">[ANALYSIS.01]</span>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-cell">
+              <div class="s-label">HITS</div>
+              <div class="s-value" id="rs-hits">0</div>
+            </div>
+            <div class="stat-cell">
+              <div class="s-label">MISSES</div>
+              <div class="s-value" id="rs-miss">0</div>
+            </div>
+            <div class="stat-cell">
+              <div class="s-label">ACCURACY</div>
+              <div class="s-value"><span id="rs-acc">0</span><span class="s-unit">%</span></div>
+            </div>
+            <div class="stat-cell">
+              <div class="s-label">AVG REACT</div>
+              <div class="s-value"><span id="rs-rt">0</span><span class="s-unit">ms</span></div>
+            </div>
+            <div class="stat-cell">
+              <div class="s-label">BEST REACT</div>
+              <div class="s-value"><span id="rs-best">0</span><span class="s-unit">ms</span></div>
+            </div>
+            <div class="stat-cell">
+              <div class="s-label">CONSISTENCY</div>
+              <div class="s-value"><span id="rs-cons">0</span><span class="s-unit">%</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <span>// REACTION TIMELINE</span>
+            <span class="h-id">[ANALYSIS.02]</span>
+          </div>
+          <div class="chart-wrap">
+            <svg class="chart-svg" id="chart-svg" viewBox="0 0 600 180" preserveAspectRatio="none"></svg>
+            <div class="chart-label">
+              <span id="chart-x-start">T+0.0S</span>
+              <span>REACTION TIME (MS)</span>
+              <span id="chart-x-end">T+30.0S</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel" style="margin-bottom: 20px;">
+          <div class="panel-header">
+            <span>// HIT MAP</span>
+            <span class="h-id">[ANALYSIS.03]</span>
+          </div>
+          <div class="heatmap-wrap">
+            <div class="heatmap-canvas" id="heatmap"></div>
+            <div class="heatmap-legend">
+              <div class="leg"><span class="dot hit"></span> ACQUIRED</div>
+              <div class="leg"><span class="dot miss"></span> MISFIRE</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <span>// REACTION DISTRIBUTION</span>
+            <span class="h-id">[ANALYSIS.04]</span>
+          </div>
+          <div class="dist-wrap" id="dist-wrap">
+            <!-- populated by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* =================================================================
+   STORAGE ABSTRACTION
+   - Uses window.storage when available (Claude artifacts: shared global leaderboard)
+   - Falls back to localStorage on Netlify / regular hosting
+   ================================================================= */
+const Store = {
+  hasShared: typeof window !== 'undefined' && typeof window.storage !== 'undefined',
+  async get(key, shared=false) {
+    if (this.hasShared) {
+      try {
+        const r = await window.storage.get(key, shared);
+        return r ? r.value : null;
+      } catch { return null; }
+    }
+    try { return localStorage.getItem(key); } catch { return null; }
+  },
+  async set(key, value, shared=false) {
+    if (this.hasShared) {
+      try { await window.storage.set(key, value, shared); return true; }
+      catch { return false; }
+    }
+    try { localStorage.setItem(key, value); return true; } catch { return false; }
+  }
+};
+
+/* =================================================================
+   STATE
+   ================================================================= */
+const state = {
+  mode: 'flick',
+  duration: 30,
+  targetSize: 52,
+  callsign: '',
+  // session data
+  startedAt: 0,
+  hits: 0,
+  miss: 0,
+  reactionTimes: [],   // ms per hit
+  hitPositions: [],    // {x: 0-1, y: 0-1, hit: bool, t: ms}
+  trackOnTime: 0,      // ms accumulated on target (tracking mode)
+  trackTotal: 0,
+  finalScore: 0,
+  finalGrade: 'D',
+  // tracking target state
+  trackTarget: { x: 0.5, y: 0.5, vx: 0, vy: 0, dx: 0.5, dy: 0.5 },
+  // current flick target
+  flickTarget: null, // {x, y, spawnedAt, el}
+  // mouse
+  mouse: { x: 0, y: 0 },
+  running: false,
+  rafId: null,
+  timerId: null
+};
+
+/* =================================================================
+   DOM HELPERS
+   ================================================================= */
+const $ = sel => document.querySelector(sel);
+const $$ = sel => document.querySelectorAll(sel);
+
+function showScreen(id) {
+  $$('.screen').forEach(s => s.classList.remove('active'));
+  $('#' + id).classList.add('active');
+}
+
+/* =================================================================
+   SOUND (web audio - tiny click/hit/miss)
+   ================================================================= */
+let audioCtx = null;
+function getAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; }
+  }
+  return audioCtx;
+}
+function blip(freq, dur=0.05, type='square', vol=0.05) {
+  const ctx = getAudio(); if (!ctx) return;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type; osc.frequency.value = freq;
+  gain.gain.setValueAtTime(vol, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(); osc.stop(ctx.currentTime + dur);
+}
+const sfx = {
+  hit: () => { blip(880, 0.06, 'square', 0.06); setTimeout(()=>blip(1320, 0.04, 'square', 0.04), 25); },
+  miss: () => blip(140, 0.1, 'sawtooth', 0.05),
+  count: () => blip(440, 0.08, 'sine', 0.06),
+  go: () => { blip(660, 0.1, 'sine', 0.08); setTimeout(()=>blip(880, 0.15, 'sine', 0.08), 80); },
+  end: () => { blip(440, 0.12, 'sine', 0.06); setTimeout(()=>blip(330, 0.18, 'sine', 0.06), 100); }
+};
+
+/* =================================================================
+   MENU SCREEN HOOKS
+   ================================================================= */
+$$('.mode-card').forEach(card => {
+  card.addEventListener('click', () => {
+    $$('.mode-card').forEach(c => c.classList.remove('selected'));
+    $$('.mode-card .mc-id span:last-child').forEach(s => s.textContent = 'STANDBY');
+    card.classList.add('selected');
+    card.querySelector('.mc-id span:last-child').textContent = 'SELECTED';
+    state.mode = card.dataset.mode;
+  });
+});
+
+$('#size-slider').addEventListener('input', e => {
+  state.targetSize = parseInt(e.target.value);
+  $('#size-val').textContent = state.targetSize + ' PX';
+});
+
+$$('.pill').forEach(p => {
+  p.addEventListener('click', () => {
+    $$('.pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+    state.duration = parseInt(p.dataset.dur);
+    $('#dur-val').textContent = state.duration + ' S';
+  });
+});
+
+$('#callsign').addEventListener('input', e => {
+  state.callsign = e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 14);
+  e.target.value = state.callsign;
+});
+
+// random session id
+$('#session-id').textContent = Math.random().toString(36).slice(2, 8).toUpperCase();
+const startTime = Date.now();
+setInterval(() => {
+  const s = Math.floor((Date.now() - startTime) / 1000);
+  const m = Math.floor(s / 60).toString().padStart(2, '0');
+  const ss = (s % 60).toString().padStart(2, '0');
+  $('#uptime').textContent = `${m}:${ss}`;
+}, 1000);
+
+$('#btn-start').addEventListener('click', () => {
+  if (!state.callsign.trim()) {
+    state.callsign = 'OPERATOR_' + Math.random().toString(36).slice(2, 6).toUpperCase();
+    $('#callsign').value = state.callsign;
+  }
+  startGame();
+});
+
+/* =================================================================
+   LEADERBOARD
+   ================================================================= */
+let activeLb = 'flick';
+
+$$('.lb-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    $$('.lb-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    activeLb = tab.dataset.lb;
+    renderLeaderboard();
+  });
+});
+
+async function loadLeaderboard(mode) {
+  const raw = await Store.get('leaderboard-' + mode, true);
+  if (!raw) return [];
+  try { return JSON.parse(raw) || []; } catch { return []; }
+}
+
+async function saveLeaderboardEntry(mode, entry) {
+  const list = await loadLeaderboard(mode);
+  list.push(entry);
+  list.sort((a, b) => b.score - a.score);
+  const top = list.slice(0, 50);
+  await Store.set('leaderboard-' + mode, JSON.stringify(top), true);
+  return top;
+}
+
+async function renderLeaderboard() {
+  const list = await loadLeaderboard(activeLb);
+  const el = $('#lb-list');
+  if (!list.length) {
+    el.innerHTML = `<div class="lb-empty">REGISTRY EMPTY //<br>BE THE FIRST TO DEPLOY</div>`;
+    return;
+  }
+  el.innerHTML = list.slice(0, 12).map((e, i) => {
+    const isSelf = e.callsign === state.callsign && Math.abs(e.timestamp - state.startedAt) < 60000;
+    const rankCls = i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : '';
+    const rankNum = String(i + 1).padStart(2, '0');
+    return `
+      <div class="lb-row ${rankCls} ${isSelf ? 'is-self' : ''}">
+        <div class="rank">${rankNum}</div>
+        <div class="name">${escapeHtml(e.callsign)}<span class="mode-tag">${e.acc}% ${e.dur}S</span></div>
+        <div class="score">${e.score.toLocaleString()}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+renderLeaderboard();
+
+/* =================================================================
+   GAME LOOP - SHARED
+   ================================================================= */
+const playArea = $('#play-area');
+const crosshair = $('#crosshair');
+
+playArea.addEventListener('mousemove', e => {
+  const rect = playArea.getBoundingClientRect();
+  state.mouse.x = e.clientX - rect.left;
+  state.mouse.y = e.clientY - rect.top;
+  crosshair.style.left = state.mouse.x + 'px';
+  crosshair.style.top  = state.mouse.y + 'px';
+});
+
+playArea.addEventListener('mouseenter', () => crosshair.style.display = 'block');
+playArea.addEventListener('mouseleave', () => crosshair.style.display = 'none');
+
+playArea.addEventListener('click', e => {
+  if (!state.running) return;
+  if (state.mode !== 'flick') return;
+  // Click in flick mode: hit or miss
+  const rect = playArea.getBoundingClientRect();
+  const cx = e.clientX - rect.left;
+  const cy = e.clientY - rect.top;
+  if (state.flickTarget) {
+    const dx = cx - state.flickTarget.x;
+    const dy = cy - state.flickTarget.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= state.targetSize / 2) {
+      registerHit(cx, cy);
+      return;
+    }
+  }
+  registerMiss(cx, cy);
+});
+
+function showHitIndicator(x, y, text, type) {
+  const el = document.createElement('div');
+  el.className = 'hit-indicator ' + type;
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  el.textContent = text;
+  playArea.appendChild(el);
+  setTimeout(() => el.remove(), 700);
+}
+
+function registerHit(cx, cy) {
+  const target = state.flickTarget;
+  const reactionMs = performance.now() - target.spawnedAt;
+  state.hits++;
+  state.reactionTimes.push(reactionMs);
+  const rect = playArea.getBoundingClientRect();
+  state.hitPositions.push({
+    x: cx / rect.width,
+    y: cy / rect.height,
+    hit: true,
+    t: performance.now() - state.startedAt,
+    rt: reactionMs
+  });
+  sfx.hit();
+  showHitIndicator(cx, cy, `+${Math.max(50, Math.floor(500 - reactionMs/2))}`, 'hit');
+  // pop animation
+  if (target.el) {
+    target.el.classList.add('popping');
+    setTimeout(() => target.el && target.el.remove(), 250);
+  }
+  state.flickTarget = null;
+  spawnFlickTarget();
+  updateHud();
+}
+
+function registerMiss(cx, cy) {
+  state.miss++;
+  const rect = playArea.getBoundingClientRect();
+  state.hitPositions.push({
+    x: cx / rect.width,
+    y: cy / rect.height,
+    hit: false,
+    t: performance.now() - state.startedAt
+  });
+  sfx.miss();
+  showHitIndicator(cx, cy, 'MISS', 'miss');
+  updateHud();
+}
+
+function updateHud() {
+  $('#hud-score').textContent = computeRunningScore().toLocaleString();
+  $('#hud-hits').textContent = state.hits;
+  $('#hud-miss').textContent = state.miss;
+  if (state.mode === 'flick') {
+    const total = state.hits + state.miss;
+    const acc = total > 0 ? Math.round((state.hits / total) * 100) : 0;
+    $('#hud-acc').textContent = total > 0 ? acc + '%' : '--';
+    if (state.reactionTimes.length) {
+      const avg = state.reactionTimes.reduce((a,b)=>a+b,0) / state.reactionTimes.length;
+      $('#hud-rt').textContent = Math.round(avg) + 'ms';
+    } else {
+      $('#hud-rt').textContent = '--';
+    }
+  } else {
+    const acc = state.trackTotal > 0 ? Math.round((state.trackOnTime / state.trackTotal) * 100) : 0;
+    $('#hud-acc').textContent = state.trackTotal > 0 ? acc + '%' : '--';
+    $('#hud-rt').textContent = '--';
+  }
+}
+
+function computeRunningScore() {
+  if (state.mode === 'flick') {
+    let s = 0;
+    for (const rt of state.reactionTimes) {
+      s += Math.max(50, Math.floor(500 - rt / 2));
+    }
+    s -= state.miss * 25;
+    return Math.max(0, s);
+  } else {
+    return Math.floor((state.trackOnTime / 1000) * 200);
+  }
+}
+
+/* =================================================================
+   FLICK MODE
+   ================================================================= */
+function spawnFlickTarget() {
+  if (!state.running) return;
+  const rect = playArea.getBoundingClientRect();
+  const pad = state.targetSize + 30;
+  const x = pad + Math.random() * (rect.width - pad * 2);
+  const y = pad + Math.random() * (rect.height - pad * 2);
+  const el = document.createElement('div');
+  el.className = 'target';
+  el.style.width = state.targetSize + 'px';
+  el.style.height = state.targetSize + 'px';
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  playArea.appendChild(el);
+  state.flickTarget = { x, y, spawnedAt: performance.now(), el };
+}
+
+/* =================================================================
+   TRACKING MODE
+   ================================================================= */
+let trackEl = null;
+let lastFrame = 0;
+
+function spawnTrackingTarget() {
+  trackEl = document.createElement('div');
+  trackEl.className = 'target tracking-target';
+  trackEl.style.width = state.targetSize + 'px';
+  trackEl.style.height = state.targetSize + 'px';
+  playArea.appendChild(trackEl);
+  // start in middle
+  state.trackTarget.x = 0.5;
+  state.trackTarget.y = 0.5;
+  pickNewTrackDest();
+}
+
+function pickNewTrackDest() {
+  const margin = 0.08;
+  state.trackTarget.dx = margin + Math.random() * (1 - margin * 2);
+  state.trackTarget.dy = margin + Math.random() * (1 - margin * 2);
+}
+
+function trackingTick(dt) {
+  // Steer toward destination with smooth velocity. Speed scales with target size (smaller = faster)
+  const t = state.trackTarget;
+  const speed = 0.00035 + (60 / state.targetSize) * 0.00025;
+  const dxAbs = t.dx - t.x;
+  const dyAbs = t.dy - t.y;
+  const dist = Math.hypot(dxAbs, dyAbs);
+  if (dist < 0.04) pickNewTrackDest();
+  // smooth interpolate
+  const moveAmount = Math.min(speed * dt, dist);
+  if (dist > 0) {
+    t.x += (dxAbs / dist) * moveAmount;
+    t.y += (dyAbs / dist) * moveAmount;
+  }
+  // Apply
+  const rect = playArea.getBoundingClientRect();
+  const px = t.x * rect.width;
+  const py = t.y * rect.height;
+  if (trackEl) {
+    trackEl.style.left = px + 'px';
+    trackEl.style.top = py + 'px';
+  }
+  // measure on-target time
+  const mdx = state.mouse.x - px;
+  const mdy = state.mouse.y - py;
+  const mdist = Math.hypot(mdx, mdy);
+  const onTarget = mdist <= state.targetSize / 2;
+  if (onTarget) {
+    state.trackOnTime += dt;
+    if (trackEl) trackEl.classList.add('locked');
+  } else {
+    if (trackEl) trackEl.classList.remove('locked');
+  }
+  state.trackTotal += dt;
+  // sample positions for heatmap
+  if (Math.random() < 0.04) {
+    state.hitPositions.push({
+      x: state.mouse.x / rect.width,
+      y: state.mouse.y / rect.height,
+      hit: onTarget,
+      t: performance.now() - state.startedAt
+    });
+  }
+  updateHud();
+}
+
+/* =================================================================
+   START / END / LOOP
+   ================================================================= */
+function resetState() {
+  state.hits = 0; state.miss = 0;
+  state.reactionTimes = [];
+  state.hitPositions = [];
+  state.trackOnTime = 0; state.trackTotal = 0;
+  state.flickTarget = null;
+  // clear DOM targets
+  $$('#play-area .target, #play-area .hit-indicator').forEach(t => t.remove());
+  trackEl = null;
+}
+
+function startGame() {
+  resetState();
+  showScreen('screen-game');
+  $('#hud-mode').textContent = state.mode.toUpperCase();
+  updateHud();
+  $('#hud-timer').textContent = state.duration.toFixed(1);
+  $('#timer-block').classList.remove('warning');
+
+  // resume audio (browser autoplay policy)
+  const ctx = getAudio();
+  if (ctx && ctx.state === 'suspended') ctx.resume();
+
+  // countdown
+  const cdEl = $('#countdown');
+  const cdNum = $('#countdown-num');
+  cdEl.style.display = 'flex';
+  let cd = 3;
+  cdNum.textContent = cd;
+  sfx.count();
+  const cdInterval = setInterval(() => {
+    cd--;
+    if (cd > 0) {
+      cdNum.textContent = cd;
+      cdNum.style.animation = 'none';
+      void cdNum.offsetWidth;
+      cdNum.style.animation = '';
+      sfx.count();
+    } else {
+      clearInterval(cdInterval);
+      cdEl.style.display = 'none';
+      sfx.go();
+      beginRound();
+    }
+  }, 800);
+}
+
+function beginRound() {
+  state.running = true;
+  state.startedAt = performance.now();
+  lastFrame = state.startedAt;
+
+  if (state.mode === 'flick') spawnFlickTarget();
+  else spawnTrackingTarget();
+
+  loop(state.startedAt);
+  // hard timer
+  state.timerId = setTimeout(endGame, state.duration * 1000);
+}
+
+function loop(now) {
+  if (!state.running) return;
+  const dt = now - lastFrame;
+  lastFrame = now;
+
+  const elapsed = now - state.startedAt;
+  const remaining = Math.max(0, state.duration - elapsed / 1000);
+  $('#hud-timer').textContent = remaining.toFixed(1);
+  if (remaining <= 5) $('#timer-block').classList.add('warning');
+  else $('#timer-block').classList.remove('warning');
+
+  if (state.mode === 'tracking') trackingTick(dt);
+
+  state.rafId = requestAnimationFrame(loop);
+}
+
+function endGame() {
+  state.running = false;
+  if (state.rafId) cancelAnimationFrame(state.rafId);
+  if (state.timerId) clearTimeout(state.timerId);
+  $$('#play-area .target').forEach(t => t.remove());
+  trackEl = null;
+  state.finalScore = computeRunningScore();
+  state.finalGrade = computeGrade(state.finalScore);
+  sfx.end();
+  renderResults();
+  showScreen('screen-results');
+}
+
+function abort() {
+  if (!state.running) {
+    showScreen('screen-menu');
+    renderLeaderboard();
+    return;
+  }
+  state.running = false;
+  if (state.rafId) cancelAnimationFrame(state.rafId);
+  if (state.timerId) clearTimeout(state.timerId);
+  $$('#play-area .target').forEach(t => t.remove());
+  trackEl = null;
+  showScreen('screen-menu');
+  renderLeaderboard();
+}
+
+$('#btn-abort').addEventListener('click', abort);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && state.running) abort();
+});
+
+/* =================================================================
+   GRADING
+   ================================================================= */
+function computeGrade(score) {
+  // Grades scale with duration
+  const norm = score / state.duration;  // points per second
+  if (state.mode === 'flick') {
+    if (norm >= 200) return 'S';
+    if (norm >= 150) return 'A';
+    if (norm >= 100) return 'B';
+    if (norm >= 60) return 'C';
+    return 'D';
+  } else {
+    // tracking: norm = pts/s, max ≈ 200
+    if (norm >= 170) return 'S';
+    if (norm >= 130) return 'A';
+    if (norm >= 90) return 'B';
+    if (norm >= 50) return 'C';
+    return 'D';
+  }
+}
+
+const gradeLabels = {
+  'S': ['ELITE', false],
+  'A': ['PROFICIENT', false],
+  'B': ['CAPABLE', false],
+  'C': ['DEVELOPING', false],
+  'D': ['REQUIRES TRAINING', true]
+};
+
+/* =================================================================
+   RESULTS RENDERING
+   ================================================================= */
+async function renderResults() {
+  // grade
+  const gEl = $('#r-grade');
+  gEl.textContent = state.finalGrade;
+  gEl.classList.toggle('poor', gradeLabels[state.finalGrade][1]);
+  $('#r-grade-sub').textContent = gradeLabels[state.finalGrade][0];
+
+  $('#r-score').textContent = state.finalScore.toLocaleString();
+  $('#r-mode').innerHTML = `${state.mode.toUpperCase()} PROTOCOL <span class="duration">// ${state.duration}S</span>`;
+
+  // delta vs personal best
+  const pbKey = `pb-${state.mode}-${state.duration}`;
+  const pbRaw = await Store.get(pbKey);
+  const pb = pbRaw ? parseInt(pbRaw) : 0;
+  const dEl = $('#r-delta');
+  if (state.finalScore > pb) {
+    await Store.set(pbKey, String(state.finalScore));
+    dEl.textContent = `▲ NEW PERSONAL BEST (+${(state.finalScore - pb).toLocaleString()})`;
+    dEl.className = 'delta-best up';
+  } else if (pb > 0) {
+    dEl.textContent = `PB ${pb.toLocaleString()} // Δ ${(state.finalScore - pb).toLocaleString()}`;
+    dEl.className = 'delta-best down';
+  } else {
+    dEl.textContent = '';
+  }
+
+  // stats
+  const total = state.hits + state.miss;
+  let acc, avgRt, bestRt, cons;
+  if (state.mode === 'flick') {
+    acc = total > 0 ? Math.round((state.hits / total) * 100) : 0;
+    avgRt = state.reactionTimes.length ? Math.round(state.reactionTimes.reduce((a,b)=>a+b,0) / state.reactionTimes.length) : 0;
+    bestRt = state.reactionTimes.length ? Math.round(Math.min(...state.reactionTimes)) : 0;
+    // consistency = 100 - normalized stddev
+    if (state.reactionTimes.length > 1) {
+      const mean = avgRt;
+      const variance = state.reactionTimes.reduce((s, v) => s + (v - mean) ** 2, 0) / state.reactionTimes.length;
+      const std = Math.sqrt(variance);
+      cons = Math.max(0, Math.min(100, Math.round(100 - (std / mean) * 100)));
+    } else cons = 0;
+    $('#rs-hits').textContent = state.hits;
+    $('#rs-miss').textContent = state.miss;
+    $('#rs-acc').textContent = acc;
+    $('#rs-rt').textContent = avgRt;
+    $('#rs-best').textContent = bestRt;
+    $('#rs-cons').textContent = cons;
+  } else {
+    acc = state.trackTotal > 0 ? Math.round((state.trackOnTime / state.trackTotal) * 100) : 0;
+    const onTargetSec = (state.trackOnTime / 1000).toFixed(1);
+    $('#rs-hits').innerHTML = onTargetSec + '<span class="s-unit">s</span>';
+    $('#rs-miss').innerHTML = ((state.trackTotal - state.trackOnTime)/1000).toFixed(1) + '<span class="s-unit">s</span>';
+    $('#rs-acc').textContent = acc;
+    $('#rs-rt').textContent = '—';
+    $('#rs-best').textContent = '—';
+    $('#rs-cons').textContent = acc;
+    avgRt = 0; cons = acc;
+  }
+
+  drawReactionChart();
+  drawHeatmap();
+  drawDistribution();
+
+  // submit button: enable
+  const sBtn = $('#r-submit');
+  sBtn.disabled = false;
+  sBtn.textContent = '▲ SUBMIT TO REGISTRY';
+  sBtn.dataset.submitted = 'false';
+}
+
+function drawReactionChart() {
+  const svg = $('#chart-svg');
+  svg.innerHTML = '';
+  const W = 600, H = 180, padX = 28, padY = 18;
+  // grid lines
+  const grid = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  for (let i = 0; i <= 4; i++) {
+    const y = padY + (H - 2 * padY) * (i / 4);
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', padX); line.setAttribute('x2', W - padX);
+    line.setAttribute('y1', y); line.setAttribute('y2', y);
+    line.setAttribute('stroke', '#2a2e38'); line.setAttribute('stroke-dasharray', '2 4');
+    grid.appendChild(line);
+  }
+  svg.appendChild(grid);
+
+  const data = state.mode === 'flick' ? state.reactionTimes : (() => {
+    // For tracking, generate a per-second on-target percentage line
+    const buckets = Math.max(1, Math.floor(state.duration));
+    const arr = new Array(buckets).fill(0);
+    const counts = new Array(buckets).fill(0);
+    for (const p of state.hitPositions) {
+      const sec = Math.min(buckets - 1, Math.floor(p.t / 1000));
+      arr[sec] += p.hit ? 1 : 0;
+      counts[sec]++;
+    }
+    return arr.map((v, i) => counts[i] > 0 ? (v / counts[i]) * 1000 : 0);
+  })();
+
+  if (data.length === 0) {
+    const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    t.setAttribute('x', W / 2); t.setAttribute('y', H / 2);
+    t.setAttribute('text-anchor', 'middle');
+    t.setAttribute('fill', '#6b7080');
+    t.setAttribute('font-family', 'JetBrains Mono');
+    t.setAttribute('font-size', '11');
+    t.setAttribute('letter-spacing', '0.15em');
+    t.textContent = 'NO DATA';
+    svg.appendChild(t);
+    return;
+  }
+
+  const max = Math.max(...data, 100);
+  const min = state.mode === 'flick' ? Math.min(...data, max - 50) : 0;
+  const range = max - min || 1;
+  const stepX = (W - 2 * padX) / Math.max(1, data.length - 1);
+
+  // baseline area (gradient fill)
+  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+  defs.innerHTML = `<linearGradient id="grad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#c4ff04" stop-opacity="0.4"/>
+    <stop offset="100%" stop-color="#c4ff04" stop-opacity="0"/>
+  </linearGradient>`;
+  svg.appendChild(defs);
+
+  let pathD = '';
+  let areaD = `M ${padX} ${H - padY} `;
+  data.forEach((v, i) => {
+    const x = padX + stepX * i;
+    const y = padY + (H - 2 * padY) * (1 - (v - min) / range);
+    pathD += (i === 0 ? 'M ' : ' L ') + x + ' ' + y;
+    areaD += `L ${x} ${y} `;
+  });
+  areaD += `L ${padX + stepX * (data.length - 1)} ${H - padY} Z`;
+
+  const area = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  area.setAttribute('d', areaD);
+  area.setAttribute('fill', 'url(#grad)');
+  svg.appendChild(area);
+
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', pathD);
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', '#c4ff04');
+  path.setAttribute('stroke-width', '2');
+  path.setAttribute('stroke-linejoin', 'round');
+  svg.appendChild(path);
+
+  // dots
+  data.forEach((v, i) => {
+    const x = padX + stepX * i;
+    const y = padY + (H - 2 * padY) * (1 - (v - min) / range);
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', x); c.setAttribute('cy', y);
+    c.setAttribute('r', 2.5);
+    c.setAttribute('fill', '#c4ff04');
+    svg.appendChild(c);
+  });
+
+  // y-axis labels
+  for (let i = 0; i <= 4; i++) {
+    const y = padY + (H - 2 * padY) * (i / 4);
+    const val = Math.round(max - (range * (i / 4)));
+    const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    t.setAttribute('x', padX - 5); t.setAttribute('y', y + 3);
+    t.setAttribute('text-anchor', 'end');
+    t.setAttribute('fill', '#6b7080');
+    t.setAttribute('font-family', 'JetBrains Mono');
+    t.setAttribute('font-size', '8');
+    t.textContent = val;
+    svg.appendChild(t);
+  }
+
+  $('#chart-x-start').textContent = 'T+0.0S';
+  $('#chart-x-end').textContent = `T+${state.duration.toFixed(1)}S`;
+}
+
+function drawHeatmap() {
+  const heat = $('#heatmap');
+  heat.innerHTML = '';
+  state.hitPositions.forEach(p => {
+    const dot = document.createElement('div');
+    dot.className = 'heat-dot ' + (p.hit ? 'hit' : 'miss');
+    dot.style.left = (p.x * 100) + '%';
+    dot.style.top = (p.y * 100) + '%';
+    heat.appendChild(dot);
+  });
+  if (state.hitPositions.length === 0) {
+    heat.innerHTML = '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-dim);font-size:10px;letter-spacing:0.2em;text-transform:uppercase;">NO DATA</div>';
+  }
+}
+
+function drawDistribution() {
+  const wrap = $('#dist-wrap');
+  if (state.mode === 'flick') {
+    const buckets = [
+      { label: '<200ms', min: 0, max: 200 },
+      { label: '200-300', min: 200, max: 300 },
+      { label: '300-400', min: 300, max: 400 },
+      { label: '400-500', min: 400, max: 500 },
+      { label: '500-700', min: 500, max: 700 },
+      { label: '>700ms', min: 700, max: Infinity }
+    ];
+    const counts = buckets.map(b =>
+      state.reactionTimes.filter(r => r >= b.min && r < b.max).length
+    );
+    const max = Math.max(...counts, 1);
+    wrap.innerHTML = buckets.map((b, i) => `
+      <div class="dist-row">
+        <div class="d-label">${b.label}</div>
+        <div class="d-bar"><div class="d-fill" style="width: ${(counts[i] / max) * 100}%"></div></div>
+        <div class="d-count">${counts[i]}</div>
+      </div>
+    `).join('');
+  } else {
+    // tracking: distribution by time-on-target percentage per second
+    const buckets = Math.max(1, Math.min(10, Math.floor(state.duration / 3)));
+    const segDur = (state.duration * 1000) / buckets;
+    const segOn = new Array(buckets).fill(0);
+    const segTotal = new Array(buckets).fill(0);
+    // we need to reconstruct from raw frame data; we kept sampled hitPositions but not full tracking
+    // Use sampled data
+    state.hitPositions.forEach(p => {
+      const idx = Math.min(buckets - 1, Math.floor(p.t / segDur));
+      segTotal[idx]++;
+      if (p.hit) segOn[idx]++;
+    });
+    const pct = segOn.map((v, i) => segTotal[i] > 0 ? Math.round((v / segTotal[i]) * 100) : 0);
+    const max = 100;
+    wrap.innerHTML = pct.map((v, i) => {
+      const t0 = ((i * segDur) / 1000).toFixed(0);
+      const t1 = (((i + 1) * segDur) / 1000).toFixed(0);
+      return `
+        <div class="dist-row">
+          <div class="d-label">${t0}-${t1}s</div>
+          <div class="d-bar"><div class="d-fill" style="width: ${(v / max) * 100}%"></div></div>
+          <div class="d-count">${v}%</div>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+/* =================================================================
+   RESULTS ACTIONS
+   ================================================================= */
+$('#r-retry').addEventListener('click', () => startGame());
+$('#r-menu').addEventListener('click', () => { showScreen('screen-menu'); renderLeaderboard(); });
+$('#r-submit').addEventListener('click', async () => {
+  const btn = $('#r-submit');
+  if (btn.dataset.submitted === 'true') return;
+  btn.disabled = true;
+  btn.textContent = 'TRANSMITTING...';
+
+  const acc = state.mode === 'flick'
+    ? (state.hits + state.miss > 0 ? Math.round((state.hits / (state.hits + state.miss)) * 100) : 0)
+    : (state.trackTotal > 0 ? Math.round((state.trackOnTime / state.trackTotal) * 100) : 0);
+
+  const entry = {
+    callsign: state.callsign || 'ANONYMOUS',
+    score: state.finalScore,
+    grade: state.finalGrade,
+    acc: acc,
+    dur: state.duration,
+    timestamp: Date.now()
+  };
+
+  try {
+    await saveLeaderboardEntry(state.mode, entry);
+    btn.textContent = '✓ TRANSMITTED';
+    btn.dataset.submitted = 'true';
+    setTimeout(() => {
+      showScreen('screen-menu');
+      activeLb = state.mode;
+      $$('.lb-tab').forEach(t => t.classList.toggle('active', t.dataset.lb === state.mode));
+      renderLeaderboard();
+    }, 900);
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = '✗ RETRY TRANSMISSION';
+  }
+});
+
+</script>
+</body>
+</html>

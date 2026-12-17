@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0a1411" />
+<title>AyBank — Console Opérateur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;700&family=Spline+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a1411; --panel:#0f1d18; --panel2:#13241e; --raise:#16291f;
+    --line:rgba(217,178,74,.16); --line2:rgba(217,178,74,.30);
+    --gold:#e7c66a; --gold-dim:#b8923a; --teal:#5a9b86; --teal-dim:#3a6b5e;
+    --ink:#e9f1ec; --muted:#8fa89d; --green:#5cc07c; --red:#df6f60;
+    --shadow:0 24px 60px rgba(0,0,0,.5);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Spline Sans",sans-serif;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(120% 90% at 50% -10%, #14241d 0%, transparent 55%),
+      radial-gradient(80% 60% at 100% 0%, rgba(217,178,74,.06), transparent 60%),
+      var(--bg);
+    background-attachment:fixed;
+  }
+  body::before{ /* grain */
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.04;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .mono{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums;}
+  .num{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums;text-align:right;}
+  h1,h2,h3{font-family:"Fraunces",serif;font-weight:600;margin:0;letter-spacing:.2px;}
+  a{color:var(--gold);}
+
+  /* ---------- login ---------- */
+  #gate{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:24px;}
+  .gatecard{
+    width:min(420px,100%);background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:18px;padding:32px 28px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+  }
+  .gatecard::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+  .crest{font-family:"Fraunces",serif;font-weight:700;font-size:13px;letter-spacing:3px;color:var(--gold);text-transform:uppercase;}
+  .gatecard h1{font-size:30px;margin:6px 0 4px;}
+  .gatecard p{color:var(--muted);font-size:14px;margin:0 0 22px;}
+  label{display:block;font-size:12px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);margin:0 0 6px;}
+  input,select{
+    width:100%;background:#0b1714;border:1px solid var(--line);border-radius:11px;
+    color:var(--ink);padding:12px 13px;font-family:"JetBrains Mono",monospace;font-size:15px;outline:none;
+  }
+  input:focus,select:focus{border-color:var(--gold-dim);box-shadow:0 0 0 3px rgba(217,178,74,.12);}
+  .btn{
+    font-family:"Spline Sans",sans-serif;font-weight:600;font-size:14px;cursor:pointer;
+    border:1px solid var(--line2);background:var(--raise);color:var(--ink);
+    border-radius:11px;padding:11px 16px;transition:transform .05s,border-color .15s,background .15s;
+  }
+  .btn:hover{border-color:var(--gold-dim);}
+  .btn:active{transform:translateY(1px);}
+  .btn.gold{background:linear-gradient(180deg,#f0d27d,#d9b24a);color:#26200c;border-color:#caa340;font-weight:700;}
+  .btn.ghost{background:transparent;}
+  .btn.danger{color:var(--red);border-color:rgba(223,111,96,.4);}
+  .btn.sm{padding:7px 10px;font-size:12.5px;border-radius:9px;}
+  .btn:disabled{opacity:.45;cursor:not-allowed;}
+
+  /* ---------- app ---------- */
+  #app{display:none;position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:22px 18px 60px;}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 2px 18px;border-bottom:1px solid var(--line);margin-bottom:20px;flex-wrap:wrap;}
+  .brand{display:flex;align-items:baseline;gap:12px;}
+  .brand .crest{font-size:11px;}
+  .brand h1{font-size:24px;}
+  .badge{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--teal);border:1px solid var(--line);border-radius:999px;padding:4px 10px;}
+  .top .actions{display:flex;gap:8px;}
+
+  .tabs{display:flex;gap:6px;margin-bottom:18px;}
+  .tab{font-family:"Spline Sans";font-weight:600;font-size:14px;color:var(--muted);background:transparent;border:1px solid transparent;border-radius:10px;padding:9px 15px;cursor:pointer;}
+  .tab.active{color:var(--ink);background:var(--panel);border-color:var(--line);}
+
+  .panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px;box-shadow:var(--shadow);}
+  .panel h2{font-size:19px;margin-bottom:3px;}
+  .panel .hint{color:var(--muted);font-size:13px;margin-bottom:16px;}
+  .grid{display:grid;gap:12px;}
+  .g3{grid-template-columns:repeat(3,1fr);} .g4{grid-template-columns:repeat(4,1fr);}
+  @media(max-width:680px){ .g3,.g4{grid-template-columns:1fr 1fr;} }
+
+  /* table ledger */
+  .ledger{width:100%;border-collapse:collapse;font-size:14px;}
+  .ledger th{font-family:"Spline Sans";font-weight:600;text-align:left;color:var(--muted);font-size:11px;letter-spacing:.5px;text-transform:uppercase;padding:8px 10px;border-bottom:1px solid var(--line2);}
+  .ledger th.num,.ledger td.num{text-align:right;}
+  .ledger td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle;}
+  .ledger tr:hover td{background:rgba(217,178,74,.03);}
+  .id{font-family:"JetBrains Mono";font-weight:500;color:var(--ink);}
+  .lab{display:block;font-size:11px;color:var(--muted);}
+  .pill{font-family:"JetBrains Mono";font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);}
+  .pill.ok{color:var(--green);border-color:rgba(92,192,124,.35);}
+  .pill.closed{color:var(--red);border-color:rgba(223,111,96,.35);}
+  .rowbtns{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;}
+  .empty{color:var(--muted);text-align:center;padding:30px;font-style:italic;}
+  .kpi{background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:12px 14px;}
+  .kpi .k{font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);}
+  .kpi .v{font-family:"JetBrains Mono";font-variant-numeric:tabular-nums;font-size:21px;font-weight:700;margin-top:5px;}
+  .kpi .v.gold{color:var(--gold);} .kpi .v.teal{color:var(--teal);}
+
+  /* modal */
+  #modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(4,8,6,.6);backdrop-filter:blur(3px);}
+  .modal{width:min(460px,100%);background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line2);border-radius:16px;padding:24px;box-shadow:var(--shadow);}
+  .modal.wide{width:min(780px,100%);}
+  .modal h3{font-size:21px;margin-bottom:6px;}
+  .modal p{color:var(--muted);font-size:13.5px;margin:0 0 16px;}
+  .modal .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;}
+  .tokenbox{font-family:"JetBrains Mono";font-size:15px;word-break:break-all;background:#0b1714;border:1px dashed var(--gold-dim);color:var(--gold);border-radius:11px;padding:14px;text-align:center;margin:8px 0;}
+  .warn{color:var(--red);font-size:12.5px;}
+
+  /* toast */
+  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);z-index:50;opacity:0;transition:.25s;background:var(--raise);border:1px solid var(--line2);border-radius:12px;padding:11px 18px;font-size:14px;box-shadow:var(--shadow);pointer-events:none;}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  #toast.err{border-color:rgba(223,111,96,.5);color:var(--red);}
+  #toast.ok{border-color:rgba(92,192,124,.4);}
+  .field{margin-bottom:4px;}
+
+  /* vue banque (impersonation) */
+  #bankView{position:fixed;inset:0;z-index:45;display:none;flex-direction:column;background:#06080a;}
+  #bankView .vbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 16px;background:var(--panel);border-bottom:1px solid var(--line2);}
+  #bankView .vbar .vl{font-size:13px;color:var(--muted);}
+  #bankView .vbar .vl b{color:var(--gold);}
+  #bankView #vframe{flex:1;display:flex;}
+  #bankView iframe{flex:1;border:0;width:100%;background:#06080a;}
+</style>
+</head>
+<body>
+
+<!-- ───── LOGIN ───── -->
+<div id="gate">
+  <div class="gatecard">
+    <div class="crest">Aypona · Réseau bancaire</div>
+    <h1>Console Opérateur</h1>
+    <p>Accès réservé. Saisis le jeton d'administration.</p>
+    <div class="field">
+      <label for="tok">Admin token</label>
+      <input id="tok" type="password" placeholder="AYPONA_ADMIN_TOKEN" autocomplete="off" />
+    </div>
+    <div style="display:flex;gap:10px;margin-top:18px;">
+      <button class="btn gold" id="login" style="flex:1">Entrer dans la chambre forte</button>
+    </div>
+    <p id="gateErr" class="warn" style="margin-top:14px;display:none;"></p>
+  </div>
+</div>
+
+<!-- ───── APP ───── -->
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <span class="crest">AyBank</span>
+      <h1>Console Opérateur</h1>
+      <span class="badge" id="apiBadge">/api/bank</span>
+    </div>
+    <div class="actions">
+      <button class="btn ghost sm" id="refresh">↻ Rafraîchir</button>
+      <button class="btn ghost sm" id="logout">Déconnexion</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="accounts">Comptes</button>
+    <button class="tab" data-tab="config">Taux &amp; Config</button>
+    <button class="tab" data-tab="treasury">Journal global</button>
+  </div>
+
+  <!-- COMPTES -->
+  <section id="tab-accounts">
+    <div class="panel">
+      <h2>Nouveau compte</h2>
+      <div class="hint">Crée le solde + les identifiants. Le token d'opérateur n'est affiché qu'une seule fois.</div>
+      <div class="grid g4">
+        <div class="field"><label>Identifiant</label><input id="nId" placeholder="ex. jed" /></div>
+        <div class="field"><label>Libellé (option.)</label><input id="nLabel" placeholder="ex. Jed — admin" /></div>
+        <div class="field"><label>Ay$ poche</label><input id="nWallet" class="num" inputmode="numeric" /></div>
+        <div class="field"><label>Ay$ compte</label><input id="nAccount" class="num" inputmode="numeric" /></div>
+      </div>
+      <div class="grid g4" style="margin-top:12px;align-items:end;">
+        <div class="field"><label>Crédits</label><input id="nCredits" class="num" inputmode="numeric" /></div>
+        <div style="grid-column:span 2"></div>
+        <button class="btn gold" id="create">Créer le compte</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Comptes <span class="badge" id="count">0</span></h2>
+      <div class="hint">Soldes en direct depuis Netlify Blobs.</div>
+      <div style="overflow:auto">
+        <table class="ledger">
+          <thead><tr>
+            <th>Opérateur</th><th>Statut</th>
+            <th class="num">Ay$ poche</th><th class="num">Ay$ compte</th><th class="num">Crédits</th>
+            <th>Blue</th><th></th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div id="emptyRows" class="empty" style="display:none">Aucun compte. Crée-en un ci-dessus.</div>
+    </div>
+  </section>
+
+  <!-- CONFIG -->
+  <section id="tab-config" style="display:none">
+    <div class="panel">
+      <h2>Taux de change &amp; tarifs</h2>
+      <div class="hint">Appliqués côté serveur à toutes les transactions. Modifiables sans redéploiement.</div>
+      <div class="grid g3">
+        <div class="field"><label>Crédits par Ay$</label><input id="cRate" class="num" inputmode="decimal" /></div>
+        <div class="field"><label>Frais de change (%)</label><input id="cFee" class="num" inputmode="decimal" /></div>
+        <div class="field"><label>Prix code Bluesn0w (Crédits)</label><input id="cPrice" class="num" inputmode="numeric" /></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Soldes de départ</h2>
+      <div class="hint">Valeurs attribuées par défaut à un nouveau compte.</div>
+      <div class="grid g3">
+        <div class="field"><label>Ay$ poche</label><input id="cStartWallet" class="num" inputmode="numeric" /></div>
+        <div class="field"><label>Ay$ compte</label><input id="cStartAccount" class="num" inputmode="numeric" /></div>
+        <div class="field"><label>Crédits</label><input id="cStartCredits" class="num" inputmode="numeric" /></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-top:18px;">
+        <button class="btn gold" id="saveConfig">Enregistrer la configuration</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- JOURNAL GLOBAL -->
+  <section id="tab-treasury" style="display:none">
+    <div class="panel">
+      <h2>Journal global</h2>
+      <div class="hint">Vue trésorerie — toutes les transactions, tous comptes confondus.</div>
+      <div class="grid g4">
+        <div class="field"><label>Opérateur</label><select id="fOp"><option value="">Tous</option></select></div>
+        <div class="field"><label>Type</label><select id="fType">
+          <option value="">Tous</option>
+          <option value="convert">Change</option>
+          <option value="deposit">Dépôt</option>
+          <option value="withdraw">Retrait</option>
+          <option value="buyBluesn0w">Achat Bluesn0w</option>
+          <option value="admin.setBalance">Ajust. admin</option>
+          <option value="create">Création</option>
+          <option value="admin.close">Fermeture</option>
+          <option value="admin.reopen">Réouverture</option>
+        </select></div>
+        <div class="field"><label>Depuis</label><input id="fSince" type="date"></div>
+        <div class="field"><label>Jusqu'à</label><input id="fUntil" type="date"></div>
+      </div>
+      <div class="grid g4" style="margin-top:12px;align-items:end;">
+        <div class="field"><label>Limite (plus récentes)</label><input id="fLimit" class="num" inputmode="numeric" value="300"></div>
+        <div></div>
+        <button class="btn" id="trefresh">↻ Charger</button>
+        <button class="btn gold" id="tcsv">⤓ Exporter CSV</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="grid g4" id="kpis" style="gap:10px;margin-bottom:14px;"></div>
+      <div style="overflow:auto;max-height:60vh;">
+        <table class="ledger" style="font-size:13px;">
+          <thead><tr><th>Date</th><th>Opérateur</th><th>Opération</th><th class="num">Montant</th><th class="num">Poche</th><th class="num">Compte</th><th class="num">Crédits</th><th>Par</th></tr></thead>
+          <tbody id="trows"></tbody>
+        </table>
+      </div>
+      <div id="tEmpty" class="empty" style="display:none">Aucune transaction sur ces critères.</div>
+    </div>
+  </section>
+</div>
+
+<!-- vue banque (impersonation) -->
+<div id="bankView">
+  <div class="vbar">
+    <span class="vl" id="vlabel"></span>
+    <button class="btn ghost sm" id="vclose">✕ Fermer la session</button>
+  </div>
+  <div id="vframe"></div>
+</div>
+
+<!-- modal + toast -->
+<div id="modal"><div class="modal" id="modalInner"></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const API = "/os/apps/aybank/api/bank";
+const $ = (s) => document.querySelector(s);
+const fmt = (n) => Number(n || 0).toLocaleString("fr-FR");
+const ssGet = (k)=>{ try{return sessionStorage.getItem(k);}catch{return null;} };
+const ssSet = (k,v)=>{ try{sessionStorage.setItem(k,v);}catch{} };
+const ssDel = (k)=>{ try{sessionStorage.removeItem(k);}catch{} };
+
+let TOKEN = ssGet("aybank_admin") || null;
+let ACCOUNTS = [];
+let TREASURY = [];
+
+function toast(msg, kind){
+  const t=$("#toast"); t.textContent=msg; t.className="show "+(kind||"");
+  clearTimeout(t._t); t._t=setTimeout(()=>t.className="",2400);
+}
+
+async function api(cmd, payload){
+  const r = await fetch(API, {
+    method:"POST",
+    headers:{ "Content-Type":"application/json", "Authorization":"Bearer "+(TOKEN||"") },
+    body: JSON.stringify({ action:"admin", cmd, ...(payload||{}) }),
+  });
+  let j={}; try{ j=await r.json(); }catch{}
+  if(!r.ok || !j.ok) throw new Error(j.error || ("HTTP "+r.status));
+  return j;
+}
+
+/* ---------- modal ---------- */
+function openModal(html){ $("#modalInner").innerHTML=html; $("#modal").style.display="flex"; }
+function closeModal(){ $("#modal").style.display="none"; $("#modalInner").innerHTML=""; $("#modalInner").classList.remove("wide"); }
+$("#modal").addEventListener("click",(e)=>{ if(e.target.id==="modal") closeModal(); });
+
+function showToken(id, token, title){
+  openModal(`
+    <h3>${title}</h3>
+    <p>Token d'opérateur pour <b class="mono">${id}</b>. Copie-le maintenant — il ne sera plus jamais affiché.</p>
+    <div class="tokenbox" id="tk">${token}</div>
+    <p class="warn">⚠ Stocke-le dans Aypona OS (auth per-operator). Le serveur n'en garde qu'un hash.</p>
+    <div class="foot">
+      <button class="btn" id="cp">Copier</button>
+      <button class="btn" id="openhere">▶ Ouvrir la banque</button>
+      <button class="btn gold" id="ok">Terminé</button>
+    </div>`);
+  $("#cp").onclick=()=>{ navigator.clipboard?.writeText(token).then(()=>toast("Token copié","ok"),()=>{}); };
+  $("#openhere").onclick=()=>{ closeModal(); openBankAs(id, token); };
+  $("#ok").onclick=closeModal;
+}
+
+function confirmModal(title, msg, onYes, danger){
+  openModal(`
+    <h3>${title}</h3><p>${msg}</p>
+    <div class="foot">
+      <button class="btn" id="no">Annuler</button>
+      <button class="btn ${danger?"danger":"gold"}" id="yes">Confirmer</button>
+    </div>`);
+  $("#no").onclick=closeModal;
+  $("#yes").onclick=async()=>{ closeModal(); await onYes(); };
+}
+
+/* ---------- comptes ---------- */
+async function loadAccounts(){
+  const { accounts } = await api("list");
+  ACCOUNTS = accounts;
+  const tb=$("#rows"); tb.innerHTML="";
+  $("#count").textContent=accounts.length;
+  fillOpFilter();
+  $("#emptyRows").style.display = accounts.length? "none":"block";
+  for(const a of accounts){
+    const tr=document.createElement("tr");
+    tr.innerHTML=`
+      <td><span class="id">${a.id}</span>${a.label?`<span class="lab">${a.label}</span>`:""}</td>
+      <td><span class="pill ${a.status==="closed"?"closed":"ok"}">${a.status==="closed"?"fermé":"actif"}</span></td>
+      <td class="num mono">${fmt(a.wallet)}</td>
+      <td class="num mono">${fmt(a.account)}</td>
+      <td class="num mono">${fmt(a.credits)}</td>
+      <td class="mono" style="color:${a.bluesn0w?"var(--teal)":"var(--muted)"}">${a.bluesn0w?"✓":"—"}</td>
+      <td><div class="rowbtns">
+        <button class="btn sm" data-act="open">▶ Ouvrir</button>
+        <button class="btn sm" data-act="log">Journal</button>
+        <button class="btn sm" data-act="edit">Solde</button>
+        <button class="btn sm" data-act="${a.status==="closed"?"reopen":"close"}">${a.status==="closed"?"Réouvrir":"Fermer"}</button>
+        <button class="btn sm" data-act="token" ${a.managed?"":"disabled title='compte non géré (env)'"}>Token</button>
+        <button class="btn sm danger" data-act="delete">Suppr.</button>
+      </div></td>`;
+    tr.querySelector('[data-act="open"]').onclick=()=>openAs(a.id);
+    tr.querySelector('[data-act="log"]').onclick=()=>openLog(a.id);
+    tr.querySelector('[data-act="edit"]').onclick=()=>editBalance(a);
+    tr.querySelector('[data-act="close"]')?.addEventListener("click",()=>setStatus(a.id,"close"));
+    tr.querySelector('[data-act="reopen"]')?.addEventListener("click",()=>setStatus(a.id,"reopen"));
+    const tkBtn=tr.querySelector('[data-act="token"]'); if(a.managed) tkBtn.onclick=()=>resetToken(a.id);
+    tr.querySelector('[data-act="delete"]').onclick=()=>delAccount(a.id);
+    tb.appendChild(tr);
+  }
+}
+
+function editBalance(a){
+  openModal(`
+    <h3>Modifier le solde</h3>
+    <p>Compte <b class="mono">${a.id}</b> — valeurs absolues.</p>
+    <div class="grid g3">
+      <div class="field"><label>Ay$ poche</label><input id="eW" class="num" value="${a.wallet}"></div>
+      <div class="field"><label>Ay$ compte</label><input id="eA" class="num" value="${a.account}"></div>
+      <div class="field"><label>Crédits</label><input id="eC" class="num" value="${a.credits}"></div>
+    </div>
+    <div class="foot"><button class="btn" id="no">Annuler</button><button class="btn gold" id="ok">Enregistrer</button></div>`);
+  $("#no").onclick=closeModal;
+  $("#ok").onclick=async()=>{
+    try{
+      await api("setBalance",{ id:a.id, wallet:+$("#eW").value, account:+$("#eA").value, credits:+$("#eC").value });
+      closeModal(); toast("Solde mis à jour","ok"); loadAccounts();
+    }catch(e){ toast("Erreur : "+e.message,"err"); }
+  };
+}
+async function setStatus(id, cmd){
+  try{ await api(cmd,{id}); toast(cmd==="close"?"Compte fermé":"Compte réouvert","ok"); loadAccounts(); }
+  catch(e){ toast("Erreur : "+e.message,"err"); }
+}
+function resetToken(id){
+  confirmModal("Régénérer le token", `L'ancien token de <b class="mono">${id}</b> cessera de fonctionner immédiatement.`, async()=>{
+    try{ const j=await api("resetToken",{id}); showToken(id, j.token, "Nouveau token"); }
+    catch(e){ toast("Erreur : "+e.message,"err"); }
+  });
+}
+function delAccount(id){
+  confirmModal("Supprimer le compte", `Suppression définitive de <b class="mono">${id}</b> (solde + identifiants).`, async()=>{
+    try{ await api("delete",{id}); toast("Compte supprimé","ok"); loadAccounts(); }
+    catch(e){ toast("Erreur : "+e.message,"err"); }
+  }, true);
+}
+
+/* ---------- ouvrir la banque en tant qu'opérateur (impersonation) ---------- */
+let bankMsg=null;
+async function openAs(id){
+  try{ const j=await api("impersonate",{id}); openBankAs(id, j.token); }
+  catch(e){ toast(e.message==="not_found"?"Compte introuvable":"Erreur : "+e.message,"err"); }
+}
+function openBankAs(id, token){
+  const iframe=document.createElement("iframe");
+  iframe.src="../?host="+encodeURIComponent(location.origin); // le jeu est à la racine du site
+  iframe.title="Banque ("+id+")"; iframe.allow="clipboard-write";
+  const frame=$("#vframe"); frame.innerHTML=""; frame.appendChild(iframe);
+  $("#vlabel").innerHTML=`Mode opérateur · <b class="mono">${id}</b> · session temporaire`;
+  const sendAuth=()=>{ try{ iframe.contentWindow && iframe.contentWindow.postMessage({type:"aypona-auth",operator:id,token,host:location.origin}, location.origin); }catch{} };
+  bankMsg=(e)=>{ if(e.origin!==location.origin || e.source!==iframe.contentWindow) return;
+    if((e.data||{}).type==="aypona-ready") sendAuth(); };
+  window.addEventListener("message", bankMsg);
+  iframe.addEventListener("load", sendAuth);
+  $("#bankView").style.display="flex";
+}
+function closeBank(){
+  $("#bankView").style.display="none";
+  if(bankMsg){ window.removeEventListener("message", bankMsg); bankMsg=null; }
+  $("#vframe").innerHTML="";
+  loadAccounts(); // le solde a pu changer pendant la session
+}
+$("#vclose").onclick=closeBank;
+
+/* ---------- journal des transactions ---------- */
+const TXLABEL = { convert:"Change", deposit:"Dépôt", withdraw:"Retrait", buyBluesn0w:"Achat Bluesn0w",
+  create:"Création", "admin.setBalance":"Ajust. admin", "admin.close":"Fermeture", "admin.reopen":"Réouverture" };
+const BYLABEL = { operator:"opérateur", impersonate:"admin · session", admin:"admin" };
+function fmtTs(ts){ try{ return new Date(ts).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"}); }catch{ return "—"; } }
+async function openLog(id){
+  openModal(`<h3>Journal · <span class="mono">${id}</span></h3><p>Chargement…</p>`);
+  $("#modalInner").classList.add("wide");
+  try{
+    const { entries, total } = await api("log",{ id, limit:100 });
+    const rows = entries.length ? entries.map(e=>`
+      <tr>
+        <td class="mono" style="white-space:nowrap;font-size:12px;color:var(--muted)">${fmtTs(e.ts)}</td>
+        <td>${TXLABEL[e.type]||e.type}${e.code?`<span class="lab mono">${e.code}</span>`:""}</td>
+        <td class="num mono">${e.amount!=null?fmt(e.amount):"—"}</td>
+        <td class="num mono">${fmt(e.balance&&e.balance.wallet)}</td>
+        <td class="num mono">${fmt(e.balance&&e.balance.account)}</td>
+        <td class="num mono">${fmt(e.balance&&e.balance.credits)}</td>
+        <td><span class="pill">${BYLABEL[e.by]||e.by||"—"}</span></td>
+      </tr>`).join("") : `<tr><td colspan="7" class="empty">Aucune transaction.</td></tr>`;
+    $("#modalInner").innerHTML = `
+      <h3>Journal · <span class="mono">${id}</span> <span class="badge">${total}</span></h3>
+      <p>Historique des transactions — récent vers ancien.</p>
+      <div style="max-height:52vh;overflow:auto;margin-top:4px;">
+        <table class="ledger" style="font-size:13px;">
+          <thead><tr><th>Date</th><th>Opération</th><th class="num">Montant</th><th class="num">Poche</th><th class="num">Compte</th><th class="num">Crédits</th><th>Par</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+      <div class="foot"><button class="btn gold" id="ok">Fermer</button></div>`;
+    $("#ok").onclick=closeModal;
+  }catch(e){
+    $("#modalInner").innerHTML = `<h3>Journal</h3><p class="warn">Erreur : ${e.message}</p><div class="foot"><button class="btn gold" id="ok">Fermer</button></div>`;
+    $("#ok").onclick=closeModal;
+  }
+}
+
+/* ---------- journal global (trésorerie) ---------- */
+function fillOpFilter(){
+  const sel=$("#fOp"); if(!sel) return; const cur=sel.value;
+  sel.innerHTML='<option value="">Tous</option>'+ACCOUNTS.map(a=>`<option value="${a.id}">${a.id}</option>`).join("");
+  sel.value=cur;
+}
+function dayMs(v,end){ if(!v) return null; const t=new Date(v+"T00:00:00").getTime(); if(isNaN(t)) return null; return end? t+86400000-1 : t; }
+async function loadTreasury(){
+  const op=$("#fOp").value||null;
+  const since=dayMs($("#fSince").value,false), until=dayMs($("#fUntil").value,true);
+  const limit=Math.min(1000,Math.max(1,parseInt($("#fLimit").value,10)||300));
+  try{ const r=await api("logAll",{op,since,until,limit}); TREASURY=r.entries||[]; renderTreasury(r); }
+  catch(e){ toast("Erreur : "+e.message,"err"); }
+}
+function currentEntries(){ const t=$("#fType").value; return t? TREASURY.filter(e=>e.type===t): TREASURY; }
+function renderTreasury(r){
+  const entries=currentEntries();
+  const sum=(t)=>entries.filter(e=>e.type===t).reduce((s,e)=>s+(e.amount||0),0);
+  const kpis=[
+    ["Transactions", fmt(entries.length), ""],
+    ["Volume changé · Ay$", fmt(sum("convert")), "gold"],
+    ["Dépôts · Ay$", fmt(sum("deposit")), "teal"],
+    ["Retraits · Ay$", fmt(sum("withdraw")), "teal"],
+    ["Codes Bluesn0w", fmt(entries.filter(e=>e.type==="buyBluesn0w").length), "gold"],
+  ];
+  $("#kpis").innerHTML=kpis.map(k=>`<div class="kpi"><div class="k">${k[0]}</div><div class="v ${k[2]}">${k[1]}</div></div>`).join("");
+  $("#trows").innerHTML=entries.map(e=>`
+    <tr>
+      <td class="mono" style="white-space:nowrap;font-size:12px;color:var(--muted)">${fmtTs(e.ts)}</td>
+      <td class="id">${e.op||""}</td>
+      <td>${TXLABEL[e.type]||e.type}${e.code?`<span class="lab mono">${e.code}</span>`:""}</td>
+      <td class="num mono">${e.amount!=null?fmt(e.amount):"—"}</td>
+      <td class="num mono">${fmt(e.balance&&e.balance.wallet)}</td>
+      <td class="num mono">${fmt(e.balance&&e.balance.account)}</td>
+      <td class="num mono">${fmt(e.balance&&e.balance.credits)}</td>
+      <td><span class="pill">${BYLABEL[e.by]||e.by||"—"}</span></td>
+    </tr>`).join("");
+  $("#tEmpty").style.display=entries.length?"none":"block";
+  if(r&&r.truncated) toast(`Limité aux ${r.returned} plus récentes — affine les dates`,"");
+}
+function csvCell(v){ v=v==null?"":String(v); return /[";\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+function toCSV(entries){
+  const head=["date_iso","operateur","operation","montant","poche","compte","credits","par","code"];
+  const lines=[head.join(";")];
+  for(const e of entries){ const b=e.balance||{};
+    lines.push([new Date(e.ts).toISOString(), e.op, e.type, e.amount!=null?e.amount:"", b.wallet, b.account, b.credits, e.by, e.code||""].map(csvCell).join(";")); }
+  return lines.join("\r\n");
+}
+function downloadCSV(name,text){
+  const blob=new Blob(["\ufeff"+text],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob), a=document.createElement("a");
+  a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+$("#trefresh").onclick=loadTreasury;
+$("#fType").onchange=()=>renderTreasury();
+$("#tcsv").onclick=()=>{
+  const entries=currentEntries();
+  if(!entries.length){ toast("Rien à exporter","err"); return; }
+  downloadCSV(`aybank-journal-${new Date().toISOString().slice(0,10)}.csv`, toCSV(entries));
+  toast("CSV exporté","ok");
+};
+
+$("#create").onclick=async()=>{
+  const id=$("#nId").value.trim();
+  if(!/^[A-Za-z0-9_.-]{2,40}$/.test(id)){ toast("Identifiant invalide (2–40, alphanum . _ -)","err"); return; }
+  try{
+    const j=await api("create",{
+      id, label:$("#nLabel").value.trim()||null,
+      wallet:+$("#nWallet").value||undefined, account:+$("#nAccount").value||undefined, credits:+$("#nCredits").value||undefined,
+    });
+    ["#nId","#nLabel"].forEach(s=>$(s).value="");
+    showToken(j.id, j.token, "Compte créé");
+    loadAccounts();
+  }catch(e){
+    toast(e.message==="already_exists"?"Cet identifiant existe déjà":"Erreur : "+e.message,"err");
+  }
+};
+
+/* ---------- config ---------- */
+async function loadConfig(){
+  const { config:c } = await api("config.get");
+  $("#cRate").value=c.rate; $("#cFee").value=c.feePct; $("#cPrice").value=c.bluesn0wPrice;
+  $("#cStartWallet").value=c.start.wallet; $("#cStartAccount").value=c.start.account; $("#cStartCredits").value=c.start.credits;
+  // préremplit le formulaire de création
+  if(!$("#nWallet").value) $("#nWallet").value=c.start.wallet;
+  if(!$("#nAccount").value) $("#nAccount").value=c.start.account;
+  if(!$("#nCredits").value) $("#nCredits").value=c.start.credits;
+}
+$("#saveConfig").onclick=async()=>{
+  try{
+    await api("config.set",{
+      rate:+$("#cRate").value, feePct:+$("#cFee").value, bluesn0wPrice:+$("#cPrice").value,
+      start:{ wallet:+$("#cStartWallet").value, account:+$("#cStartAccount").value, credits:+$("#cStartCredits").value },
+    });
+    toast("Configuration enregistrée","ok");
+  }catch(e){ toast("Erreur : "+e.message,"err"); }
+};
+
+/* ---------- tabs ---------- */
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  t.classList.add("active");
+  const id=t.dataset.tab;
+  $("#tab-accounts").style.display = id==="accounts"?"block":"none";
+  $("#tab-config").style.display   = id==="config"?"block":"none";
+  $("#tab-treasury").style.display = id==="treasury"?"block":"none";
+  if(id==="treasury"){ fillOpFilter(); if(!TREASURY.length) loadTreasury(); }
+});
+
+/* ---------- session ---------- */
+async function enter(){
+  $("#gate").style.display="none"; $("#app").style.display="block";
+  try{ await loadConfig(); await loadAccounts(); }
+  catch(e){ toast("Erreur de chargement : "+e.message,"err"); }
+}
+async function attemptLogin(token){
+  TOKEN=token;
+  await api("config.get");        // valide le token
+  ssSet("aybank_admin", token);
+  await enter();
+}
+$("#login").onclick=async()=>{
+  const t=$("#tok").value.trim(); if(!t) return;
+  $("#gateErr").style.display="none";
+  try{ await attemptLogin(t); }
+  catch(e){ $("#gateErr").textContent = e.message==="forbidden"?"Token refusé.":"Échec : "+e.message; $("#gateErr").style.display="block"; }
+};
+$("#tok").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#login").click(); });
+$("#refresh").onclick=()=>{ loadConfig(); loadAccounts(); toast("Rafraîchi","ok"); };
+$("#logout").onclick=()=>{ ssDel("aybank_admin"); TOKEN=null; location.reload(); };
+
+// reprise de session
+(async()=>{ if(TOKEN){ try{ await api("config.get"); await enter(); }catch{ ssDel("aybank_admin"); TOKEN=null; } } })();
+</script>
+</body>
+</html>

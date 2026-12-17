@@ -1,0 +1,95 @@
+/* ============================================================
+   red-pill.css — ZION (red) theme variant
+   Activated by .mode-zion on <body>
+   ============================================================ */
+
+body.mode-zion {
+  /* Swap green family → red family */
+  --green:        #ff1744;
+  --green-bright: #ffb8c2;
+  --green-mid:    #c8001f;
+  --green-dim:    #7a0012;
+  --green-faint:  #3a0008;
+  --green-glow:        rgba(255, 23, 68, 0.55);
+  --green-glow-soft:   rgba(255, 23, 68, 0.18);
+
+  /* Accents shift too: cyan becomes amber, amber stays */
+  --cyan:      #ffd166;
+  --cyan-glow: rgba(255, 209, 102, 0.55);
+
+  /* Background gets a faint red wash */
+  --bg-deep:  #050001;
+  --bg-panel: rgba(20, 0, 4, 0.72);
+  --bg-input: rgba(255, 23, 68, 0.05);
+
+  --glow-sm: 0 0 6px rgba(255, 23, 68, 0.5);
+  --glow-md: 0 0 14px rgba(255, 23, 68, 0.55);
+  --glow-lg: 0 0 28px rgba(255, 23, 68, 0.6);
+  --glow-text: 0 0 4px rgba(255, 23, 68, 0.8);
+}
+
+/* Selection */
+body.mode-zion ::selection {
+  background: var(--green);
+  color: #050001;
+}
+
+/* The matrix rain canvas: shift hue green → red.
+   Green hue is ~120deg, red is ~0deg, so we rotate by -120deg (= 240deg). */
+body.mode-zion #matrix-rain {
+  filter: hue-rotate(240deg) saturate(1.15);
+  opacity: 0.42;
+}
+
+/* Scanlines also tinted */
+body.mode-zion .scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(255, 23, 68, 0.03) 3px,
+    rgba(0, 0, 0, 0) 4px
+  );
+}
+body.mode-zion .scanlines::after {
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(255, 23, 68, 0.05) 50%,
+    transparent 100%
+  );
+}
+
+/* User clearance stays as-is in both modes — just recolored */
+body.mode-zion .user-clearance {
+  color: var(--cyan);
+  text-shadow: 0 0 6px var(--cyan-glow);
+}
+
+/* Pill flash overlay */
+.pill-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 320ms ease-out;
+}
+.pill-flash--red {
+  background: radial-gradient(
+    circle at center,
+    rgba(255, 23, 68, 0.55) 0%,
+    rgba(120, 0, 16, 0.35) 40%,
+    rgba(0, 0, 0, 0) 75%
+  );
+}
+.pill-flash--blue {
+  background: radial-gradient(
+    circle at center,
+    rgba(0, 200, 255, 0.4) 0%,
+    rgba(0, 255, 65, 0.35) 40%,
+    rgba(0, 0, 0, 0) 75%
+  );
+}
+.pill-flash--in  { opacity: 1; }
+.pill-flash--out { opacity: 0; transition: opacity 600ms ease-out; }

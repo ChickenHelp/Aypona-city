@@ -290,6 +290,21 @@ a{color:var(--blue)}
 .storeapp b{font-size:15px;min-width:0}
 .storeapp small{grid-column:2;color:var(--ink-2);font-size:13px;min-width:0}
 .storeapp .act{grid-column:3;grid-row:1 / span 2}
+.icon.ayp{overflow:hidden;background:#1c1c1e}
+.icon.ayp > img{width:100%;height:100%;object-fit:cover;display:block}
+.icon.ayp > .ic,.icon.ayp > div{position:absolute;inset:0;width:100%!important;height:100%!important;border-radius:0;display:grid;place-items:center;color:#fff;font-weight:700}
+.icon.ayp svg{width:60%;height:60%}
+.aypbar{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 10px}
+.aypbar::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:0;border-radius:16px;padding:7px 13px;font:inherit;font-size:14px;color:var(--ink);background:rgba(120,120,128,.24);cursor:pointer}
+.chip.on{background:#0a84ff;color:#fff}
+.aypsearch{width:100%;box-sizing:border-box;border:0;border-radius:11px;padding:10px 12px;font:inherit;font-size:16px;color:var(--ink);background:rgba(120,120,128,.24);margin:4px 0 10px}
+.etat{display:inline-block;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:600;letter-spacing:.02em;vertical-align:1px}
+.etat-live{background:#30d15833;color:#30d158}.etat-beta{background:#bf5af233;color:#d68cff}.etat-alpha{background:#ff9f0a33;color:#ffb340}
+.etat-demo{background:#0a84ff33;color:#5ac8fa}.etat-unrelease{background:#8e8e9333;color:#aeaeb2}.etat-loose{background:#ff453a33;color:#ff6961}
+.storeapp.off{opacity:.55}
+.storeapp .desc{grid-column:2;color:var(--ink-2);font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.appbar .tab{margin-left:auto;color:var(--ink-2);font-size:13px;text-decoration:none;padding:4px 8px;border-radius:8px;background:rgba(120,120,128,.24)}
 .filemeta{font-size:12.5px;color:var(--ink-2)}
 .w-list ul{list-style:none;display:grid;gap:4px;font-size:12.5px;min-width:0}
 .w-list li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -374,14 +389,14 @@ a{color:var(--blue)}
 
 <script>
 /* =====================================================================
-   AYPONA OS · NOYAU v0.2 (Bureau 102 · Polaris, AYP-102-2610-0013)
+   AYPONA OS · NOYAU v0.3 (Bureau 102 · Polaris, AYP-102-2610-0013) · AypStore relancé par ordre du fondateur (17 déc. 2026)
    Décret n°2 du mandat IV : catalogue neuf, apps décrites par un manifeste, trois domiciles.
    Sans serveur : pas de comptes, pas de licences côté navigateur, pas de codes en clair.
    API publique : window.Aypona (bus, storage, settings, i18n, notify, apps, manifest, files, recents, host, layout, tests).
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION='0.2.0', BUILD='2026-10-18', SCHEMA=2;
+const VERSION='0.3.0', BUILD='2026-12-17', SCHEMA=2;
 const $=s=>document.querySelector(s);
 const h=(tag,attrs,...kids)=>{ const e=document.createElement(tag); if(attrs) for(const k in attrs){ const v=attrs[k]; if(v==null||v===false) continue; if(k==='class') e.className=v; else if(k==='html') e.innerHTML=v; else if(k.startsWith('on')) e.addEventListener(k.slice(2),v); else e.setAttribute(k,v===true?'':v); }
   for(const k of kids.flat()) if(k!=null&&k!==false) e.append(k.nodeType?k:document.createTextNode(k)); return e; };
@@ -397,7 +412,7 @@ const bus={
 
 /* ---------- Stockage (registre des clés, préfixe propre à l'OS) ---------- */
 const PREFIX='aypona-os:';
-const KEYS=Object.freeze({ schema:'schema', settings:'settings', layout:'layout', notifs:'notifs', installed:'installed', boots:'boots', files:'files', recents:'recents', prive:'prive', tipsSeen:'tipsSeen' });
+const KEYS=Object.freeze({ schema:'schema', settings:'settings', layout:'layout', notifs:'notifs', installed:'installed', boots:'boots', files:'files', recents:'recents', prive:'prive', tipsSeen:'tipsSeen', aypstoreInit:'aypstoreInit' });
 const mem={}; let persistent=true;
 const storage={
   key:k=>PREFIX+(KEYS[k]||k),
@@ -422,11 +437,11 @@ function migrate(){ let v=storage.get('schema',0); const from=v; while(v<SCHEMA)
 const DICT={
   fr:{ search:'Rechercher', cancel:'Annuler', done:'OK', close:'Fermer', clear:'Effacer', notifs:'Notifications', unlock:'Glisser vers le haut pour déverrouiller',
     reglages:'Réglages', store:'App Store', moniteur:'Moniteur', astuces:'Astuces', fichiers:'Fichiers', today:'Aujourd’hui', noNotifs:'Aucune notification', noResults:'Aucun résultat',
-    noApps:'Aucune app installée', noAppsTxt:'Le catalogue d’Aypona OS est recréé de zéro. Les nouvelles apps arrivent par l’App Store, chacune avec son manifeste.',
+    noApps:'Aucune app installée', noAppsTxt:'Ouvre l’App Store : l’AypStore y range toutes les apps de l’ancien catalogue, par studio.',
     wallpaper:'Fond d’écran', general:'Général', about:'À propos', language:'Langue', motion:'Réduire les animations', lockNow:'Verrouiller l’écran', reset:'Réinitialiser Aypona OS',
     resetQ:'Réinitialiser Aypona OS ?', resetP:'Les réglages, la disposition, les apps installées, les fichiers et les notifications de ce navigateur seront effacés.', resetYes:'Réinitialiser',
     version:'Version', build:'Build', storage:'Stockage local', saved:'enregistré', notSaved:'non enregistré (navigateur)', tests:'Tests du noyau', modules:'Modules du noyau', events:'Journal du système',
-    welcomeT:'Bienvenue dans Aypona OS', welcomeP:'Version 0.2 : les apps arrivent avec leur manifeste. Glisse vers le haut sur la barre du bas pour voir les apps ouvertes.', rebootT:'Aypona OS a redémarré', rebootP:'Démarrage n°{n} sur ce navigateur.', updT:'Aypona OS 0.2 est installé', updP:'Nouveautés : apps avec manifeste, sélecteur d’apps, Fichiers, widgets au choix.',
+    welcomeT:'Bienvenue dans Aypona OS', welcomeP:'Version 0.3 : l’AypStore est de retour avec les apps de l’ancien catalogue. Glisse vers le haut sur la barre du bas pour voir les apps ouvertes.', rebootT:'Aypona OS a redémarré', rebootP:'Démarrage n°{n} sur ce navigateur.', updT:'Aypona OS 0.3 est installé', updP:'Nouveautés : l’AypStore revient avec les apps de l’ancien catalogue, classées par studio.',
     editHint:'Appui long sur une icône pour réorganiser', moved:'Disposition enregistrée', resetDone:'Aypona OS réinitialisé', installed:'Apps installées', online:'En ligne', offline:'Hors ligne',
     city:'Retour à Aypona City', settingsSearch:'Réglage', appSearch:'App', fileSearch:'Fichier', switcher:'Apps ouvertes', noRecents:'Aucune app ouverte récemment', closeAll:'Tout fermer',
     widgets:'Widgets', apps:'Apps', dev:'Développeur', install:'Installer', uninstall:'Désinstaller', open:'Ouvrir' },
@@ -578,7 +593,7 @@ const apps={
   get:id=>apps.all()[id],
   label:a=>a.system? t(a.id) : (a.nom||a.id),
   install(m,source){ const v=manifest.validate(m); if(!v.ok) return v;
-    const list=(storage.get('installed',[])||[]).filter(x=>x.id!==v.manifeste.id); list.push({ ...v.manifeste, source:source==='ville'?'ville':'local', installe:Date.now() });
+    const list=(storage.get('installed',[])||[]).filter(x=>x.id!==v.manifeste.id); list.push({ ...v.manifeste, source:source==='ville'?'ville':source==='aypstore'?'aypstore':'local', installe:Date.now() });
     storage.set('installed',list); layout.add(v.manifeste.id); bus.emit('apps:install',v.manifeste.id); return v; },
   uninstall(id){ if(SYSTEM_APPS[id]) return false; storage.set('installed',(storage.get('installed',[])||[]).filter(x=>x.id!==id)); recents.remove(id);
     const p=storage.get('prive',{})||{}; delete p[id]; storage.set('prive',p); const l=layout.get(); l.grid=l.grid.filter(x=>x!==id); l.dock=l.dock.filter(x=>x!==id); layout.set(l);
@@ -637,6 +652,34 @@ const city={ ok:false, apps:[], tried:false,
   }catch(e){ bus.emit('city',false); } },
 };
 
+/* ---------- AypStore (relance du 17 déc. 2026, ordre du fondateur) ----------
+   Les apps de l'ancien Aypona OS, reprises de l'archive du fondateur. Catalogue figé livré avec le système :
+   aypstore/catalogue.json (347 fiches, état d'origine conservé) et aypstore/icones.json (icônes d'origine).
+   - disponible + entree apps/<id>/… : app publiée avec le système (dossier os/apps/<id>/) ;
+   - disponible + entree https : app d'un site tiers, ouverte dans un nouvel onglet ;
+   - non disponible : jamais sortie, hub de l'ancien système ou code absent de l'archive.
+   Hors de son site (par exemple dans l'artifact de la ville), le système charge le catalogue depuis AYPSTORE_HOTE. */
+const AYPSTORE_HOTE='';
+const ETATS={ live:'Live', beta:'Beta', alpha:'Alpha', demo:'Démo', unrelease:'Bientôt', loose:'Archivée' };
+const aypstore={ ok:false, tried:false, apps:[], byId:{}, icones:{}, base:'',
+  async load(){ aypstore.tried=true;
+    const tryBase=async b=>{ const [c,i]=await Promise.all([fetch(b+'aypstore/catalogue.json'),fetch(b+'aypstore/icones.json')]); if(!c.ok) throw new Error('catalogue '+c.status); return [await c.json(), i.ok? await i.json() : {}]; };
+    let data=null;
+    for(const b of ['', AYPSTORE_HOTE? AYPSTORE_HOTE.replace(/\/?$/,'/')+'os/' : null].filter(x=>x!=null)){ try{ data=await tryBase(b); aypstore.base=b; break; }catch(e){} }
+    if(!data){ bus.emit('aypstore',false); return; }
+    const [cat,ic]=data; aypstore.apps=(cat.apps||[]).filter(e=>e&&e.id); aypstore.icones=ic||{}; aypstore.byId={}; aypstore.apps.forEach(e=>{ aypstore.byId[e.id]=e; });
+    aypstore.ok=true; bus.emit('aypstore',true); aypstore.firstRun(); },
+  manifeste:e=>({ id:e.id, nom:e.nom, studio:e.studio, version:e.version, domicile:e.domicile, entree:e.entree, icone:e.icone, permissions:e.permissions||[], description:e.description||'' }),
+  installable:e=>!!(e&&e.disponible&&e.entree),
+  install(e){ return apps.install(aypstore.manifeste(e),'aypstore'); },
+  trusted:a=>{ const e=aypstore.byId[a&&a.id]; return !!(e&&e.disponible&&e.entree===a.entree&&/^apps\//.test(e.entree)); },
+  url:entree=>/^apps\//.test(entree)? aypstore.base+entree : entree,
+  firstRun(){ if(storage.get('aypstoreInit',false)) return; let n=0;
+    aypstore.apps.forEach(e=>{ if(aypstore.installable(e)&&['live','beta','demo'].includes(e.etat)&&!apps.get(e.id)){ if(aypstore.install(e).ok) n++; } });
+    storage.set('aypstoreInit',true); renderHome();
+    if(n) notify.add({ title:'AypStore relancé', body:n+' apps de l’ancien catalogue (Live, Beta, Démo) ont été installées. Les autres sont dans l’App Store.' }); },
+};
+
 /* ---------- Tests du noyau ---------- */
 function runTests(){
   const r=[]; const ok=(name,cond)=>r.push({ name, pass:!!cond });
@@ -674,7 +717,7 @@ function runTests(){
 }
 
 /* ---------- API publique ---------- */
-const Aypona=window.Aypona={ version:VERSION, build:BUILD, bus, storage, settings, i18n, notify, apps, manifest, files, recents, host, city, layout, tests:null };
+const Aypona=window.Aypona={ version:VERSION, build:BUILD, bus, storage, settings, i18n, notify, apps, manifest, files, recents, host, city, aypstore, layout, tests:null };
 
 /* =====================================================================
    INTERFACE
@@ -710,7 +753,9 @@ function confirmDlg(title,body,yes){ return new Promise(res=>{ const d=$('#dlg')
 
 /* ---------- Icônes et tuiles ---------- */
 function iconEl(a){ if(a.system) return h('div',{ class:'icon '+a.color, html:a.icon });
-  const ic=a.icone||{ couleur:'#636366', glyphe:'?' };
+  const ic=a.icone||{ couleur:'#636366', glyphe:'?' }, art=aypstore.icones[a.id];
+  if(art&&art.image){ const d=h('div',{ class:'icon ayp' }); d.append(h('img',{ src:aypstore.base+art.image, alt:'', loading:'lazy', draggable:'false' })); return d; }
+  if(art&&art.html){ const d=h('div',{ class:'icon ayp', style:'background:linear-gradient(160deg,'+ic.couleur+','+ic.couleur+'99)', html:art.html }); return d; }
   const d=h('div',{ class:'icon', style:'background:linear-gradient(160deg,'+ic.couleur+','+ic.couleur+'cc)' }); d.append(h('span',{ style:'font-weight:700;font-size:min(26px,6.5vw);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)' },ic.glyphe)); return d; }
 function domBadge(dom){ const d=DOMICILES[dom]; return d? h('span',{ class:'dom dom-'+dom },h('i'),d.nom) : null; }
 function appTile(id,where){ const a=apps.get(id); if(!a) return null;
@@ -738,7 +783,8 @@ function renderHome(){
   const pages=$('#pages'), keep=pages.scrollLeft; pages.innerHTML='';
   const sys=l.grid.filter(id=>SYSTEM_APPS[id]), inst=l.grid.filter(id=>!SYSTEM_APPS[id]);
   pages.append(h('div',{ class:'page' },h('div',{ class:'grid' }, (settings.get('widgets')||[]).map(w=>WIDGET_RENDER[w]&&WIDGET_RENDER[w]()), sys.map(id=>appTile(id,'grid')))));
-  pages.append(h('div',{ class:'page' }, inst.length? h('div',{ class:'grid' },inst.map(id=>appTile(id,'grid'))) : h('div',{ class:'empty' },h('b',{},t('noApps')),h('p',{},t('noAppsTxt')))));
+  if(!inst.length) pages.append(h('div',{ class:'page' }, h('div',{ class:'empty' },h('b',{},t('noApps')),h('p',{},t('noAppsTxt')))));
+  for(let i=0;i<inst.length;i+=24) pages.append(h('div',{ class:'page' }, h('div',{ class:'grid' },inst.slice(i,i+24).map(id=>appTile(id,'grid')))));
   const dock=$('#dock'); dock.innerHTML=''; l.dock.forEach(id=>dock.append(appTile(id,'dock')));
   const dots=$('#dots'); dots.innerHTML=''; [...pages.children].forEach((_,k)=>dots.append(h('button',{ 'aria-label':'Page '+(k+1), onclick:()=>pages.scrollTo({ left:k*pages.clientWidth, behavior:'smooth' }) })));
   pages.scrollLeft=keep; syncDots(); renderBadge();
@@ -778,6 +824,13 @@ homeBar($('#homeZone'),openSwitcher,openSwitcher);
 function AppHost(body,a){
   const bar=h('div',{ class:'appbar' }, iconEl(a), h('b',{},a.nom), domBadge(a.domicile));
   const entree=a.domicile==='prive'? apps.privateEntry(a.id) : a.entree;
+  if(entree&&/^apps\//.test(entree)&&aypstore.trusted(a)){
+    /* App de l'ancien catalogue : elle garde son stockage local, la caméra, le micro et le plein écran comme avant. */
+    const src=aypstore.url(entree);
+    bar.append(h('a',{ class:'tab', href:src, target:'_blank', rel:'noopener' },'Onglet ↗'));
+    const fr=h('iframe',{ src, title:a.nom, sandbox:'allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-modals allow-downloads allow-pointer-lock', allow:'camera; microphone; geolocation; fullscreen; clipboard-read; clipboard-write; autoplay; gyroscope; accelerometer; display-capture', allowfullscreen:true });
+    body.append(h('div',{ class:'appframe' },bar,fr)); host.frame=fr; host.app=a; return;
+  }
   if(entree&&/^apps\//.test(entree)){
     const fr=h('iframe',{ src:entree, title:a.nom, sandbox:'allow-scripts allow-forms allow-popups', referrerpolicy:'no-referrer' });
     body.append(h('div',{ class:'appframe' },bar,fr)); host.frame=fr; host.app=a; return;
@@ -919,7 +972,7 @@ function Settings(body){
         sec(null,[ row({ label:t('clear')+' '+t('notifs').toLowerCase(), cls:'danger', onclick:()=>{ notify.clear(); island(t('noNotifs')); } }) ]))); },
     apps:()=>{ const inst=apps.installed();
       return h('div',{}, nav(t('apps'),backRoot), h('div',{ class:'view' },
-        inst.length? sec(t('installed'),inst.map(m=>row({ iconEl:iconEl(m), label:m.nom, sub:m.studio+' · v'+m.version+' · '+(m.source==='ville'?'App Store':'installée à la main'), value:domBadge(m.domicile), onclick:()=>go('app:'+m.id) }))) : h('div',{ class:'prose' },h('b',{},t('noApps')),h('p',{},t('noAppsTxt'))),
+        inst.length? sec(t('installed'),inst.map(m=>row({ iconEl:iconEl(m), label:m.nom, sub:m.studio+' · v'+m.version+' · '+(m.source==='ville'?'App Store de la ville':m.source==='aypstore'?'AypStore':'installée à la main'), value:domBadge(m.domicile), onclick:()=>go('app:'+m.id) }))) : h('div',{ class:'prose' },h('b',{},t('noApps')),h('p',{},t('noAppsTxt'))),
         h('div',{ class:'sec' },h('h2',{},'Domiciles'),h('div',{ class:'prose' },h('div',{ class:'legend' },Object.keys(DOMICILES).map(domBadge)),
           h('p',{},'Privé : sur ton ordinateur ou ton cloud, l’adresse ne quitte pas l’appareil. Service : une app avec serveur, sur Netlify. Public : ouverte à tous, sur GitHub ou publiée avec le système.'))))); },
     dev:()=>{ const ta=h('textarea',{ id:'devManifest', class:'code', spellcheck:'false' }); ta.value=JSON.stringify(manifest.exemple(),null,2); const out=h('div');
@@ -958,18 +1011,42 @@ function Settings(body){
 
 /* App Store : apps publiées dans la ville, installation par manifeste */
 function StoreApp(body){
-  const draw=()=>{ body.innerHTML='';
+  const ui={ q:'', studio:'Tous', vue:'dispo' };
+  const draw=()=>{ const keep=body.querySelector('.view'); const sc=keep? keep.scrollTop : 0; const hadFocus=document.activeElement&&document.activeElement.id==='aypQ'; body.innerHTML='';
     const inst=new Set(apps.installed().map(m=>m.id));
     const rows=city.apps.map(a=>{ const v=manifest.validate(a.manifeste), st=city.status(a); if(!v.ok) return null; const m=v.manifeste;
       return h('div',{ class:'storeapp' }, iconEl(m), h('b',{},m.nom), h('small',{},m.studio+' · v'+m.version+' · ',domBadge(m.domicile)),
         h('div',{ class:'act' }, st!=='publiée'? h('span',{ class:'dom' },'en audit') : inst.has(m.id)? h('button',{ class:'ghostbtn', onclick:()=>{ closeApp(()=>openApp(m.id)); } },t('open')) : h('button',{ class:'bluebtn', onclick:()=>{ apps.install(m,'ville'); island(m.nom+' installée'); draw(); } },t('install')))); }).filter(Boolean);
+    /* AypStore */
+    const q=ui.q.trim().toLowerCase();
+    const all=aypstore.apps.filter(e=>(ui.studio==='Tous'||e.studio===ui.studio)&&(ui.vue==='tout'||(ui.vue==='dispo'? aypstore.installable(e) : !aypstore.installable(e)))&&(!q||(e.nom+' '+e.equipe+' '+e.categorie+' '+(e.tags||[]).join(' ')).toLowerCase().includes(q)));
+    const todo=all.filter(e=>aypstore.installable(e)&&!inst.has(e.id));
+    const aypRow=e=>{ const ok=aypstore.installable(e), has=inst.has(e.id);
+      const act= !ok? h('span',{ class:'dom' },ETATS[e.etat]==='Bientôt'||e.etat==='unrelease'? 'Bientôt' : 'Indisponible')
+        : has? h('button',{ class:'ghostbtn', onclick:()=>{ closeApp(()=>openApp(e.id)); } },t('open'))
+        : h('button',{ class:'bluebtn', onclick:()=>{ const r=aypstore.install(e); island(r.ok? e.nom+' installée' : 'Manifeste refusé : '+r.errors[0]); draw(); } },t('install'));
+      return h('div',{ class:'storeapp'+(ok?'':' off'), title:ok? '' : (e.raison||'') }, iconEl(e), h('b',{},e.nom),
+        h('small',{}, h('span',{ class:'etat etat-'+e.etat },ETATS[e.etat]||e.etat),' ',e.studio+' · '+(e.equipe||'')+(e.externe?' · site tiers':'')+(e.fonctions?' · IA/serveur':'')),
+        h('div',{ class:'act' },act), (e.description||(!ok&&e.raison))? h('div',{ class:'desc' },e.description||e.raison) : null); };
+    const search=h('input',{ id:'aypQ', class:'aypsearch', type:'search', placeholder:'Rechercher dans l’AypStore', autocomplete:'off', value:ui.q, oninput:e=>{ ui.q=e.target.value; draw(); } });
+    const chips=(list,key)=>h('div',{ class:'aypbar' },list.map(([v,l])=>h('button',{ class:'chip'+(ui[key]===v?' on':''), onclick:()=>{ ui[key]=v; draw(); } },l)));
+    const counts=st=>aypstore.apps.filter(e=>(st==='Tous'||e.studio===st)&&aypstore.installable(e)).length;
+    const aypSec= aypstore.ok? [
+        search,
+        chips([['Tous','Tous ('+counts('Tous')+')']].concat(STUDIOS.map(x=>[x,x+' ('+counts(x)+')'])),'studio'),
+        chips([['dispo','Disponibles'],['bientot','Bientôt et archivées'],['tout','Tout le catalogue']],'vue'),
+        todo.length? h('div',{ class:'btnrow' }, h('button',{ class:'bluebtn', onclick:async()=>{ if(!await confirmDlg('Installer '+todo.length+' apps ?','Elles s’ajoutent à l’écran d’accueil, par pages de 24.','Installer')) return; let n=0; todo.forEach(e=>{ if(aypstore.install(e).ok) n++; }); island(n+' apps installées'); draw(); } },'Tout installer ('+todo.length+')')) : null,
+        all.length? sec('AypStore · '+all.length+' app'+(all.length>1?'s':''),all.map(aypRow),'Apps de l’ancien Aypona OS, reprises de l’archive du fondateur. Les apps IA ont besoin des clés de service (GROQ_API_KEY…) sur le site hôte.')
+          : h('div',{ class:'prose' },h('b',{},t('noResults'))) ]
+      : [ h('div',{ class:'prose' }, h('b',{},aypstore.tried? 'AypStore injoignable depuis cette page' : 'Chargement de l’AypStore…'), h('p',{},'Le catalogue est livré avec le système, dans le dossier aypstore/.')) ];
     body.append(nav(t('store')), h('div',{ class:'view' }, h('div',{ class:'big' },t('store')),
-      h('div',{ class:'prose' }, h('b',{},'Catalogue neuf'), h('p',{},'Chaque app est publiée par l’App Store de la ville, une à la fois, après 12 h d’audit de la Sécurité. Elle arrive avec son manifeste et son domicile.'), h('div',{ class:'legend' },Object.keys(DOMICILES).map(domBadge))),
-      rows.length? sec('Apps de la ville',rows) : h('div',{ class:'prose' }, h('b',{},city.ok? 'Aucune app publiée pour l’instant' : city.tried? 'Catalogue de la ville injoignable depuis cette page' : 'Connexion au catalogue…'),
-        h('p',{},city.ok? 'Les premières apps arriveront à l’ouverture de l’App Store de la ville.' : 'Ouvre Aypona OS depuis le bureau 102 d’Aypona City, ou installe une app à la main dans Réglages, Développeur.')),
+      ...aypSec,
+      rows.length? sec('Apps de la ville',rows) : h('div',{ class:'prose' }, h('b',{},'Apps de la ville'), h('p',{},city.ok? 'Aucune app neuve publiée pour l’instant : elles passent par l’App Store de la ville, une à la fois, après 12 h d’audit.' : 'Catalogue de la ville joignable depuis le bureau 102 d’Aypona City.')),
       sec(null,[ row({ label:t('installed'), value:String(inst.size), onclick:()=>{ closeApp(()=>{ openApp('reglages'); settingsGo('apps'); }); } }) ])));
+    const v=body.querySelector('.view'); if(v) v.scrollTop=sc;
+    if(hadFocus){ const i=$('#aypQ'); if(i){ i.focus({ preventScroll:true }); i.setSelectionRange(i.value.length,i.value.length); } }
   };
-  draw(); const off=bus.on('city',()=>{ if(current&&current.id==='store') draw(); else off(); });
+  draw(); const redraw=()=>{ if(current&&current.id==='store') draw(); else { off1(); off2(); } }; const off1=bus.on('city',redraw), off2=bus.on('aypstore',redraw);
 }
 
 /* Fichiers */
@@ -1035,6 +1112,7 @@ function boot(){
   step('Tests du noyau',()=>{ tests=runTests(); Aypona.tests=tests; });
   step('Écran d’accueil',()=>{ renderHome(); tick(); netState(); });
   step('Catalogue de la ville',()=>{ city.connect(); });
+  step('AypStore',()=>{ aypstore.load(); });
   const reduced=settings.get('reduceMotion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
   let k=0; const next=()=>{ if(k>=steps.length){ finish(); return; } const [txt,fn]=steps[k]; log.textContent=txt+'…'; try{ fn(); }catch(e){ console.error(e); } k++; fill.style.width=(k/steps.length*100)+'%'; setTimeout(next,reduced?0:150); };
   const finish=()=>{ const n=(storage.get('boots',0)||0)+1; storage.set('boots',n);

@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#0c1014" />
+<title>Banque Aypona — RPG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1d2b26; --paper:#f5efdc; --gold:#d9b24a; --teal:#3a6b5e; --void:#0c1014;
+    --safe-top:env(safe-area-inset-top,0px);
+    --safe-bottom:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;background:#06080a;overflow:hidden;}
+  body{
+    font-family:'Pixelify Sans',ui-monospace,monospace;
+    color:var(--paper);
+    display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(120% 120% at 50% 0%, #14202a 0%, #0a0e12 55%, #05070a 100%);
+    user-select:none;-webkit-user-select:none;touch-action:none;
+    padding:calc(var(--safe-top) + 6px) 6px calc(var(--safe-bottom) + 6px);
+  }
+  #app{
+    width:min(100vw, 560px);
+    display:flex;flex-direction:column;gap:8px;
+  }
+  /* ---- écran de jeu ---- */
+  #stage{
+    position:relative;width:100%;
+    aspect-ratio:176/160;
+    border:4px solid #11161b;
+    border-radius:14px;
+    box-shadow:0 0 0 2px #2a3138, 0 16px 40px rgba(0,0,0,.6), inset 0 0 0 2px #000;
+    background:var(--void);
+    overflow:hidden;
+  }
+  #cv{
+    position:absolute;inset:0;width:100%;height:100%;
+    image-rendering:pixelated;image-rendering:crisp-edges;
+    display:block;
+  }
+  /* scanlines + vignette retro */
+  #stage::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,.10) 0 1px, transparent 1px 3px),
+      radial-gradient(120% 120% at 50% 45%, transparent 60%, rgba(0,0,0,.45) 100%);
+    mix-blend-mode:multiply;
+  }
+  /* ---- HUD ---- */
+  #hud{
+    position:absolute;top:6px;left:6px;right:6px;
+    display:flex;gap:6px;justify-content:space-between;
+    pointer-events:none;z-index:5;font-size:clamp(10px,3vw,15px);
+  }
+  .pill{
+    background:rgba(245,239,220,.95);color:var(--ink);
+    border:2px solid var(--ink);border-radius:8px;
+    padding:3px 7px;line-height:1;white-space:nowrap;
+    box-shadow:0 2px 0 var(--ink);font-weight:600;
+  }
+  .pill b{color:#9a3b2f;}
+  .pill.c b{color:#1f6f8b;}
+  .pill.k b{color:#7a5bd0;}
+  /* ---- boîte de dialogue / menus ---- */
+  #overlay{position:absolute;inset:0;z-index:8;pointer-events:none;}
+  .box{
+    position:absolute;left:8px;right:8px;
+    background:var(--paper);color:var(--ink);
+    border:3px solid var(--ink);border-radius:12px;
+    box-shadow:0 0 0 3px var(--paper), 0 0 0 5px var(--ink);
+    padding:12px 14px;pointer-events:auto;
+    animation:pop .12s ease-out;
+  }
+  @keyframes pop{from{transform:translateY(6px);opacity:.4}to{transform:none;opacity:1}}
+  #dialogue{bottom:10px;min-height:74px;font-size:clamp(13px,3.6vw,18px);line-height:1.35;}
+  #dialogue .who{
+    position:absolute;top:-15px;left:10px;background:var(--gold);color:var(--ink);
+    border:2px solid var(--ink);border-radius:6px;padding:1px 8px;font-size:.8em;font-weight:700;
+  }
+  #dialogue .txt{white-space:pre-wrap;}
+  #dialogue .arrow{position:absolute;right:12px;bottom:8px;animation:bob .6s infinite;font-weight:700;}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+  .menu{top:50%;transform:translateY(-50%);max-height:84%;overflow:auto;text-align:center;}
+  .menu h2{margin:0 0 4px;font-size:clamp(15px,4.4vw,21px);color:#9a3b2f;letter-spacing:.5px;}
+  .menu .sub{font-size:clamp(11px,3vw,14px);opacity:.8;margin-bottom:10px;}
+  .row{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin:8px 0;}
+  .amt{
+    font-size:clamp(22px,7vw,34px);font-weight:700;color:var(--ink);
+    background:#fff;border:3px solid var(--ink);border-radius:10px;
+    padding:2px 14px;min-width:120px;
+  }
+  .conv{font-size:clamp(13px,3.6vw,17px);margin:6px 0;}
+  .conv b{color:#1f6f8b;}
+  button{
+    font-family:inherit;font-size:clamp(13px,3.6vw,17px);font-weight:600;
+    background:var(--paper);color:var(--ink);
+    border:3px solid var(--ink);border-radius:10px;
+    padding:7px 12px;cursor:pointer;box-shadow:0 3px 0 var(--ink);
+    transition:transform .05s, box-shadow .05s;
+  }
+  button:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink);}
+  button:disabled{opacity:.4;cursor:not-allowed;box-shadow:0 3px 0 var(--ink);}
+  button.go{background:var(--teal);color:var(--paper);}
+  button.warn{background:#9a3b2f;color:var(--paper);}
+  button.step{min-width:44px;font-size:20px;}
+  .code{
+    font-size:clamp(18px,6vw,28px);letter-spacing:2px;color:#1f6f8b;font-weight:700;
+    background:#0c1014;color:#41e0c0;border:3px dashed #41e0c0;border-radius:10px;
+    padding:10px;margin:10px 0;word-break:break-all;
+  }
+  /* ---- contrôles tactiles ---- */
+  #pad{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    padding:2px 4px;gap:10px;
+  }
+  .dpad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:3px;}
+  .dpad button{
+    box-shadow:none;border-radius:8px;background:#222a30;color:#cfe3df;border:2px solid #11161b;
+    font-size:20px;padding:0;display:flex;align-items:center;justify-content:center;
+  }
+  .dpad button:active{background:#3a6b5e;}
+  .dpad .sp{visibility:hidden;}
+  .ab{display:flex;gap:12px;align-items:center;}
+  .ab button{
+    width:58px;height:58px;border-radius:50%;font-size:22px;font-weight:700;
+    box-shadow:0 4px 0 #11161b;
+  }
+  #btnA{background:#9a3b2f;color:#fff;border-color:#5a221a;}
+  #btnB{background:#33414a;color:#cfe3df;border-color:#11161b;}
+  .hint{text-align:center;font-size:12px;opacity:.55;margin-top:-2px;}
+  @media(min-width:520px){ .dpad{grid-template-columns:repeat(3,40px);grid-template-rows:repeat(3,40px);} }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="cv" width="176" height="160"></canvas>
+    <div id="hud">
+      <div class="pill">💵 Ay$ <b id="hWallet">0</b></div>
+      <div class="pill c">🏦 <b id="hAccount">0</b></div>
+      <div class="pill k">💠 <b id="hCredits">0</b></div>
+    </div>
+    <div id="overlay"></div>
+  </div>
+  <div id="pad">
+    <div class="dpad">
+      <button class="sp"></button><button data-dir="up">▲</button><button class="sp"></button>
+      <button data-dir="left">◀</button><button class="sp"></button><button data-dir="right">▶</button>
+      <button class="sp"></button><button data-dir="down">▼</button><button class="sp"></button>
+    </div>
+    <div class="ab">
+      <button id="btnB">B</button>
+      <button id="btnA">A</button>
+    </div>
+  </div>
+  <div class="hint">Flèches / ZQSD pour bouger · A (Z·Entrée·Espace) pour parler · B (X·Échap) annuler</div>
+</div>
+
+<script src="bank-api.js"></script>
+<script>
+"use strict";
+/* ======================================================================
+   BANQUE AYPONA — RPG 2D (style Pokémon GBC)
+   ► Tout est configurable ci-dessous. Édite CONFIG à ta guise.
+   ====================================================================== */
+const CONFIG = {
+  startWallet : 2000,        // Ay$ en poche au lancement
+  startAccount: 0,           // Ay$ déjà sur le compte
+  startCredits: 0,           // Crédits Store au lancement
+  creditsPerAyDollar: 10,    // taux de change : 1 Ay$ = 10 Crédits
+  conversionFeePct: 0,       // frais de change en % (0 = gratuit)
+  bluesn0wPriceCredits: 500, // prix du code d'activation Bluesn0w (en Crédits)
+
+  npc: {
+    conv  : { name:"GUICHETIÈRE" },
+    bank  : { name:"BANQUIER" },
+    vendor: { name:"???" },
+    updates:{ name:"HÉRAUT AY" },
+  },
+
+  // ▼▼▼ Customise ces messages au fil du temps ▼▼▼
+  updates: [
+    "📢 AYPONA OS\nNouveau hub Devea : les apps sont scopées en overlays (Nativus, BroNet, 8Pool).",
+    "🛠 DATAMAX\nImport JSON iRacing actif. 8 séries suivies, classements en direct.",
+    "🎮 STORE\nNouvelles apps disponibles ! Convertis tes Ay$ en Crédits au guichet de gauche.",
+  ],
+};
+
+/* ---------- état persistant ---------- */
+const SAVE_KEY = "aypona_bank_rpg_v1";
+const Store = (() => {
+  let mem = {}, ok = false;
+  try { const t="__t"; localStorage.setItem(t,"1"); localStorage.removeItem(t); ok = true; } catch(e){ ok = false; }
+  return {
+    load(d){ try{ if(ok){ const v=localStorage.getItem(SAVE_KEY); return v?JSON.parse(v):d; } }catch(e){} return (SAVE_KEY in mem)?mem[SAVE_KEY]:d; },
+    save(v){ try{ if(ok){ localStorage.setItem(SAVE_KEY,JSON.stringify(v)); return; } }catch(e){} mem[SAVE_KEY]=v; }
+  };
+})();
+const STATE = Store.load({
+  wallet: CONFIG.startWallet, account: CONFIG.startAccount,
+  credits: CONFIG.startCredits, bluesn0wCode: null,
+});
+function persist(){ Store.save(STATE); refreshHud(); }
+
+/* ---- pont serveur (Netlify Function + Blobs) ; repli local si hors-ligne ---- */
+let ONLINE = !!(window.AyBank && AyBank.enabled);
+function applyServerState(s){
+  STATE.wallet=s.wallet; STATE.account=s.account;
+  STATE.credits=s.credits; STATE.bluesn0wCode=s.bluesn0wCode;
+  refreshHud();
+}
+async function hydrate(){
+  if(window.AyBank && AyBank.enabled){
+    ONLINE=true;
+    try{ applyServerState(await AyBank.state()); }catch(e){ console.warn("AyBank:",e); }
+  }
+}
+window.addEventListener("aybank:auth", hydrate); // credentials arrivés via postMessage
+hydrate();
+
+/* ---------- audio (blips chiptune) ---------- */
+const Sfx = (() => {
+  let ac=null;
+  function ctx(){ if(!ac){ try{ ac=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return ac; }
+  function tone(f,dur,type="square",vol=0.05){
+    const a=ctx(); if(!a) return;
+    const o=a.createOscillator(), g=a.createGain();
+    o.type=type; o.frequency.value=f; o.connect(g); g.connect(a.destination);
+    const t=a.currentTime; g.gain.setValueAtTime(vol,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.start(t); o.stop(t+dur);
+  }
+  return {
+    step(){ tone(180,0.05,"square",0.03); },
+    blip(){ tone(640,0.02,"square",0.025); },
+    sel (){ tone(520,0.06,"square",0.05); tone(780,0.05,"square",0.04); },
+    cancel(){ tone(300,0.07,"square",0.04); },
+    cash(){ tone(700,0.06,"square",0.05); setTimeout(()=>tone(1000,0.09,"square",0.05),70); },
+    deny(){ tone(160,0.12,"sawtooth",0.04); },
+    unlock(){ const a=ctx(); if(a&&a.state==="suspended") a.resume(); },
+  };
+})();
+
+/* ======================================================================
+   CARTE — forme de T inversé (⊥)
+   #=mur  .=sol  c=guichet change  b=guichet banque  p=plante  m=tapis  (espace)=extérieur
+   ====================================================================== */
+const MAP = [
+  "       #####       ",
+  "       #...#       ",
+  "       #...#       ",
+  "       #...#       ",
+  "       #...#       ",
+  "       #...#       ",
+  "       #...#       ",
+  "########...########",
+  "#p...............p#",
+  "#.ccc.........bbb.#",
+  "#.................#",
+  "#........m........#",
+  "#p...............p#",
+  "###################",
+];
+const MAPW = MAP[0].length, MAPH = MAP.length, TILE = 16;
+const VPW = 11, VPH = 10; // tuiles visibles
+function tileAt(x,y){ if(y<0||y>=MAPH||x<0||x>=MAPW) return ' '; return MAP[y][x]; }
+
+/* ---------- PNJ ---------- */
+const PAL = {
+  player : { hair:"#d23b3b", skin:"#f0c89a", top:"#2b2d40", bottom:"#41506b", acc:"#d9c84a", cap:"#d23b3b" },
+  conv   : { hair:"#7a5a2a", skin:"#f0c89a", top:"#2f7d5a", bottom:"#244a3a", acc:"#d9b24a" },
+  bank   : { hair:"#22324a", skin:"#e9bd92", top:"#27416b", bottom:"#1b2c47", acc:"#d9b24a" },
+  vendor : { hair:"#0e3a44", skin:"#cfa97e", top:"#0e2630", bottom:"#0a1a22", acc:"#41e0c0", hood:"#0e3a44" },
+  updates: { hair:"#6a2f7a", skin:"#f0c89a", top:"#8a4bd0", bottom:"#4a2a6a", acc:"#e8c24a" },
+};
+const NPCS = [
+  { id:"conv",    x:3,  y:8, dir:"down", pal:PAL.conv,    name:CONFIG.npc.conv.name },
+  { id:"bank",    x:15, y:8, dir:"down", pal:PAL.bank,    name:CONFIG.npc.bank.name },
+  { id:"vendor",  x:9,  y:5, dir:"down", pal:PAL.vendor,  name:CONFIG.npc.vendor.name },
+  { id:"updates", x:9,  y:3, dir:"down", pal:PAL.updates, name:CONFIG.npc.updates.name },
+];
+const npcAt = (x,y) => NPCS.find(n => n.x===x && n.y===y);
+
+/* ---------- joueur ---------- */
+const player = { x:9, y:11, dir:"up", px:9*TILE, py:11*TILE, moving:false, fromX:0,fromY:0,toX:0,toY:0,t:0, frame:0 };
+
+/* ---------- collisions ---------- */
+function solid(x,y){
+  const t = tileAt(x,y);
+  if(t==='#'||t===' '||t==='c'||t==='b'||t==='p') return true;
+  if(npcAt(x,y)) return true;
+  return false;
+}
+
+/* ======================================================================
+   RENDU
+   ====================================================================== */
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+
+let camX=0, camY=0, time=0;
+function clamp(v,a,b){ return v<a?a:v>b?b:v; }
+
+function R(x,y,w,h,c){ ctx.fillStyle=c; ctx.fillRect(x|0,y|0,w,h); }
+
+function drawTile(t,sx,sy,wx,wy){
+  // sol de base sous tout (sauf extérieur)
+  if(t!==' '){
+    const ck = ((wx+wy)&1)===0;
+    R(sx,sy,TILE,TILE, ck?"#ece3cc":"#e3d9bd");
+    R(sx,sy,TILE,1,"#f2ecd8");
+  }
+  if(t===' '){ R(sx,sy,TILE,TILE,"#0c1014"); }
+  else if(t==='#'){
+    R(sx,sy,TILE,TILE,"#3a6b5e");
+    R(sx,sy,TILE,4,"#4f8a79");            // haut éclairé
+    R(sx,sy,1,TILE,"#2c5249");            // joint vertical
+    R(sx,sy+TILE-3,TILE,3,"#244a41");     // plinthe
+    R(sx,sy+TILE-4,TILE,1,"#1c3a33");
+  }
+  else if(t==='m'){
+    R(sx,sy,TILE,TILE,"#9a3b2f"); R(sx+1,sy+1,TILE-2,TILE-2,"#b14a3b");
+    R(sx+1,sy+1,TILE-2,1,"#c75a48");
+  }
+  else if(t==='c'||t==='b'){
+    // comptoir bois + plateau doré (face avant côté joueur)
+    R(sx,sy,TILE,TILE,"#7a4f2a");
+    R(sx,sy,TILE,5,"#c9a063");            // plateau
+    R(sx,sy,TILE,2,"#e8c98a");            // reflet plateau
+    R(sx,sy+5,TILE,1,"#5a3a1f");
+    R(sx,sy+TILE-3,TILE,3,"#4a2f18");     // ombre bas
+    R(sx,sy+6,2,TILE-9,"#8a5a30"); R(sx+TILE-2,sy+6,2,TILE-9,"#8a5a30");
+  }
+  else if(t==='p'){
+    R(sx,sy,TILE,TILE,((wx+wy)&1)===0?"#ece3cc":"#e3d9bd");
+    R(sx+4,sy+9,8,6,"#7a4a22"); R(sx+4,sy+9,8,1,"#9a6638"); // pot
+    R(sx+2,sy+1,12,9,"#2f6f37"); R(sx+4,sy+2,8,5,"#4f9a4f"); // feuillage
+    R(sx+5,sy+1,3,3,"#62b562");
+  }
+}
+
+// posters décoratifs sur le mur du haut
+const POSTERS = { "5,7":"$", "13,7":"A" };
+function drawPoster(g,sx,sy){
+  R(sx+3,sy+3,10,9,"#16242b"); R(sx+3,sy+3,10,9,"#1f3640");
+  R(sx+3,sy+3,10,1,"#d9b24a"); R(sx+3,sy+11,10,1,"#d9b24a");
+  R(sx+3,sy+3,1,9,"#d9b24a"); R(sx+12,sy+3,1,9,"#d9b24a");
+  ctx.fillStyle="#f5efdc"; ctx.font="7px 'Pixelify Sans',monospace"; ctx.textAlign="center";
+  ctx.fillText(g, sx+8, sy+10);
+}
+
+function drawChar(sx,sy,dir,frame,pal){
+  const O=(dx,dy,w,h,c)=>R(sx+dx,sy+dy,w,h,c);
+  const EYE="#33252a", hairC = pal.hood||pal.hair;
+  if(dir==="up"){
+    O(4,1,8,4,hairC); O(3,2,1,4,hairC); O(12,2,1,4,hairC);
+    O(4,5,8,4,hairC);
+    O(4,9,8,4,pal.top); O(3,9,1,3,pal.top); O(12,9,1,3,pal.top);
+    O(3,11,1,1,pal.skin); O(12,11,1,1,pal.skin);
+    O(4,12,8,1,pal.acc);
+    O(5,13,3,2,pal.bottom); O(8,13,3,2,pal.bottom);
+    O(frame?5:4,15,3,1,pal.acc); O(frame?8:9,15,3,1,pal.acc);
+  } else if(dir==="left"||dir==="right"){
+    ctx.save();
+    if(dir==="left"){ ctx.translate(sx*2+16,0); ctx.scale(-1,1); }
+    const o=(dx,dy,w,h,c)=>R(sx+dx,sy+dy,w,h,c);
+    o(4,1,7,4,hairC); o(11,2,1,3,hairC);
+    o(4,5,6,4,pal.skin);
+    if(pal.hood){ o(3,4,1,5,pal.hood); }
+    o(8,6,1,2,EYE);
+    if(pal.cap){ o(4,4,8,1,pal.cap); o(4,1,7,3,pal.cap); o(10,4,2,1,pal.cap); }
+    o(5,9,6,4,pal.top); o(4,9,1,3,pal.top);
+    o(9,10,2,2,pal.top); o(10,12,1,1,pal.skin);
+    o(4,12,7,1,pal.acc);
+    o(5,13,4,2,pal.bottom);
+    o(frame?7:5,15,3,1,pal.acc); o(frame?5:8,15,3,1,pal.acc);
+    ctx.restore();
+  } else { // down
+    O(4,1,8,4,hairC); O(3,2,1,4,hairC); O(12,2,1,4,hairC);
+    O(4,5,8,4,pal.skin);
+    if(pal.hood){ O(3,5,1,5,pal.hood); O(12,5,1,5,pal.hood); }
+    O(5,6,1,2,EYE); O(10,6,1,2,EYE);
+    if(pal.cap){ O(3,4,10,1,pal.cap); O(4,1,8,3,pal.cap); }
+    O(4,9,8,4,pal.top); O(3,9,1,3,pal.top); O(12,9,1,3,pal.top);
+    O(3,11,1,1,pal.skin); O(12,11,1,1,pal.skin);
+    O(4,12,8,1,pal.acc);
+    O(5,13,3,2,pal.bottom); O(8,13,3,2,pal.bottom);
+    O(frame?5:4,15,3,1,pal.acc); O(frame?8:9,15,3,1,pal.acc);
+  }
+}
+
+function frontTile(){
+  const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[player.dir];
+  return { x:player.x+d[0], y:player.y+d[1] };
+}
+function facingInteract(){
+  const f=frontTile();
+  const t=tileAt(f.x,f.y);
+  if(t==='c') return {id:"conv"};
+  if(t==='b') return {id:"bank"};
+  const n=npcAt(f.x,f.y);
+  if(n) return {id:n.id};
+  return null;
+}
+
+function render(){
+  camX = clamp(Math.round(player.px+8 - VPW*TILE/2), 0, MAPW*TILE - VPW*TILE);
+  camY = clamp(Math.round(player.py+8 - VPH*TILE/2), 0, MAPH*TILE - VPH*TILE);
+  R(0,0,cv.width,cv.height,"#0c1014");
+
+  for(let y=0;y<MAPH;y++) for(let x=0;x<MAPW;x++){
+    const sx=x*TILE-camX, sy=y*TILE-camY;
+    if(sx<-TILE||sy<-TILE||sx>cv.width||sy>cv.height) continue;
+    const t=MAP[y][x];
+    drawTile(t,sx,sy,x,y);
+    const pk=x+","+y; if(POSTERS[pk]) drawPoster(POSTERS[pk],sx,sy);
+  }
+
+  // entités triées par y
+  const drawables = NPCS.map(n=>({n,y:n.y})).concat([{n:null,y:player.y}]);
+  drawables.sort((a,b)=>a.y-b.y);
+  for(const d of drawables){
+    if(d.n){
+      const bob = (Math.sin(time/420 + d.n.x*2 + d.n.y) > .6) ? -1 : 0;
+      drawChar(d.n.x*TILE-camX, d.n.y*TILE-camY+bob, d.n.dir, 0, d.n.pal);
+    } else {
+      let bob=0; if(player.moving){ const p=player.t; bob = (p>0.25&&p<0.75)?-1:0; }
+      drawChar(Math.round(player.px-camX), Math.round(player.py-camY)+bob, player.dir, player.frame, PAL.player);
+    }
+  }
+
+  // bulle "A" si on fait face à un interactif
+  if(mode==="world"){
+    const it=facingInteract();
+    if(it){ const f=frontTile(); const sx=f.x*TILE-camX+5, sy=f.y*TILE-camY-9 + Math.sin(time/200)*1;
+      R(sx,sy,11,11,"#1d2b26"); R(sx+1,sy+1,9,9,"#f5efdc");
+      ctx.fillStyle="#1d2b26"; ctx.font="8px 'Pixelify Sans',monospace"; ctx.textAlign="center";
+      ctx.fillText("A", sx+6, sy+8.5);
+    }
+  }
+}
+
+/* ======================================================================
+   BOUCLE & DÉPLACEMENT
+   ====================================================================== */
+const held = { up:false, down:false, left:false, right:false };
+let mode = "world"; // world | dialogue | menu
+
+function tryStep(dir){
+  player.dir = dir;
+  const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[dir];
+  const nx=player.x+d[0], ny=player.y+d[1];
+  if(solid(nx,ny)) { return; }
+  player.moving=true; player.t=0;
+  player.fromX=player.px; player.fromY=player.py;
+  player.toX=nx*TILE; player.toY=ny*TILE;
+  player.x=nx; player.y=ny;
+  Sfx.step();
+}
+
+let last=0;
+function loop(ts){
+  const dt=Math.min(48, ts-last||16); last=ts; time=ts;
+  if(player.moving){
+    player.t += dt/130;
+    if(player.t>=1){ player.t=1; player.moving=false; player.px=player.toX; player.py=player.toY; player.frame=0; }
+    else{
+      player.px=player.fromX+(player.toX-player.fromX)*player.t;
+      player.py=player.fromY+(player.toY-player.fromY)*player.t;
+      player.frame=(player.t<0.5)?1:0;
+    }
+  }
+  if(mode==="world" && !player.moving){
+    const d = held.up?"up":held.down?"down":held.left?"left":held.right?"right":null;
+    if(d) tryStep(d);
+  }
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ======================================================================
+   UI : dialogue + menus
+   ====================================================================== */
+const overlay = document.getElementById("overlay");
+const fmt = n => Math.round(n).toLocaleString("fr-FR");
+
+function refreshHud(){
+  document.getElementById("hWallet").textContent  = fmt(STATE.wallet);
+  document.getElementById("hAccount").textContent = fmt(STATE.account);
+  document.getElementById("hCredits").textContent = fmt(STATE.credits);
+}
+refreshHud();
+
+function clearOverlay(){ overlay.innerHTML=""; }
+
+/* ---- dialogue à pages, effet machine à écrire ---- */
+let dlg=null;
+function say(who, pages, onDone){
+  mode="dialogue";
+  dlg={ who, pages:Array.isArray(pages)?pages:[pages], i:0, shown:0, typing:false, onDone };
+  renderDialogue();
+}
+function renderDialogue(){
+  clearOverlay();
+  const box=document.createElement("div");
+  box.className="box"; box.id="dialogue";
+  box.innerHTML = `<div class="who">${dlg.who}</div><div class="txt"></div><div class="arrow" style="display:none">▼</div>`;
+  box.onclick=advanceDialogue;
+  overlay.appendChild(box);
+  typePage();
+}
+function typePage(){
+  const txtEl=overlay.querySelector("#dialogue .txt");
+  const arrow=overlay.querySelector("#dialogue .arrow");
+  const full=dlg.pages[dlg.i];
+  dlg.shown=0; dlg.typing=true; arrow.style.display="none";
+  clearInterval(dlg.timer);
+  dlg.timer=setInterval(()=>{
+    dlg.shown++;
+    txtEl.textContent=full.slice(0,dlg.shown);
+    if(dlg.shown%2===0) Sfx.blip();
+    if(dlg.shown>=full.length){ clearInterval(dlg.timer); dlg.typing=false; arrow.style.display="block"; }
+  }, 22);
+}
+function advanceDialogue(){
+  if(!dlg) return;
+  if(dlg.typing){ // tout afficher d'un coup
+    clearInterval(dlg.timer); dlg.typing=false;
+    overlay.querySelector("#dialogue .txt").textContent=dlg.pages[dlg.i];
+    overlay.querySelector("#dialogue .arrow").style.display="block";
+    return;
+  }
+  Sfx.sel();
+  dlg.i++;
+  if(dlg.i>=dlg.pages.length){
+    const cb=dlg.onDone; dlg=null;
+    if(cb) cb(); else closeAll();
+  } else typePage();
+}
+function closeAll(){ clearOverlay(); mode="world"; dlg=null; }
+
+/* ---- menu générique avec sélecteur de montant ---- */
+function menuBox(){
+  clearOverlay();
+  const box=document.createElement("div");
+  box.className="box menu";
+  overlay.appendChild(box);
+  mode="menu";
+  return box;
+}
+
+/* GUICHET DE CHANGE : Ay$ -> Crédits */
+function openConversion(){
+  if(STATE.wallet<=0){ say(CONFIG.npc.conv.name, "Reviens quand tu auras des Ay$ à changer !", closeAll); return; }
+  const rate=CONFIG.creditsPerAyDollar, fee=CONFIG.conversionFeePct/100;
+  let amt=Math.min(100, STATE.wallet);
+  const box=menuBox();
+  const draw=()=>{
+    const credits=Math.floor(amt*rate*(1-fee));
+    box.innerHTML=`
+      <h2>GUICHET DE CHANGE</h2>
+      <div class="sub">1 Ay$ = ${rate} Crédits${fee?` · frais ${CONFIG.conversionFeePct}%`:""}</div>
+      <div class="sub">En poche : 💵 ${fmt(STATE.wallet)} Ay$</div>
+      <div class="row">
+        <button class="step" data-d="-100">⏪</button>
+        <button class="step" data-d="-1">−</button>
+        <div class="amt">${fmt(amt)}</div>
+        <button class="step" data-d="1">+</button>
+        <button class="step" data-d="100">⏩</button>
+      </div>
+      <div class="conv">➜ tu reçois <b>💠 ${fmt(credits)} Crédits</b></div>
+      <div class="row">
+        <button data-d="max">MAX</button>
+        <button class="go" id="ok">CONVERTIR</button>
+        <button class="warn" id="no">QUITTER</button>
+      </div>`;
+    box.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{
+      Sfx.blip(); const v=b.dataset.d;
+      if(v==="max") amt=STATE.wallet; else amt=clamp(amt+parseInt(v),1,STATE.wallet);
+      draw();
+    });
+    box.querySelector("#ok").onclick=async ()=>{
+      if(ONLINE){
+        const before=STATE.credits;
+        try{ applyServerState(await AyBank.convert(amt)); }
+        catch(e){ Sfx.deny(); return say(CONFIG.npc.conv.name,"Le réseau bancaire ne répond pas. Réessaie.",closeAll); }
+        const gained=STATE.credits-before; Sfx.cash();
+        return say(CONFIG.npc.conv.name, `C'est fait ! ${fmt(amt)} Ay$ convertis en ${fmt(gained)} Crédits.\nBon shopping sur l'App Store Aypona !`, closeAll);
+      }
+      const credits=Math.floor(amt*rate*(1-fee));
+      STATE.wallet-=amt; STATE.credits+=credits; persist(); Sfx.cash();
+      say(CONFIG.npc.conv.name, `C'est fait ! ${fmt(amt)} Ay$ convertis en ${fmt(credits)} Crédits.\nBon shopping sur l'App Store Aypona !`, closeAll);
+    };
+    box.querySelector("#no").onclick=()=>{ Sfx.cancel(); closeAll(); };
+  };
+  draw();
+}
+
+/* BANQUE : dépôt / retrait */
+function openBank(){
+  const box=menuBox();
+  box.innerHTML=`
+    <h2>BANQUE AYPONA</h2>
+    <div class="sub">Poche 💵 ${fmt(STATE.wallet)} · Compte 🏦 ${fmt(STATE.account)}</div>
+    <div class="row">
+      <button class="go" id="dep">DÉPOSER</button>
+      <button class="go" id="wit">RETIRER</button>
+    </div>
+    <div class="row"><button class="warn" id="no">QUITTER</button></div>`;
+  box.querySelector("#dep").onclick=()=>{ Sfx.sel(); bankAmount("deposit"); };
+  box.querySelector("#wit").onclick=()=>{ Sfx.sel(); bankAmount("withdraw"); };
+  box.querySelector("#no").onclick=()=>{ Sfx.cancel(); closeAll(); };
+}
+function bankAmount(kind){
+  const isDep=kind==="deposit";
+  const max=isDep?STATE.wallet:STATE.account;
+  if(max<=0){ say(CONFIG.npc.bank.name, isDep?"Tu n'as aucun Ay$ en poche à déposer.":"Ton compte est vide, rien à retirer.", openBank); return; }
+  let amt=Math.min(100,max);
+  const box=menuBox();
+  const draw=()=>{
+    box.innerHTML=`
+      <h2>${isDep?"DÉPÔT":"RETRAIT"}</h2>
+      <div class="sub">Maximum : ${fmt(max)} Ay$</div>
+      <div class="row">
+        <button class="step" data-d="-100">⏪</button>
+        <button class="step" data-d="-1">−</button>
+        <div class="amt">${fmt(amt)}</div>
+        <button class="step" data-d="1">+</button>
+        <button class="step" data-d="100">⏩</button>
+      </div>
+      <div class="row">
+        <button data-d="max">MAX</button>
+        <button class="go" id="ok">VALIDER</button>
+        <button class="warn" id="no">RETOUR</button>
+      </div>`;
+    box.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{
+      Sfx.blip(); const v=b.dataset.d;
+      if(v==="max") amt=max; else amt=clamp(amt+parseInt(v),1,max);
+      draw();
+    });
+    box.querySelector("#ok").onclick=async ()=>{
+      if(ONLINE){
+        try{ applyServerState(isDep ? await AyBank.deposit(amt) : await AyBank.withdraw(amt)); }
+        catch(e){ Sfx.deny(); return say(CONFIG.npc.bank.name,"Le réseau bancaire ne répond pas. Réessaie.",closeAll); }
+      } else {
+        if(isDep){ STATE.wallet-=amt; STATE.account+=amt; } else { STATE.account-=amt; STATE.wallet+=amt; }
+        persist();
+      }
+      Sfx.cash();
+      say(CONFIG.npc.bank.name, `${isDep?"Dépôt":"Retrait"} de ${fmt(amt)} Ay$ effectué.\nCompte : 🏦 ${fmt(STATE.account)} Ay$.`, closeAll);
+    };
+    box.querySelector("#no").onclick=()=>{ Sfx.cancel(); openBank(); };
+  };
+  draw();
+}
+
+/* VENDEUR BLUESN0W : code d'activation */
+function genCode(){
+  const cs="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const blk=()=>Array.from({length:4},()=>cs[Math.floor(Math.random()*cs.length)]).join("");
+  return `BLU-${blk()}-${blk()}`;
+}
+function openVendor(){
+  if(STATE.bluesn0wCode){ showCode(false); return; }
+  const price=CONFIG.bluesn0wPriceCredits;
+  say(CONFIG.npc.vendor.name, [
+    "Psst... tu cherches Bluesn0w ?",
+    "L'app est déjà sur ton Aypona OS... mais il lui faut un code d'activation pour la débrider.",
+    `Je peux t'en filer un. Ça te coûtera ${fmt(price)} Crédits.`,
+  ], ()=>{
+    const box=menuBox();
+    box.innerHTML=`
+      <h2>BLUESN0W</h2>
+      <div class="sub">Code d'activation App Store</div>
+      <div class="conv">Prix : <b>💠 ${fmt(price)} Crédits</b><br>Tu as : 💠 ${fmt(STATE.credits)}</div>
+      <div class="row">
+        <button class="go" id="buy" ${STATE.credits<price?"disabled":""}>ACHETER</button>
+        <button class="warn" id="no">PLUS TARD</button>
+      </div>
+      ${STATE.credits<price?`<div class="sub" style="color:#9a3b2f">Pas assez de Crédits — passe au guichet de change.</div>`:""}`;
+    box.querySelector("#buy").onclick=async ()=>{
+      if(ONLINE){
+        try{ const r=await AyBank.buyBluesn0w(); applyServerState(r.state); }
+        catch(e){ Sfx.deny(); return say(CONFIG.npc.vendor.name,"Transaction refusée (crédits insuffisants ou réseau).",closeAll); }
+        Sfx.cash(); return showCode(true);
+      }
+      if(STATE.credits<price){ Sfx.deny(); return; }
+      STATE.credits-=price; STATE.bluesn0wCode=genCode(); persist(); Sfx.cash();
+      showCode(true);
+    };
+    box.querySelector("#no").onclick=()=>{ Sfx.cancel(); closeAll(); };
+  });
+}
+function showCode(fresh){
+  const box=menuBox();
+  box.innerHTML=`
+    <h2>${fresh?"MARCHÉ CONCLU":"TON CODE"}</h2>
+    <div class="sub">${fresh?"Active Bluesn0w dans l'App Store Aypona OS :":"Code déjà acheté :"}</div>
+    <div class="code" id="code">${STATE.bluesn0wCode}</div>
+    <div class="row">
+      <button class="go" id="cp">COPIER</button>
+      <button class="warn" id="no">FERMER</button>
+    </div>`;
+  box.querySelector("#cp").onclick=()=>{
+    const code=STATE.bluesn0wCode;
+    const done=()=>{ Sfx.sel(); const b=box.querySelector("#cp"); b.textContent="COPIÉ ✓"; setTimeout(()=>b.textContent="COPIER",1200); };
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(code).then(done,done); }
+    else { const ta=document.createElement("textarea"); ta.value=code; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy");}catch(e){} ta.remove(); done(); }
+  };
+  box.querySelector("#no").onclick=()=>{ Sfx.cancel(); closeAll(); };
+}
+
+/* HÉRAUT : nouveautés Aypona OS */
+function openUpdates(){
+  const pages=["📢 NOUVEAUTÉS AYPONA OS"].concat(CONFIG.updates.length?CONFIG.updates:["Rien de neuf pour l'instant. Reviens plus tard !"]);
+  say(CONFIG.npc.updates.name, pages, closeAll);
+}
+
+/* ---- dispatch interaction ---- */
+function interact(){
+  const it=facingInteract(); if(!it) return;
+  const n=NPCS.find(x=>x.id===it.id);
+  if(n){ // le PNJ se tourne vers le joueur
+    n.dir={up:"down",down:"up",left:"right",right:"left"}[player.dir];
+  }
+  Sfx.sel();
+  if(it.id==="conv"){ say(CONFIG.npc.conv.name, "Bienvenue au guichet de change ! On convertit des Ay$ en Crédits pour le Store ?", openConversion); }
+  else if(it.id==="bank"){ say(CONFIG.npc.bank.name, "Banque Aypona, bonjour ! Dépôt ou retrait aujourd'hui ?", openBank); }
+  else if(it.id==="vendor"){ openVendor(); }
+  else if(it.id==="updates"){ openUpdates(); }
+}
+
+/* ---- bouton A / B (contextuel) ---- */
+function pressA(){
+  Sfx.unlock();
+  if(mode==="world") interact();
+  else if(mode==="dialogue") advanceDialogue();
+}
+function pressB(){
+  Sfx.unlock();
+  if(mode==="menu"){ Sfx.cancel(); closeAll(); }
+  else if(mode==="dialogue"){ /* B avance aussi */ advanceDialogue(); }
+}
+
+/* ======================================================================
+   ENTRÉES (clavier + tactile)
+   ====================================================================== */
+const KEYMAP={ ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",
+  z:"up",s:"down",q:"left",d:"right", w:"up", a:"left", // ZQSD + WASD
+};
+addEventListener("keydown",e=>{
+  const k=e.key.length===1?e.key.toLowerCase():e.key;
+  if(k in KEYMAP){ held[KEYMAP[k]]=true; e.preventDefault(); return; }
+  if(k==="Enter"||k===" "||k==="z"&&false){ /* z géré comme dir */ }
+  if(e.key==="Enter"||e.key===" "){ pressA(); e.preventDefault(); }
+  if(e.key==="Escape"||e.key==="x"||e.key==="Backspace"){ pressB(); e.preventDefault(); }
+});
+// touche d'action dédiée : 'e' aussi pour A
+addEventListener("keydown",e=>{ if(e.key.toLowerCase()==="e"){ pressA(); }});
+addEventListener("keyup",e=>{
+  const k=e.key.length===1?e.key.toLowerCase():e.key;
+  if(k in KEYMAP){ held[KEYMAP[k]]=false; e.preventDefault(); }
+});
+
+// D-pad tactile
+document.querySelectorAll(".dpad [data-dir]").forEach(btn=>{
+  const dir=btn.dataset.dir;
+  const on =e=>{ e.preventDefault(); Sfx.unlock(); for(const d in held) held[d]=false; held[dir]=true; };
+  const off=e=>{ e.preventDefault(); held[dir]=false; };
+  btn.addEventListener("pointerdown",on);
+  btn.addEventListener("pointerup",off);
+  btn.addEventListener("pointerleave",off);
+  btn.addEventListener("pointercancel",off);
+});
+document.getElementById("btnA").addEventListener("pointerdown",e=>{e.preventDefault();pressA();});
+document.getElementById("btnB").addEventListener("pointerdown",e=>{e.preventDefault();pressB();});
+
+/* ---- intro ---- */
+setTimeout(()=>{ say("BANQUE AYPONA", ["Bienvenue à la Banque Aypona !","À gauche : guichet de change Ay$ ➜ Crédits.\nÀ droite : ton compte (dépôt / retrait).\nEn haut : le couloir et ses deux PNJ.","Approche un comptoir ou un PNJ et appuie sur A."], closeAll); }, 350);
+</script>
+</body>
+</html>

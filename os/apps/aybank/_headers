@@ -1,0 +1,7 @@
+# Netlify _headers — autorise l'embed iframe dans Aypona OS via CSP moderne
+# (pas de X-Frame-Options, on utilise frame-ancestors). Ajuste les domaines.
+/*
+  Content-Security-Policy: frame-ancestors 'self' https://ayponaphone.netlify.app https://*.netlify.app
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Cache-Control: public, max-age=0, must-revalidate

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="theme-color" content="#0b0b0c" />
+<meta name="color-scheme" content="dark light" />
+<title>⌘V — Aypona OS</title>
+<meta name="description" content="Soumettez votre idée d'application pour le store Aypona OS." />
+
+<link rel="preconnect" href="https://rsms.me/" />
+<link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+
+<link rel="stylesheet" href="./styles.css?v=7" />
+
+<!-- Détection iframe : on ajoute la classe `is-embedded` au plus tôt
+     pour que les styles s'appliquent dès le boot screen. -->
+<script>
+  (function () {
+    try {
+      if (window.self !== window.top) {
+        document.documentElement.classList.add("is-embedded");
+      }
+    } catch (e) {
+      // Accès cross-origin refusé → on est forcément dans une iframe
+      document.documentElement.classList.add("is-embedded");
+    }
+  })();
+</script>
+
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230b0b0c'/><text x='50%25' y='54%25' text-anchor='middle' dominant-baseline='middle' font-family='-apple-system,Inter,system-ui' font-weight='600' font-size='28' fill='white'>⌘V</text></svg>" />
+</head>
+<body>
+
+<!--
+  Form de détection Netlify (build time uniquement).
+  Tous les champs envoyés en AJAX doivent figurer ici sinon Netlify les ignore.
+-->
+<form name="prompt_idee" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+  <input type="hidden" name="form-name" value="prompt_idee" />
+  <input type="text" name="idee" />
+  <input type="text" name="account_id" />
+  <input type="text" name="tier" />
+  <input type="text" name="usage_month" />
+  <input type="text" name="bot-field" />
+</form>
+
+<!-- ============== BOOT SCREEN ============== -->
+<div id="boot" class="boot" aria-label="Chargement" role="status">
+  <div class="boot-orb" aria-hidden="true">
+    <div class="boot-orb-glow"></div>
+    <div class="boot-orb-core"></div>
+  </div>
+  <div class="boot-logo">⌘V</div>
+  <div class="boot-status" id="boot-status">Connexion à Aypona OS</div>
+  <div class="boot-progress"><div class="boot-progress-bar"></div></div>
+  <div class="boot-meta">aypona·os · v0.8 · alpha</div>
+</div>
+
+<!-- ============== APP ============== -->
+<div class="bg-gradient" aria-hidden="true"></div>
+<div class="bg-noise" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand" aria-label="⌘V">
+    <span class="brand-glyph">⌘V</span>
+    <span class="brand-sub">Aypona&nbsp;OS</span>
+  </div>
+
+  <button id="account-chip" class="account-chip" type="button" aria-label="Mon compte">
+    <span class="chip-dot" id="chip-dot" aria-hidden="true"></span>
+    <span class="chip-id" id="chip-id">—</span>
+    <span class="chip-sep" aria-hidden="true">·</span>
+    <span class="chip-usage" id="chip-usage">—</span>
+  </button>
+</header>
+
+<main class="chat" role="main">
+  <div class="chat-inner" id="thread" aria-live="polite">
+
+    <article class="msg msg--assistant">
+      <div class="avatar avatar--assistant" aria-hidden="true">⌘</div>
+      <div class="bubble">
+        <p>Bienvenue sur <strong>⌘V</strong>. Décrivez en une phrase l'application que vous aimeriez voir publiée sur le store <strong>Aypona&nbsp;OS</strong>.</p>
+        <p class="muted">140 caractères maximum. Votre quota dépend de votre licence.</p>
+      </div>
+    </article>
+
+  </div>
+</main>
+
+<footer class="composer-wrap">
+  <form id="composer" class="composer" autocomplete="off" novalidate>
+    <div class="composer-shell">
+      <textarea
+        id="input"
+        name="idee"
+        rows="1"
+        maxlength="140"
+        placeholder="Une idée d'app pour Aypona OS…"
+        aria-label="Votre idée d'application"
+        required></textarea>
+
+      <button id="send" class="send" type="submit" aria-label="Envoyer" disabled>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M12 19V5M12 5l-6 6M12 5l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="composer-meta">
+      <span class="hint">Entrée pour envoyer · Maj+Entrée pour aller à la ligne</span>
+      <span id="counter" class="counter">0/140</span>
+    </div>
+  </form>
+</footer>
+
+<!-- ============== PANNEAU COMPTE ============== -->
+<div id="panel-overlay" class="panel-overlay" hidden></div>
+
+<aside id="panel" class="panel" hidden aria-labelledby="panel-title" aria-modal="true" role="dialog">
+  <header class="panel-header">
+    <h2 id="panel-title">Mon compte</h2>
+    <button id="panel-close" class="panel-close" type="button" aria-label="Fermer">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <div class="panel-body">
+
+    <!-- Carte de compte -->
+    <section class="account-card">
+      <div class="card-row">
+        <span class="card-label">Identifiant</span>
+        <div class="id-row">
+          <code id="account-id-value">—</code>
+          <button id="account-id-copy" class="btn-ghost" type="button" aria-label="Copier l'identifiant">
+            <svg viewBox="0 0 24 24" width="14" height="14"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 15V5a2 2 0 0 1 2-2h10" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="card-row">
+        <span class="card-label">Licence actuelle</span>
+        <span id="current-tier-display" class="tier-pill">—</span>
+      </div>
+
+      <div class="card-row card-row--stack">
+        <span class="card-label">Usage ce mois-ci</span>
+        <div class="usage-row">
+          <div class="usage-bar"><div id="usage-fill" class="usage-fill"></div></div>
+          <span id="usage-text" class="usage-text">—</span>
+        </div>
+        <p class="muted small" id="reset-date">—</p>
+      </div>
+    </section>
+
+    <!-- Plans -->
+    <section class="panel-section">
+      <h3 class="section-title">Passer à un plan supérieur</h3>
+      <p class="muted small">Les licences sont disponibles à l'achat sur l'<strong>App Store Aypona&nbsp;OS</strong>, sur la fiche de l'application <strong>⌘V</strong>.</p>
+
+      <div class="tier-grid">
+        <article class="tier-card" data-tier="free">
+          <header>
+            <span class="tier-name">Gratuite</span>
+            <span class="tier-price">Inclus</span>
+          </header>
+          <p class="tier-quota">1 idée / mois</p>
+          <p class="tier-desc muted small">Pour découvrir ⌘V.</p>
+        </article>
+
+        <article class="tier-card tier-card--accent" data-tier="plus">
+          <header>
+            <span class="tier-name">Plus</span>
+            <span class="tier-price">4,99 € / mois</span>
+          </header>
+          <p class="tier-quota">4 idées / mois</p>
+          <p class="tier-desc muted small">Pour les enthousiastes.</p>
+          <button class="btn-tier" data-buy="plus" type="button">Acheter sur l'App Store</button>
+        </article>
+
+        <article class="tier-card tier-card--accent" data-tier="pro">
+          <header>
+            <span class="tier-name">Pro</span>
+            <span class="tier-price">14,99 € / mois</span>
+          </header>
+          <p class="tier-quota">15 idées / mois</p>
+          <p class="tier-desc muted small">Pour les créateurs réguliers.</p>
+          <button class="btn-tier" data-buy="pro" type="button">Acheter sur l'App Store</button>
+        </article>
+
+        <article class="tier-card tier-card--accent" data-tier="max">
+          <header>
+            <span class="tier-name">Max</span>
+            <span class="tier-price">39,99 € / mois</span>
+          </header>
+          <p class="tier-quota">60 idées / mois</p>
+          <p class="tier-desc muted small">Pour les pros qui ne s'arrêtent jamais.</p>
+          <button class="btn-tier" data-buy="max" type="button">Acheter sur l'App Store</button>
+        </article>
+      </div>
+    </section>
+
+    <!-- Activation par code -->
+    <section class="panel-section">
+      <h3 class="section-title">Activer une licence</h3>
+      <p class="muted small">Saisissez le code reçu après votre achat sur l'App Store Aypona&nbsp;OS.</p>
+      <div class="redeem-row">
+        <input id="redeem-input" type="text" inputmode="text" autocomplete="off" placeholder="Code d'activation" maxlength="32" />
+        <button id="redeem-btn" class="btn-primary" type="button">Activer</button>
+      </div>
+      <p id="redeem-feedback" class="redeem-feedback" hidden></p>
+    </section>
+
+  </div>
+</aside>
+
+<!-- Toast -->
+<div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+
+<script src="./script.js?v=7" defer></script>
+</body>
+</html>

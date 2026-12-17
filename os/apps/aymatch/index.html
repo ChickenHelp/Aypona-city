@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#06080d" />
+<title>AyMatch</title>
+<style>
+  :root{
+    --bg:#06080d; --bg2:#0b1018;
+    --glass:rgba(22,28,40,.55); --glass-br:rgba(255,255,255,.08);
+    --txt:#f2f5fb; --mut:#8b95a7; --dim:#5a6678;
+    --acc:#34e0a1; --acc2:#2fb6ff; --live:#ff4d5e; --gold:#ffcc44;
+    --r:22px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;
+    background:
+      radial-gradient(900px 600px at 85% -5%,rgba(47,182,255,.16),transparent 60%),
+      radial-gradient(800px 600px at -10% 10%,rgba(52,224,161,.14),transparent 55%),
+      linear-gradient(180deg,var(--bg),var(--bg2));
+    background-attachment:fixed;
+    color:var(--txt); min-height:100%;
+    padding:0 14px calc(env(safe-area-inset-bottom) + 28px);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:560px;margin:0 auto}
+
+  /* Header */
+  header{position:sticky;top:0;z-index:30;padding:14px 2px 10px;
+    backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);
+    background:linear-gradient(180deg,rgba(6,8,13,.85),rgba(6,8,13,.4));}
+  .top{display:flex;align-items:center;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:11px}
+  .logo{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04221a;
+    font-weight:800;font-size:21px;box-shadow:0 8px 24px rgba(52,224,161,.35);}
+  .brand h1{font-size:21px;margin:0;letter-spacing:-.5px;font-weight:800}
+  .brand p{margin:1px 0 0;font-size:11.5px;color:var(--mut);letter-spacing:.3px}
+  .livebadge{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;
+    color:var(--live);background:rgba(255,77,94,.12);border:1px solid rgba(255,77,94,.3);
+    padding:6px 11px;border-radius:999px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--live);animation:pulse 1.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,77,94,.6)}70%{box-shadow:0 0 0 7px rgba(255,77,94,0)}100%{box-shadow:0 0 0 0 rgba(255,77,94,0)}}
+
+  /* Ligues */
+  .leagues{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:none}
+  .leagues::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;padding:9px 15px;border-radius:14px;font-size:13px;font-weight:600;
+    color:var(--mut);background:var(--glass);border:1px solid var(--glass-br);
+    backdrop-filter:blur(12px);white-space:nowrap;cursor:pointer;transition:.18s}
+  .chip.on{color:#04221a;background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;
+    box-shadow:0 6px 18px rgba(52,224,161,.3);font-weight:700}
+
+  /* Onglets */
+  .tabs{display:flex;gap:6px;background:var(--glass);border:1px solid var(--glass-br);
+    border-radius:15px;padding:5px;margin:14px 0 16px;backdrop-filter:blur(12px)}
+  .tab{flex:1;text-align:center;padding:9px;border-radius:11px;font-size:13.5px;font-weight:600;
+    color:var(--mut);cursor:pointer;transition:.18s}
+  .tab.on{color:var(--txt);background:rgba(255,255,255,.09)}
+
+  /* Cartes match */
+  .card{background:var(--glass);border:1px solid var(--glass-br);border-radius:var(--r);
+    padding:15px 16px;margin-bottom:11px;backdrop-filter:blur(16px) saturate(150%);
+    cursor:pointer;transition:.2s;position:relative;overflow:hidden;
+    opacity:0;transform:translateY(10px);animation:rise .45s forwards}
+  @keyframes rise{to{opacity:1;transform:none}}
+  .card:active{transform:scale(.985)}
+  .card.live{border-color:rgba(255,77,94,.32);box-shadow:0 0 0 1px rgba(255,77,94,.12) inset}
+  .card.live::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+    background:linear-gradient(var(--live),#ff8a4d)}
+  .crow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .meta{font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;
+    display:flex;align-items:center;gap:7px;margin-bottom:10px}
+  .pill{font-size:10px;font-weight:800;padding:3px 8px;border-radius:8px;letter-spacing:.4px}
+  .pill.live{color:var(--live);background:rgba(255,77,94,.14)}
+  .pill.soon{color:var(--acc2);background:rgba(47,182,255,.14)}
+  .pill.done{color:var(--mut);background:rgba(255,255,255,.06)}
+  .team{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+  .team.away{flex-direction:row-reverse;text-align:right}
+  .badge{width:30px;height:30px;border-radius:8px;object-fit:contain;flex:0 0 auto;
+    background:rgba(255,255,255,.06)}
+  .badge.ph{display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--mut)}
+  .tn{font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .score{font-size:21px;font-weight:800;letter-spacing:1px;padding:0 12px;min-width:62px;text-align:center}
+  .score.live{color:var(--live)}
+  .vs{font-size:12px;color:var(--dim);font-weight:600;padding:0 8px}
+  .ai-hint{margin-top:11px;font-size:11.5px;color:var(--acc);display:flex;align-items:center;gap:6px;font-weight:600}
+
+  /* Classement */
+  table{width:100%;border-collapse:collapse;background:var(--glass);border:1px solid var(--glass-br);
+    border-radius:var(--r);overflow:hidden;backdrop-filter:blur(14px)}
+  th,td{padding:11px 8px;font-size:12.5px;text-align:center}
+  th{color:var(--dim);font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;
+    border-bottom:1px solid var(--glass-br)}
+  td.t{text-align:left;font-weight:600}
+  tr:not(:last-child) td{border-bottom:1px solid rgba(255,255,255,.04)}
+  .rk{width:22px;height:22px;border-radius:7px;display:inline-grid;place-items:center;
+    font-size:11px;font-weight:800;background:rgba(255,255,255,.06)}
+  .rk.c{background:rgba(52,224,161,.18);color:var(--acc)}
+  .pts{font-weight:800;color:var(--acc)}
+  .mini{width:18px;height:18px;border-radius:5px;vertical-align:-4px;margin-right:6px;background:rgba(255,255,255,.06)}
+
+  .loader{text-align:center;color:var(--mut);padding:50px 0;font-size:13px}
+  .spin{width:26px;height:26px;border:3px solid rgba(255,255,255,.12);border-top-color:var(--acc);
+    border-radius:50%;animation:sp .8s linear infinite;margin:0 auto 12px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  /* Feuille IA */
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(3px);z-index:50;
+    opacity:0;pointer-events:none;transition:.25s}
+  .scrim.on{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:60;max-width:560px;margin:0 auto;
+    background:linear-gradient(180deg,#10151f,#0a0e15);border:1px solid var(--glass-br);
+    border-bottom:0;border-radius:26px 26px 0 0;padding:10px 18px calc(env(safe-area-inset-bottom) + 24px);
+    transform:translateY(105%);transition:transform .32s cubic-bezier(.32,.72,0,1);
+    box-shadow:0 -20px 60px rgba(0,0,0,.5);max-height:88vh;overflow-y:auto}
+  .sheet.on{transform:none}
+  .grip{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.18);margin:6px auto 14px}
+  .sh-h{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+  .sh-h .badge{width:34px;height:34px}
+  .sh-title{font-size:16px;font-weight:700}
+  .sh-sub{font-size:11.5px;color:var(--mut);margin-bottom:16px}
+  .modes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .mode{padding:9px 14px;border-radius:12px;font-size:12.5px;font-weight:600;cursor:pointer;
+    background:var(--glass);border:1px solid var(--glass-br);color:var(--txt);transition:.18s}
+  .mode:active{transform:scale(.95)}
+  .mode.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04221a;border-color:transparent;font-weight:700}
+  .ai-out{background:rgba(255,255,255,.04);border:1px solid var(--glass-br);border-radius:16px;
+    padding:16px;font-size:14px;line-height:1.6;min-height:90px;white-space:pre-wrap}
+  .ai-out .ph{color:var(--dim)}
+  .ai-out b{color:var(--acc)}
+  .typing span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);
+    margin:0 2px;animation:blink 1.2s infinite}
+  .typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
+  .credit{text-align:center;font-size:10.5px;color:var(--dim);margin:18px 0 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="top">
+      <div class="brand">
+        <div class="logo">⚽</div>
+        <div><h1>AyMatch</h1><p>Sport · Live · IA</p></div>
+      </div>
+      <div class="livebadge"><span class="dot"></span> LIVE</div>
+    </div>
+    <div class="leagues" id="leagues"></div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab on" data-tab="matches">Matchs</div>
+    <div class="tab" data-tab="table">Classement</div>
+  </div>
+
+  <div id="view"><div class="loader"><div class="spin"></div>Chargement…</div></div>
+  <div class="credit">AyMatch · Aypona OS · données TheSportsDB · analyses IA</div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet">
+  <div class="grip"></div>
+  <div class="sh-h">
+    <div class="badge ph" id="shBadge">⚽</div>
+    <div><div class="sh-title" id="shTitle">—</div></div>
+  </div>
+  <div class="sh-sub" id="shSub"></div>
+  <div class="modes" id="modes"></div>
+  <div class="ai-out" id="aiOut"><span class="ph">Choisis un type d'analyse IA ci-dessus.</span></div>
+</div>
+
+<script>
+const LEAGUES = [
+  {id:"4328", n:"Premier League"},
+  {id:"4335", n:"La Liga"},
+  {id:"4332", n:"Serie A"},
+  {id:"4331", n:"Bundesliga"},
+  {id:"4334", n:"Ligue 1"},
+  {id:"4480", n:"Ligue des Champions"},
+  {id:"4387", n:"NBA"},
+  {id:"4370", n:"Formule 1"},
+];
+let curLeague = LEAGUES[0].id, curTab = "matches", curMatch = null, curMode = null;
+const cache = {};
+
+const $ = s => document.querySelector(s);
+const initials = n => (n||"?").split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase();
+
+function badge(url, name, cls=""){
+  return url
+    ? `<img class="badge ${cls}" src="${url}" alt="" onerror="this.outerHTML='<div class=\\'badge ph ${cls}\\'>${initials(name)}</div>'">`
+    : `<div class="badge ph ${cls}">${initials(name)}</div>`;
+}
+
+function renderLeagues(){
+  $("#leagues").innerHTML = LEAGUES.map(l=>
+    `<div class="chip ${l.id===curLeague?'on':''}" data-l="${l.id}">${l.n}</div>`).join("");
+  document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{
+    curLeague=c.dataset.l; renderLeagues(); load();
+  });
+}
+
+function pill(s){
+  if(s==="direct") return '<span class="pill live">● EN DIRECT</span>';
+  if(s==="avenir") return '<span class="pill soon">À VENIR</span>';
+  return '<span class="pill done">TERMINÉ</span>';
+}
+
+function matchCard(m,i){
+  const live = m.status==="direct";
+  const hasScore = m.hs!=null && m.as!=null && m.status!=="avenir";
+  const mid = live||m.status==="fini"
+    ? `<div class="score ${live?'live':''}">${m.hs??0}-${m.as??0}</div>`
+    : `<div class="vs">${m.time||'VS'}</div>`;
+  return `<div class="card ${live?'live':''}" data-i="${i}" style="animation-delay:${i*40}ms">
+    <div class="meta">${pill(m.status)} <span>${m.league||''}</span>${m.round?` · J${m.round}`:''}</div>
+    <div class="crow">
+      <div class="team">${badge(m.homeBadge,m.home)}<div class="tn">${m.home}</div></div>
+      ${mid}
+      <div class="team away">${badge(m.awayBadge,m.away)}<div class="tn">${m.away}</div></div>
+    </div>
+    <div class="ai-hint">✦ Analyse IA</div>
+  </div>`;
+}
+
+async function load(){
+  const v=$("#view");
+  v.innerHTML='<div class="loader"><div class="spin"></div>Chargement…</div>';
+  try{
+    if(curTab==="matches"){
+      const key="m"+curLeague;
+      const d = cache[key] || (cache[key]=await fetch(`/.netlify/functions/aymatch-sports?action=matches&league=${curLeague}`).then(r=>r.json()));
+      const list=d.matches||[];
+      if(!list.length){v.innerHTML='<div class="loader">Aucun match disponible.</div>';return;}
+      window._matches=list;
+      v.innerHTML=list.map(matchCard).join("");
+      document.querySelectorAll(".card").forEach(c=>c.onclick=()=>openSheet(list[+c.dataset.i]));
+    } else {
+      const key="t"+curLeague;
+      const d = cache[key] || (cache[key]=await fetch(`/.netlify/functions/aymatch-sports?action=table&league=${curLeague}`).then(r=>r.json()));
+      const t=d.table||[];
+      if(!t.length){v.innerHTML='<div class="loader">Classement indisponible pour cette compétition.</div>';return;}
+      v.innerHTML=`<table><thead><tr><th>#</th><th style="text-align:left">Équipe</th><th>J</th><th>DB</th><th>Pts</th></tr></thead><tbody>
+        ${t.map(r=>`<tr><td><span class="rk ${r.rank<=4?'c':''}">${r.rank}</span></td>
+          <td class="t">${r.badge?`<img class="mini" src="${r.badge}" onerror="this.style.display='none'">`:''}${r.team}</td>
+          <td>${r.played}</td><td>${r.gd>0?'+':''}${r.gd}</td><td class="pts">${r.pts}</td></tr>`).join("")}
+      </tbody></table>`;
+    }
+  }catch(e){
+    v.innerHTML='<div class="loader">Erreur de chargement. Réessaie.</div>';
+  }
+}
+
+/* ---- Feuille IA ---- */
+function modesFor(s){
+  if(s==="direct") return [["direct","Live"],["analyse","Analyse"],["pronostic","Issue"]];
+  if(s==="fini")   return [["debrief","Débrief"],["analyse","Analyse"]];
+  return [["pronostic","Pronostic"],["analyse","Analyse"]];
+}
+
+function openSheet(m){
+  curMatch=m; curMode=null;
+  $("#shBadge").outerHTML = badge(m.homeBadge,m.home).replace('class="badge','id="shBadge" class="badge');
+  $("#shTitle").textContent=`${m.home} — ${m.away}`;
+  const sc = (m.hs!=null&&m.status!=="avenir")?` · ${m.hs}-${m.as}`:'';
+  $("#shSub").textContent=`${m.league} · ${m.date}${m.time?' '+m.time:''}${m.venue?' · '+m.venue:''}${sc}`;
+  const modes=modesFor(m.status);
+  $("#modes").innerHTML=modes.map(([k,l],i)=>`<div class="mode" data-m="${k}">${l}</div>`).join("");
+  document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>runAI(b.dataset.m,b));
+  $("#aiOut").innerHTML='<span class="ph">Choisis un type d\'analyse IA ci-dessus.</span>';
+  $("#scrim").classList.add("on"); $("#sheet").classList.add("on");
+}
+function closeSheet(){$("#scrim").classList.remove("on");$("#sheet").classList.remove("on");}
+$("#scrim").onclick=closeSheet;
+
+async function runAI(mode,btn){
+  curMode=mode;
+  document.querySelectorAll(".mode").forEach(x=>x.classList.toggle("on",x===btn));
+  const out=$("#aiOut");
+  out.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';
+  try{
+    const r=await fetch("/.netlify/functions/aymatch-ai",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({match:curMatch,mode})});
+    const d=await r.json();
+    if(d.text){
+      const html=d.text.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^[-•]\s*/gm,'› ');
+      out.innerHTML=html;
+    } else {
+      out.innerHTML='<span class="ph">'+(d.error==="GROQ_API_KEY manquante"
+        ?"Configure GROQ_API_KEY dans Netlify pour activer l'IA.":"Analyse indisponible.")+'</span>';
+    }
+  }catch(e){ out.innerHTML='<span class="ph">Erreur réseau.</span>'; }
+}
+
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));
+  t.classList.add("on"); curTab=t.dataset.tab; load();
+});
+
+renderLeagues(); load();
+setInterval(()=>{ if(curTab==="matches"){ delete cache["m"+curLeague]; load(); } }, 60000);
+</script>
+</body>
+</html>

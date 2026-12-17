@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📍%3C/text%3E%3C/svg%3E" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#f2f2f7" />
+    <meta name="description" content="Carte interactive de mes lieux favoris en Europe" />
+    <title>Mes lieux en Europe</title>
+    <script type="module" crossorigin src="./assets/index-hEa1OBH2.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-D2RZqOrc.css">
+  </head>
+  <body>
+    <div id="app">
+      <!-- Carte plein écran -->
+      <div id="map" aria-label="Carte interactive de l'Europe"></div>
+
+      <!-- Panneau latéral (style iOS) -->
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-handle" aria-hidden="true"></div>
+
+        <header class="sidebar-header">
+          <div class="sidebar-title-block">
+            <p class="sidebar-eyebrow">Sélection</p>
+            <h1 class="sidebar-title">Mes lieux</h1>
+          </div>
+          <button id="toggle-sidebar" class="icon-btn" aria-label="Réduire le panneau">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+        </header>
+
+        <!-- Filtres catégories -->
+        <div class="filters" id="filters" role="tablist" aria-label="Filtrer par catégorie"></div>
+
+        <!-- Liste des lieux -->
+        <ul class="places-list" id="places-list" role="list"></ul>
+      </aside>
+
+      <!-- Bouton flottant pour recentrer -->
+      <button id="recenter" class="fab" aria-label="Recadrer sur tous mes lieux">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+        </svg>
+      </button>
+    </div>
+
+  </body>
+</html>

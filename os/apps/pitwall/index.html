@@ -1,0 +1,2162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0a0d11" />
+<title>PIT WALL — Sim Racing Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500;700&family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================
+   PIT WALL — Sim Racing Manager Lite
+   Scuderia El Talon Aypona · Mission Control
+   ========================================================== */
+
+:root {
+  --bg-0: #07090c;
+  --bg-1: #0a0d11;
+  --bg-2: #11161c;
+  --bg-3: #1a2129;
+  --bg-4: #232c36;
+  --line: #2a3442;
+  --line-soft: #1d2530;
+  --txt-0: #f4f6f8;
+  --txt-1: #b8c2cc;
+  --txt-2: #6b7785;
+  --txt-3: #4a5563;
+  --red: #ff2c2c;
+  --red-glow: rgba(255, 44, 44, 0.35);
+  --amber: #ffb020;
+  --green: #29ff7a;
+  --green-soft: #0e6f3a;
+  --blue: #3aa0ff;
+  --purple: #c060ff;
+  --tire-soft: #ff2c2c;
+  --tire-medium: #ffd400;
+  --tire-hard: #f4f6f8;
+  --tire-inter: #29ff7a;
+  --tire-wet: #3aa0ff;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  background: var(--bg-0);
+  color: var(--txt-0);
+  font-family: 'Sora', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255, 44, 44, 0.08), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 50% 110%, rgba(58, 160, 255, 0.05), transparent 60%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(255,255,255,0.012) 2px, rgba(255,255,255,0.012) 3px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+#app { position: relative; z-index: 2; }
+
+/* ---------- Typography ---------- */
+.display { font-family: 'Bebas Neue', Impact, sans-serif; letter-spacing: 0.03em; line-height: 0.95; }
+.mono { font-family: 'JetBrains Mono', monospace; }
+.t-up { text-transform: uppercase; letter-spacing: 0.12em; }
+
+/* ---------- Buttons & Inputs ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  color: var(--txt-0);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn:hover { background: var(--bg-3); border-color: var(--txt-2); }
+.btn:active { transform: translateY(1px); }
+.btn[disabled] { opacity: 0.4; cursor: not-allowed; }
+
+.btn--primary {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+  box-shadow: 0 0 0 0 var(--red-glow);
+  animation: pulseRed 2.4s infinite;
+}
+.btn--primary:hover { background: #ff4040; border-color: #ff4040; }
+
+@keyframes pulseRed {
+  0%, 100% { box-shadow: 0 0 0 0 var(--red-glow); }
+  50% { box-shadow: 0 0 0 8px transparent; }
+}
+
+.btn--ghost { background: transparent; }
+.btn--full { width: 100%; }
+.btn--sm { padding: 8px 14px; font-size: 10px; }
+
+input[type="text"], select {
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  color: var(--txt-0);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+input[type="text"]:focus, select:focus { border-color: var(--red); }
+
+select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--txt-1) 50%), linear-gradient(135deg, var(--txt-1) 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 36px; }
+
+label { font-size: 10px; color: var(--txt-2); text-transform: uppercase; letter-spacing: 0.16em; display: block; margin-bottom: 8px; font-weight: 600; }
+
+/* =========================================================
+   SCREEN: SETUP
+   ========================================================= */
+
+.setup {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  position: relative;
+}
+
+.setup__hero {
+  width: 100%;
+  max-width: 1100px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: center;
+}
+
+@media (max-width: 880px) { .setup__hero { grid-template-columns: 1fr; gap: 40px; } }
+
+.brand {
+  display: flex; align-items: center; gap: 14px;
+  margin-bottom: 30px;
+}
+
+.brand__shield {
+  width: 44px; height: 44px;
+  background: var(--red);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 26px; color: #fff;
+  clip-path: polygon(0 0, 100% 0, 100% 75%, 50% 100%, 0 75%);
+}
+
+.brand__name {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 18px;
+  letter-spacing: 0.18em;
+  line-height: 1;
+}
+.brand__sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  color: var(--txt-2);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+.setup__title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(72px, 11vw, 156px);
+  line-height: 0.85;
+  letter-spacing: -0.01em;
+  margin-bottom: 16px;
+}
+
+.setup__title .accent { color: var(--red); }
+
+.setup__tagline {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--txt-2);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  margin-bottom: 28px;
+  display: flex; align-items: center; gap: 12px;
+}
+.setup__tagline::before { content: ''; width: 30px; height: 1px; background: var(--red); }
+
+.setup__lead {
+  color: var(--txt-1);
+  font-size: 15px;
+  line-height: 1.7;
+  max-width: 480px;
+  margin-bottom: 36px;
+}
+
+.setup__briefing {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  padding: 30px;
+  position: relative;
+}
+
+.setup__briefing::before {
+  content: 'CONFIDENTIAL · TEAM BRIEFING';
+  position: absolute;
+  top: -8px; left: 20px;
+  background: var(--bg-0);
+  padding: 0 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  color: var(--red);
+}
+
+.setup__briefing h3 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  margin-bottom: 18px;
+}
+
+.setup__briefing ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.setup__briefing li {
+  display: flex;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--txt-1);
+  align-items: flex-start;
+}
+
+.setup__briefing li::before {
+  content: '▸';
+  color: var(--red);
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+.setup__form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.setup__form .full { grid-column: 1 / -1; }
+
+.scanline {
+  position: absolute; left: 0; right: 0;
+  height: 1px; background: linear-gradient(90deg, transparent, var(--red), transparent);
+  opacity: 0.4;
+  animation: scan 4s linear infinite;
+  pointer-events: none;
+}
+@keyframes scan {
+  0% { top: 0; opacity: 0; }
+  10% { opacity: 0.5; }
+  90% { opacity: 0.5; }
+  100% { top: 100%; opacity: 0; }
+}
+
+.tickers {
+  position: absolute; bottom: 14px; left: 24px; right: 24px;
+  display: flex; gap: 24px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  color: var(--txt-3);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.tickers span::before { content: '· '; color: var(--red); }
+
+/* =========================================================
+   SCREEN: RACE (HUD)
+   ========================================================= */
+
+.race {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  gap: 14px;
+}
+
+/* --- Header bar --- */
+.hud-top {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 18px;
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+}
+@media (max-width: 800px) { .hud-top { grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; } }
+
+.hud-team {
+  display: flex; align-items: center; gap: 12px;
+}
+.hud-team__num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 38px;
+  color: var(--red);
+  line-height: 0.8;
+}
+.hud-team__info { display: flex; flex-direction: column; gap: 2px; }
+.hud-team__name { font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: 0.08em; line-height: 1; }
+.hud-team__driver { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--txt-2); letter-spacing: 0.14em; text-transform: uppercase; }
+
+.hud-counters {
+  display: flex; gap: 28px; justify-content: center;
+}
+@media (max-width: 800px) { .hud-counters { gap: 16px; } }
+
+.hud-counter { text-align: center; }
+.hud-counter__label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: var(--txt-2);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.hud-counter__val {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 30px;
+  letter-spacing: 0.04em;
+  line-height: 0.9;
+}
+.hud-counter__val.accent { color: var(--red); }
+
+.weather-pill {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 14px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.weather-pill__icon { font-size: 18px; line-height: 1; }
+.weather-pill[data-w="dry"] { color: var(--amber); }
+.weather-pill[data-w="lightrain"] { color: var(--green); }
+.weather-pill[data-w="heavyrain"] { color: var(--blue); }
+
+.speed-ctrl { display: flex; gap: 4px; }
+.speed-ctrl button {
+  width: 36px; padding: 8px 0;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  color: var(--txt-1);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.speed-ctrl button:hover { background: var(--bg-3); }
+.speed-ctrl button.is-active { background: var(--red); color: #fff; border-color: var(--red); }
+
+/* --- Main grid --- */
+.hud-main {
+  display: grid;
+  grid-template-columns: 320px 1fr 320px;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+}
+@media (max-width: 1100px) { .hud-main { grid-template-columns: 1fr; } }
+
+.panel {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  display: flex; flex-direction: column;
+  position: relative;
+}
+
+.panel__head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.panel__title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--txt-2);
+}
+.panel__title::before { content: '◉'; color: var(--red); margin-right: 8px; font-size: 9px; }
+
+.panel__body { padding: 18px; flex: 1; overflow: auto; }
+
+/* --- Driver panel --- */
+.driver {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.driver__hero {
+  display: flex; align-items: stretch; gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px dashed var(--line-soft);
+}
+
+.driver__pos {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 96px;
+  line-height: 0.85;
+  letter-spacing: -0.02em;
+  color: var(--red);
+}
+
+.driver__pos-meta {
+  flex: 1;
+  display: flex; flex-direction: column; justify-content: center;
+  gap: 6px;
+}
+.driver__pos-meta .label { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.2em; color: var(--txt-2); text-transform: uppercase; }
+.driver__pos-meta .gap { font-family: 'JetBrains Mono', monospace; font-size: 14px; color: var(--txt-1); }
+
+.tire-block {
+  display: flex; gap: 16px; align-items: center;
+}
+
+.tire {
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 26px;
+  color: #000;
+  position: relative;
+  background: #444;
+  box-shadow: inset 0 0 0 4px #000, inset 0 0 0 6px var(--tire-color, #888);
+}
+.tire[data-c="S"] { background: var(--tire-soft); --tire-color: var(--tire-soft); }
+.tire[data-c="M"] { background: var(--tire-medium); --tire-color: var(--tire-medium); }
+.tire[data-c="H"] { background: #f4f6f8; --tire-color: #f4f6f8; }
+.tire[data-c="I"] { background: var(--tire-inter); --tire-color: var(--tire-inter); }
+.tire[data-c="W"] { background: var(--tire-wet); --tire-color: var(--tire-wet); color: #fff; }
+.tire[data-c="H"] { color: #000; }
+
+.tire__age {
+  position: absolute;
+  bottom: -10px; right: -10px;
+  background: var(--bg-3);
+  border: 1px solid var(--line);
+  padding: 2px 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--txt-1);
+}
+
+.tire-info { flex: 1; }
+.tire-info__name {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+.tire-info__sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--txt-2);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.bar-row { display: flex; flex-direction: column; gap: 8px; }
+.bar-row__label {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--txt-2);
+}
+.bar-row__value { color: var(--txt-0); font-size: 13px; font-weight: 700; }
+
+.bar {
+  height: 8px;
+  background: var(--bg-3);
+  position: relative;
+  overflow: hidden;
+}
+.bar__fill {
+  position: absolute; top: 0; bottom: 0; left: 0;
+  background: var(--green);
+  transition: width 0.4s ease, background 0.3s ease;
+}
+.bar__fill.warn { background: var(--amber); }
+.bar__fill.crit { background: var(--red); animation: blinkBar 0.8s infinite; }
+@keyframes blinkBar { 50% { opacity: 0.6; } }
+
+.timing-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.timing-cell {
+  background: var(--bg-2);
+  padding: 10px 12px;
+  border-left: 2px solid var(--line);
+}
+.timing-cell.purple { border-left-color: var(--purple); }
+.timing-cell.green { border-left-color: var(--green); }
+.timing-cell__lbl {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: var(--txt-2);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.timing-cell__val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--txt-0);
+}
+.timing-cell.purple .timing-cell__val { color: var(--purple); }
+.timing-cell.green .timing-cell__val { color: var(--green); }
+
+/* --- Timing tower --- */
+.tower {
+  display: flex; flex-direction: column;
+}
+
+.tower__head {
+  display: grid;
+  grid-template-columns: 36px 28px 1fr 70px 80px 30px;
+  padding: 8px 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: var(--txt-3);
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.tower__row {
+  display: grid;
+  grid-template-columns: 36px 28px 1fr 70px 80px 30px;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line-soft);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  transition: background 0.2s;
+  position: relative;
+}
+
+.tower__row:hover { background: var(--bg-2); }
+.tower__row.is-player {
+  background: linear-gradient(90deg, rgba(255,44,44,0.12), transparent 60%);
+  border-left: 3px solid var(--red);
+  padding-left: 11px;
+}
+.tower__row.in-pit { opacity: 0.5; }
+.tower__row.in-pit::after {
+  content: 'PIT';
+  position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  background: var(--red); color: #fff;
+  padding: 2px 6px; font-size: 9px; letter-spacing: 0.18em;
+}
+
+.tower__pos {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--txt-0);
+}
+.tower__row[data-pos="1"] .tower__pos { color: var(--amber); }
+.tower__row[data-pos="2"] .tower__pos { color: #b8c2cc; }
+.tower__row[data-pos="3"] .tower__pos { color: #cd7f32; }
+
+.tower__num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 16px;
+  color: var(--txt-2);
+}
+
+.tower__name {
+  display: flex; flex-direction: column;
+}
+.tower__driver { color: var(--txt-0); font-weight: 500; font-size: 13px; }
+.tower__team { color: var(--txt-3); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; margin-top: 2px; }
+
+.tower__gap { color: var(--txt-1); text-align: right; }
+.tower__last { color: var(--txt-1); text-align: right; font-weight: 700; }
+.tower__last.purple { color: var(--purple); }
+.tower__last.green { color: var(--green); }
+
+.tower__tire {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  border: 2px solid;
+  margin-left: auto;
+}
+.tower__tire[data-c="S"] { background: var(--tire-soft); border-color: var(--tire-soft); }
+.tower__tire[data-c="M"] { background: var(--tire-medium); border-color: var(--tire-medium); }
+.tower__tire[data-c="H"] { background: var(--tire-hard); border-color: var(--tire-hard); }
+.tower__tire[data-c="I"] { background: var(--tire-inter); border-color: var(--tire-inter); }
+.tower__tire[data-c="W"] { background: var(--tire-wet); border-color: var(--tire-wet); }
+
+/* --- Strategy panel --- */
+.strategy { display: flex; flex-direction: column; gap: 22px; }
+
+.push-toggle { display: flex; gap: 6px; }
+.push-toggle button {
+  flex: 1;
+  padding: 14px 6px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  color: var(--txt-1);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex; flex-direction: column; gap: 4px; align-items: center;
+}
+.push-toggle button:hover { background: var(--bg-3); }
+.push-toggle button.is-active {
+  background: var(--bg-3);
+  color: var(--txt-0);
+  border-color: var(--red);
+  box-shadow: inset 0 -2px 0 var(--red);
+}
+.push-toggle button .ico { font-size: 16px; }
+
+.advice {
+  background: var(--bg-2);
+  border-left: 2px solid var(--amber);
+  padding: 12px 14px;
+  font-size: 12px;
+  color: var(--txt-1);
+  line-height: 1.5;
+}
+.advice .lbl {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  color: var(--amber);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.pit-now {
+  width: 100%;
+  padding: 18px 16px;
+  background: var(--red);
+  border: none;
+  color: #fff;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 30px;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+  overflow: hidden;
+}
+.pit-now:hover { background: #ff4040; }
+.pit-now:disabled { background: var(--bg-3); color: var(--txt-3); cursor: not-allowed; }
+.pit-now::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(45deg, transparent 0, transparent 14px, rgba(0,0,0,0.15) 14px, rgba(0,0,0,0.15) 28px);
+  pointer-events: none;
+}
+
+/* --- Race log --- */
+.log {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  max-height: 180px;
+}
+.log__head {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line-soft);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.log__title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--txt-2);
+}
+.log__title::before { content: '◉'; color: var(--green); margin-right: 8px; font-size: 9px; animation: pulse 2s infinite; }
+@keyframes pulse { 50% { opacity: 0.3; } }
+
+.log__body {
+  padding: 10px 16px 14px;
+  flex: 1;
+  overflow-y: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+}
+
+.log__entry {
+  color: var(--txt-1);
+  display: flex; gap: 12px;
+  padding: 2px 0;
+  animation: logIn 0.3s ease;
+}
+@keyframes logIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: translateX(0); } }
+.log__entry .stamp { color: var(--txt-3); flex-shrink: 0; }
+.log__entry.alert { color: var(--amber); }
+.log__entry.alert .stamp { color: var(--amber); }
+.log__entry.crit { color: var(--red); }
+.log__entry.crit .stamp { color: var(--red); }
+.log__entry.good { color: var(--green); }
+.log__entry.good .stamp { color: var(--green); }
+
+/* =========================================================
+   MODAL: PIT STOP
+   ========================================================= */
+.modal-bg {
+  position: fixed; inset: 0;
+  background: rgba(7, 9, 12, 0.88);
+  backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100;
+  padding: 20px;
+  animation: fadeIn 0.2s ease;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.modal {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  width: 100%; max-width: 540px;
+  position: relative;
+}
+.modal::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--red);
+}
+.modal__head {
+  padding: 22px 24px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.modal__kicker {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: var(--red);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.modal__title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 36px;
+  letter-spacing: 0.04em;
+}
+.modal__body { padding: 24px; }
+
+.compound-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-bottom: 22px;
+}
+@media (max-width: 540px) { .compound-grid { grid-template-columns: repeat(3, 1fr); } }
+
+.cmp-btn {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  padding: 14px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.cmp-btn:hover { background: var(--bg-3); border-color: var(--txt-2); }
+.cmp-btn.is-active {
+  border-color: var(--red);
+  background: var(--bg-3);
+  box-shadow: inset 0 -3px 0 var(--red);
+}
+
+.cmp-disc {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 3px solid;
+}
+.cmp-btn[data-c="S"] .cmp-disc { background: var(--tire-soft); border-color: var(--tire-soft); }
+.cmp-btn[data-c="M"] .cmp-disc { background: var(--tire-medium); border-color: var(--tire-medium); }
+.cmp-btn[data-c="H"] .cmp-disc { background: var(--tire-hard); border-color: var(--tire-hard); }
+.cmp-btn[data-c="I"] .cmp-disc { background: var(--tire-inter); border-color: var(--tire-inter); }
+.cmp-btn[data-c="W"] .cmp-disc { background: var(--tire-wet); border-color: var(--tire-wet); }
+
+.cmp-btn .nm {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 18px;
+  letter-spacing: 0.06em;
+}
+
+.fuel-sel {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  margin-bottom: 22px;
+}
+
+.fuel-btn {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  padding: 14px 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--txt-1);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.fuel-btn:hover { background: var(--bg-3); }
+.fuel-btn.is-active { background: var(--bg-3); border-color: var(--red); box-shadow: inset 0 -2px 0 var(--red); color: var(--txt-0); }
+
+.modal__actions {
+  display: grid; grid-template-columns: auto 1fr; gap: 10px;
+  padding: 18px 24px 22px;
+  border-top: 1px solid var(--line);
+}
+
+/* =========================================================
+   PIT-IN OVERLAY (animation pendant arrêt)
+   ========================================================= */
+.pitlane-overlay {
+  position: fixed; inset: 0;
+  background: rgba(7,9,12,0.92);
+  backdrop-filter: blur(8px);
+  z-index: 200;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 24px;
+  text-align: center;
+  padding: 20px;
+}
+.pitlane-overlay h2 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(60px, 12vw, 140px);
+  color: var(--red);
+  line-height: 1;
+  text-shadow: 0 0 40px var(--red-glow);
+  animation: pulseIn 0.6s infinite alternate;
+}
+@keyframes pulseIn { from { opacity: 0.7; } to { opacity: 1; } }
+.pitlane-overlay .stop-clock {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 64px;
+  font-weight: 700;
+  color: var(--green);
+  letter-spacing: 0.04em;
+}
+.pitlane-overlay p {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  color: var(--txt-2);
+  text-transform: uppercase;
+}
+
+/* =========================================================
+   SCREEN: RESULTS
+   ========================================================= */
+.results {
+  min-height: 100vh;
+  padding: 30px 24px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.results__header {
+  text-align: center;
+  margin-bottom: 40px;
+}
+.results__kick {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--red);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.results__title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(70px, 12vw, 160px);
+  line-height: 0.85;
+}
+
+.podium {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  gap: 14px;
+  align-items: end;
+  max-width: 760px;
+  margin: 0 auto 44px;
+}
+@media (max-width: 640px) { .podium { grid-template-columns: 1fr; gap: 10px; } }
+
+.podium-step {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  padding: 24px 20px;
+  text-align: center;
+  position: relative;
+}
+.podium-step.p1 { background: linear-gradient(180deg, rgba(255,176,32,0.08), var(--bg-1) 70%); border-color: var(--amber); padding: 36px 20px; }
+.podium-step.p2 { background: linear-gradient(180deg, rgba(184,194,204,0.05), var(--bg-1) 70%); }
+.podium-step.p3 { background: linear-gradient(180deg, rgba(205,127,50,0.05), var(--bg-1) 70%); }
+.podium-step.is-player { box-shadow: inset 0 0 0 1px var(--red); }
+
+.podium-pos {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 90px;
+  line-height: 0.85;
+  margin-bottom: 8px;
+}
+.podium-step.p1 .podium-pos { color: var(--amber); }
+.podium-step.p2 .podium-pos { color: #b8c2cc; }
+.podium-step.p3 .podium-pos { color: #cd7f32; }
+
+.podium-driver {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  letter-spacing: 0.04em;
+}
+.podium-team {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--txt-2);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+.results__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-bottom: 36px;
+}
+.r-card {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  padding: 18px 20px;
+}
+.r-card__lbl {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  color: var(--txt-2);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.r-card__val {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 38px;
+  line-height: 0.9;
+}
+.r-card__sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--txt-2);
+  margin-top: 6px;
+  letter-spacing: 0.1em;
+}
+
+.classification {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  margin-bottom: 30px;
+}
+.classification__head {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--txt-2);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.classification__head::before { content: '◉'; color: var(--red); margin-right: 8px; }
+
+.classification__row {
+  display: grid;
+  grid-template-columns: 50px 40px 1fr 100px 100px;
+  align-items: center;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line-soft);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+}
+.classification__row:last-child { border-bottom: none; }
+.classification__row.is-player { background: linear-gradient(90deg, rgba(255,44,44,0.1), transparent 70%); border-left: 3px solid var(--red); padding-left: 17px; }
+@media (max-width: 600px) { .classification__row { grid-template-columns: 36px 1fr 80px; }
+.classification__row .col-num, .classification__row .col-best { display: none; }}
+
+.results__actions {
+  display: flex; gap: 14px; justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* --- Scrollbars --- */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-1); }
+::-webkit-scrollbar-thumb { background: var(--bg-4); }
+::-webkit-scrollbar-thumb:hover { background: var(--txt-3); }
+
+/* --- Accessibility --- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ======================================================
+   GAME CONFIG & DATA
+   ====================================================== */
+
+const COMPOUNDS = {
+  S: { name: 'SOFT',    pace: -0.7, wear: 4.2, color: '#ff2c2c',   wetPenalty: 4.0 },
+  M: { name: 'MEDIUM',  pace:  0.0, wear: 2.6, color: '#ffd400',   wetPenalty: 4.0 },
+  H: { name: 'HARD',    pace:  0.5, wear: 1.6, color: '#f4f6f8',   wetPenalty: 4.5 },
+  I: { name: 'INTER',   pace:  0.0, wear: 2.4, color: '#29ff7a',   wetPenalty: 0,   dryPenalty: 3.0 },
+  W: { name: 'WET',     pace:  0.0, wear: 2.0, color: '#3aa0ff',   wetPenalty: 0,   dryPenalty: 5.5, heavyOnly: true },
+};
+
+const PUSH = {
+  CONSERVE: { name: 'Conserve', ico: '🔋', pace: +0.4, wear: 0.7, fuel: 0.85 },
+  NORMAL:   { name: 'Normal',   ico: '⚡', pace:  0.0, wear: 1.0, fuel: 1.0 },
+  ATTACK:   { name: 'Attack',   ico: '🔥', pace: -0.4, wear: 1.4, fuel: 1.18 },
+};
+
+const WEATHER = {
+  dry:        { name: 'Dry',         icon: '☀',  good: ['S','M','H'] },
+  lightrain:  { name: 'Light Rain',  icon: '🌦', good: ['I'] },
+  heavyrain:  { name: 'Heavy Rain',  icon: '🌧', good: ['W'] },
+};
+
+const AI_FIELD = [
+  { num:  4, driver: 'L. MICHEL',     team: 'Scuderia El Talon Aypona', skill: 0.92 },
+  { num: 11, driver: 'A. KRYLOV',     team: 'Velocità Nera',            skill: 0.95 },
+  { num:  7, driver: 'M. TANIGUCHI',  team: 'Sakura Dynamics',          skill: 0.88 },
+  { num: 17, driver: 'D. FONSECA',    team: 'Catamarán Racing',         skill: 0.86 },
+  { num: 22, driver: 'O. JÄRVINEN',   team: 'Polaris Motorsports',      skill: 0.91 },
+  { num: 33, driver: 'B. AKINSANYA',  team: 'Lagos Eagle GP',           skill: 0.87 },
+  { num: 41, driver: 'P. SCHNEIDER',  team: 'Eisenwerk Berlin',         skill: 0.84 },
+  { num: 55, driver: 'F. ROUX',       team: 'Écurie Méridienne',        skill: 0.83 },
+  { num: 67, driver: 'V. CARMONA',    team: 'Litoral Sul Racing',       skill: 0.82 },
+  { num: 88, driver: 'S. WALSH',      team: 'Erin Pace Engineering',    skill: 0.80 },
+  { num:  9, driver: 'I. KOWALSKI',   team: 'Wisła Motorsport',         skill: 0.79 },
+];
+
+/* ======================================================
+   STATE
+   ====================================================== */
+const state = {
+  screen: 'setup',     // setup | race | results
+  config: {
+    driverName: 'Y. HERDA',
+    team: 'Scuderia El Talon Aypona',
+    carNum: 21,
+    raceLaps: 30,
+    difficulty: 'Pro',
+  },
+  cars: [],
+  player: null,
+  weather: 'dry',
+  weatherForecast: null,    // { in: 5, to: 'lightrain' }
+  lap: 0,
+  raceTime: 0,             // seconds elapsed
+  speed: 1,                 // 1, 2, 4
+  paused: false,
+  push: 'NORMAL',
+  pendingPit: null,         // { compound, fuel } -> applied at next start/finish line
+  log: [],
+  bestLapOverall: { time: Infinity, driverNum: null },
+  pitOpen: false,           // pit stop modal open
+  inPitLane: false,         // currently in pit
+  raceStarted: false,
+  finished: false,
+  loopHandle: null,
+};
+
+/* ======================================================
+   DOM ROOT & RENDER ROUTING
+   ====================================================== */
+const $app = document.getElementById('app');
+
+function render() {
+  if (state.screen === 'setup')   $app.innerHTML = renderSetup();
+  if (state.screen === 'race')    $app.innerHTML = renderRace();
+  if (state.screen === 'results') $app.innerHTML = renderResults();
+  bindEvents();
+}
+
+function rerenderRace() {
+  // rerender just the race screen content (preserve animations as much as possible)
+  const node = document.querySelector('.race');
+  if (!node) return render();
+  node.outerHTML = renderRace();
+  bindEvents();
+}
+
+/* ======================================================
+   SETUP SCREEN
+   ====================================================== */
+function renderSetup() {
+  const cfg = state.config;
+  return `
+  <section class="setup">
+    <div class="scanline"></div>
+    <div class="setup__hero">
+      <div>
+        <div class="brand">
+          <div class="brand__shield">SA</div>
+          <div>
+            <div class="brand__name">SCUDERIA EL TALON AYPONA</div>
+            <div class="brand__sub">MISSION CONTROL · v1.0</div>
+          </div>
+        </div>
+        <div class="setup__tagline">Sim Racing Manager Lite</div>
+        <h1 class="setup__title">PIT<br/>WALL<span class="accent">.</span></h1>
+        <p class="setup__lead">
+          Tu es ingénieur de course. La piste est à eux, la stratégie est à toi.
+          Choisis la gomme. Lis la météo. Décide quand rentrer aux stands. La fenêtre se ferme à chaque tour.
+        </p>
+      </div>
+
+      <div class="setup__briefing">
+        <h3>Briefing — pré-course</h3>
+        <ul>
+          <li>Course en sprint sur ${cfg.raceLaps} tours · 12 voitures en piste.</li>
+          <li>Trois gommes sec (Soft / Medium / Hard) · deux gommes pluie (Inter / Wet).</li>
+          <li>La météo peut basculer. Tu seras prévenu 2 tours à l'avance.</li>
+          <li>Push level = pace gagnée vs usure pneu / consommation essence.</li>
+          <li>Pit stop ≈ 22 s. Une fenêtre ratée, c'est un podium perdu.</li>
+        </ul>
+
+        <div class="setup__form">
+          <div>
+            <label>Driver</label>
+            <input type="text" id="i-driver" value="${cfg.driverName}" maxlength="14" />
+          </div>
+          <div>
+            <label>Car #</label>
+            <input type="text" id="i-num" value="${cfg.carNum}" maxlength="3" />
+          </div>
+          <div>
+            <label>Race length</label>
+            <select id="i-laps">
+              <option value="20" ${cfg.raceLaps==20?'selected':''}>20 laps · sprint</option>
+              <option value="30" ${cfg.raceLaps==30?'selected':''}>30 laps · standard</option>
+              <option value="40" ${cfg.raceLaps==40?'selected':''}>40 laps · feature</option>
+            </select>
+          </div>
+          <div>
+            <label>Difficulty</label>
+            <select id="i-diff">
+              <option ${cfg.difficulty=='Rookie'?'selected':''}>Rookie</option>
+              <option ${cfg.difficulty=='Pro'?'selected':''}>Pro</option>
+              <option ${cfg.difficulty=='Ace'?'selected':''}>Ace</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn btn--primary btn--full" id="b-start">▸ Start race</button>
+      </div>
+    </div>
+    <div class="tickers">
+      <span>Telemetry online</span>
+      <span>Pit crew ready</span>
+      <span>Track temp 32°C</span>
+      <span>Wind 4 km/h W</span>
+    </div>
+  </section>
+  `;
+}
+
+/* ======================================================
+   RACE SCREEN
+   ====================================================== */
+function renderRace() {
+  const p = state.player;
+  const cfg = state.config;
+  const pCar = p;
+  const sortedCars = [...state.cars].sort((a,b) => carRunningOrder(a) - carRunningOrder(b));
+  const playerRank = sortedCars.findIndex(c => c === p) + 1;
+  const ahead = playerRank > 1 ? sortedCars[playerRank - 2] : null;
+  const gapAhead = ahead ? formatGap(ahead.totalTime - p.totalTime) : '—';
+
+  const wMeta = WEATHER[state.weather];
+  const compoundData = COMPOUNDS[p.compound];
+
+  const tireWearPct = clamp(p.tireWear, 0, 100);
+  const fuelPct = clamp(p.fuel, 0, 100);
+
+  const pitWindow = computePitWindow(p);
+  const advice = computeAdvice(p);
+
+  const lastLap = p.history.length ? p.history[p.history.length-1] : null;
+  const bestLap = p.bestLap;
+
+  const overallBestNum = state.bestLapOverall.driverNum;
+
+  const towerHTML = sortedCars.map((c, idx) => {
+    const isPlayer = c === p;
+    const gap = idx === 0 ? 'LEADER' : formatGap(c.totalTime - sortedCars[0].totalTime);
+    const lastT = c.history.length ? c.history[c.history.length-1] : null;
+    const isPurple = lastT && lastT.lapTime === state.bestLapOverall.time;
+    const isGreen = lastT && c.bestLap && lastT.lapTime === c.bestLap.time && !isPurple;
+    return `
+      <div class="tower__row ${isPlayer?'is-player':''} ${c.inPit?'in-pit':''}" data-pos="${idx+1}">
+        <div class="tower__pos">${idx+1}</div>
+        <div class="tower__num">${c.num}</div>
+        <div class="tower__name">
+          <span class="tower__driver">${c.driver}</span>
+          <span class="tower__team">${c.team.length>22 ? c.team.slice(0,22)+'…' : c.team}</span>
+        </div>
+        <div class="tower__gap">${gap}</div>
+        <div class="tower__last ${isPurple?'purple':''} ${isGreen?'green':''}">${lastT ? formatLap(lastT.lapTime) : '—:—'}</div>
+        <div class="tower__tire" data-c="${c.compound}"></div>
+      </div>
+    `;
+  }).join('');
+
+  const logHTML = state.log.slice(-30).reverse().map(l => `
+    <div class="log__entry ${l.type||''}">
+      <span class="stamp">L${String(l.lap).padStart(2,'0')}·${formatRaceTime(l.t)}</span>
+      <span>${l.msg}</span>
+    </div>
+  `).join('');
+
+  const playerCmp = COMPOUNDS[p.compound];
+  const tireWearWarn = tireWearPct >= 70 && tireWearPct < 90 ? 'warn' : (tireWearPct >= 90 ? 'crit' : '');
+  const fuelWarn = fuelPct <= 25 && fuelPct > 12 ? 'warn' : (fuelPct <= 12 ? 'crit' : '');
+
+  const pitDisabled = state.inPitLane || state.finished || state.pendingPit;
+  const speedActive = (s) => state.speed === s ? 'is-active' : '';
+
+  return `
+  <section class="race">
+
+    <!-- HEADER -->
+    <header class="hud-top">
+      <div class="hud-team">
+        <div class="hud-team__num">${cfg.carNum}</div>
+        <div class="hud-team__info">
+          <div class="hud-team__name">${cfg.driverName}</div>
+          <div class="hud-team__driver">SCUDERIA EL TALON AYPONA</div>
+        </div>
+      </div>
+
+      <div class="hud-counters">
+        <div class="hud-counter">
+          <div class="hud-counter__label">Lap</div>
+          <div class="hud-counter__val">${state.lap} <span style="color:var(--txt-2);">/</span> ${cfg.raceLaps}</div>
+        </div>
+        <div class="hud-counter">
+          <div class="hud-counter__label">Race time</div>
+          <div class="hud-counter__val mono" style="font-family:'JetBrains Mono',monospace;font-size:22px;">${formatRaceTime(state.raceTime)}</div>
+        </div>
+        <div class="hud-counter">
+          <div class="hud-counter__label">Position</div>
+          <div class="hud-counter__val accent">${playerRank}</div>
+        </div>
+      </div>
+
+      <div class="weather-pill" data-w="${state.weather}">
+        <span class="weather-pill__icon">${wMeta.icon}</span>
+        <span>${wMeta.name}</span>
+        ${state.weatherForecast ? `<span style="color:var(--amber);margin-left:6px;">→ ${WEATHER[state.weatherForecast.to].name} in ${state.weatherForecast.in}</span>` : ''}
+      </div>
+
+      <div class="speed-ctrl">
+        <button class="${state.paused?'is-active':''}" id="b-pause" title="Pause/Resume">${state.paused?'▶':'⏸'}</button>
+        <button class="${speedActive(1)}" data-speed="1">1×</button>
+        <button class="${speedActive(2)}" data-speed="2">2×</button>
+        <button class="${speedActive(4)}" data-speed="4">4×</button>
+      </div>
+    </header>
+
+    <!-- MAIN GRID -->
+    <div class="hud-main">
+
+      <!-- DRIVER PANEL -->
+      <div class="panel">
+        <div class="panel__head">
+          <div class="panel__title">CAR ${cfg.carNum} · TELEMETRY</div>
+        </div>
+        <div class="panel__body driver">
+          <div class="driver__hero">
+            <div class="driver__pos">P${playerRank}</div>
+            <div class="driver__pos-meta">
+              <span class="label">Gap to ahead</span>
+              <span class="gap">${gapAhead}</span>
+              <span class="label" style="margin-top:8px;">Push</span>
+              <span class="gap">${PUSH[state.push].name}</span>
+            </div>
+          </div>
+
+          <div class="tire-block">
+            <div class="tire" data-c="${p.compound}">${p.compound}<span class="tire__age">${p.tireAge}L</span></div>
+            <div class="tire-info">
+              <div class="tire-info__name">${COMPOUNDS[p.compound].name}</div>
+              <div class="tire-info__sub">Stint · ${p.tireAge} laps</div>
+            </div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-row__label"><span>TIRE WEAR</span><span class="bar-row__value">${Math.round(tireWearPct)}%</span></div>
+            <div class="bar"><div class="bar__fill ${tireWearWarn}" style="width:${tireWearPct}%;background:${tireWearPct<70?'var(--green)':(tireWearPct<90?'var(--amber)':'var(--red)')};"></div></div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-row__label"><span>FUEL</span><span class="bar-row__value">${Math.round(fuelPct)}%</span></div>
+            <div class="bar"><div class="bar__fill ${fuelWarn}" style="width:${fuelPct}%;background:${fuelPct>25?'var(--green)':(fuelPct>12?'var(--amber)':'var(--red)')};"></div></div>
+          </div>
+
+          <div class="timing-grid">
+            <div class="timing-cell ${lastLap && bestLap && lastLap.lapTime === bestLap.time ? 'green' : ''}">
+              <div class="timing-cell__lbl">Last lap</div>
+              <div class="timing-cell__val">${lastLap ? formatLap(lastLap.lapTime) : '—:—'}</div>
+            </div>
+            <div class="timing-cell ${bestLap && bestLap.time === state.bestLapOverall.time ? 'purple' : 'green'}">
+              <div class="timing-cell__lbl">Best lap</div>
+              <div class="timing-cell__val">${bestLap ? formatLap(bestLap.time) : '—:—'}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TIMING TOWER -->
+      <div class="panel tower">
+        <div class="panel__head">
+          <div class="panel__title">LIVE TIMING · ${state.cars.length} CARS</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--txt-2);letter-spacing:0.14em;text-transform:uppercase;">${cfg.difficulty} · ${cfg.raceLaps}L</div>
+        </div>
+        <div class="tower__head">
+          <span>POS</span>
+          <span>#</span>
+          <span>DRIVER</span>
+          <span style="text-align:right;">GAP</span>
+          <span style="text-align:right;">LAST</span>
+          <span></span>
+        </div>
+        <div class="panel__body" style="padding:0;">
+          ${towerHTML}
+        </div>
+      </div>
+
+      <!-- STRATEGY PANEL -->
+      <div class="panel">
+        <div class="panel__head">
+          <div class="panel__title">STRATEGY</div>
+        </div>
+        <div class="panel__body strategy">
+          <div>
+            <label style="margin-bottom:10px;">Push level</label>
+            <div class="push-toggle">
+              ${Object.entries(PUSH).map(([key,v]) => `
+                <button data-push="${key}" class="${state.push===key?'is-active':''}">
+                  <span class="ico">${v.ico}</span>${v.name}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="advice">
+            <span class="lbl">Pit window</span>
+            ${pitWindow}
+          </div>
+
+          <div class="advice" style="border-left-color: var(--green);">
+            <span class="lbl" style="color:var(--green);">Engineer</span>
+            ${advice}
+          </div>
+
+          <button class="pit-now" id="b-pit" ${pitDisabled?'disabled':''}>
+            ${state.pendingPit ? 'BOX BOX → next lap' : (state.inPitLane ? 'IN PIT…' : 'BOX · BOX · BOX')}
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- LOG -->
+    <div class="log">
+      <div class="log__head">
+        <div class="log__title">RACE FEED</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--txt-3);letter-spacing:0.14em;">${state.log.length} EVENTS</div>
+      </div>
+      <div class="log__body" id="log-body">${logHTML || '<div style="color:var(--txt-3);font-size:11px;">No events yet…</div>'}</div>
+    </div>
+  </section>
+
+  ${state.pitOpen ? renderPitModal() : ''}
+  ${state.inPitLane ? renderPitOverlay() : ''}
+  `;
+}
+
+function renderPitModal() {
+  const sel = state._pitSel || { compound: state.player.compound, fuel: 'TOP' };
+  state._pitSel = sel;
+
+  const compoundsArr = ['S','M','H','I','W'];
+  const cmpHTML = compoundsArr.map(c => `
+    <button class="cmp-btn ${sel.compound===c?'is-active':''}" data-cmp="${c}">
+      <div class="cmp-disc"></div>
+      <div class="nm">${COMPOUNDS[c].name}</div>
+    </button>
+  `).join('');
+
+  const fuelOpts = [
+    { k: 'SHORT', lbl: '5 LAPS', desc: 'Light' },
+    { k: 'MID',   lbl: '15 L',    desc: 'Mid'   },
+    { k: 'TOP',   lbl: 'TOP UP', desc: 'Full'  },
+    { k: 'NONE',  lbl: 'NO FUEL',desc: 'Skip'  },
+  ];
+  const fuelHTML = fuelOpts.map(o => `
+    <button class="fuel-btn ${sel.fuel===o.k?'is-active':''}" data-fuel="${o.k}">${o.lbl}</button>
+  `).join('');
+
+  return `
+  <div class="modal-bg" id="modal-bg">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal__head">
+        <div class="modal__kicker">▸ Pit stop programmed</div>
+        <div class="modal__title">BOX · BOX</div>
+      </div>
+      <div class="modal__body">
+        <label>New compound</label>
+        <div class="compound-grid">${cmpHTML}</div>
+        <label>Refuel</label>
+        <div class="fuel-sel">${fuelHTML}</div>
+        <p style="font-size:11px;color:var(--txt-2);font-family:'JetBrains Mono',monospace;letter-spacing:0.1em;">
+          Estimated stop time: <strong style="color:var(--txt-0);">${estimatePitTime(sel)}s</strong>
+        </p>
+      </div>
+      <div class="modal__actions">
+        <button class="btn" id="b-pit-cancel">Cancel</button>
+        <button class="btn btn--primary" id="b-pit-confirm">Confirm · BOX next lap ▸</button>
+      </div>
+    </div>
+  </div>
+  `;
+}
+
+function renderPitOverlay() {
+  return `
+  <div class="pitlane-overlay">
+    <p>Crew on car · changing tires · refueling</p>
+    <h2>BOX BOX BOX</h2>
+    <div class="stop-clock" id="pit-clock">${(state._pitClock||0).toFixed(1)}s</div>
+    <p>Pit lane time penalty: ${state._pitDuration||22}s</p>
+  </div>
+  `;
+}
+
+/* ======================================================
+   RESULTS SCREEN
+   ====================================================== */
+function renderResults() {
+  const sorted = [...state.cars].sort((a,b) => carRunningOrder(a) - carRunningOrder(b));
+  const playerRank = sorted.findIndex(c => c === state.player) + 1;
+  const podium = sorted.slice(0, 3);
+
+  const podiumHTML = `
+    <div class="podium">
+      ${podium[1] ? `
+        <div class="podium-step p2 ${podium[1]===state.player?'is-player':''}">
+          <div class="podium-pos">2</div>
+          <div class="podium-driver">${podium[1].driver}</div>
+          <div class="podium-team">${podium[1].team}</div>
+        </div>` : ''}
+      ${podium[0] ? `
+        <div class="podium-step p1 ${podium[0]===state.player?'is-player':''}">
+          <div class="podium-pos">1</div>
+          <div class="podium-driver">${podium[0].driver}</div>
+          <div class="podium-team">${podium[0].team}</div>
+        </div>` : ''}
+      ${podium[2] ? `
+        <div class="podium-step p3 ${podium[2]===state.player?'is-player':''}">
+          <div class="podium-pos">3</div>
+          <div class="podium-driver">${podium[2].driver}</div>
+          <div class="podium-team">${podium[2].team}</div>
+        </div>` : ''}
+    </div>
+  `;
+
+  const p = state.player;
+  const myBest = p.bestLap ? formatLap(p.bestLap.time) : '—';
+  const fastestLap = state.bestLapOverall;
+  const fastestCar = state.cars.find(c => c.num === fastestLap.driverNum);
+
+  const cardsHTML = `
+    <div class="results__cards">
+      <div class="r-card">
+        <div class="r-card__lbl">Final position</div>
+        <div class="r-card__val" style="color:var(--red);">P${playerRank}</div>
+        <div class="r-card__sub">of ${state.cars.length} cars</div>
+      </div>
+      <div class="r-card">
+        <div class="r-card__lbl">Your best lap</div>
+        <div class="r-card__val">${myBest}</div>
+        <div class="r-card__sub">${p.bestLap ? 'lap '+p.bestLap.lap : '—'}</div>
+      </div>
+      <div class="r-card">
+        <div class="r-card__lbl">Pit stops</div>
+        <div class="r-card__val">${p.pitCount}</div>
+        <div class="r-card__sub">total stops</div>
+      </div>
+      <div class="r-card">
+        <div class="r-card__lbl">Fastest lap</div>
+        <div class="r-card__val" style="color:var(--purple);">${formatLap(fastestLap.time)}</div>
+        <div class="r-card__sub">${fastestCar ? '#'+fastestCar.num+' '+fastestCar.driver : '—'}</div>
+      </div>
+    </div>
+  `;
+
+  const classRows = sorted.map((c, i) => {
+    const gap = i === 0 ? 'LEADER' : '+'+formatGap(c.totalTime - sorted[0].totalTime);
+    return `
+      <div class="classification__row ${c===state.player?'is-player':''}" data-pos="${i+1}">
+        <div>P${i+1}</div>
+        <div class="col-num">#${c.num}</div>
+        <div>${c.driver} <span style="color:var(--txt-3);font-size:9px;letter-spacing:0.14em;text-transform:uppercase;display:block;margin-top:2px;">${c.team}</span></div>
+        <div style="text-align:right;">${gap}</div>
+        <div class="col-best" style="text-align:right;color:var(--txt-1);">${c.bestLap ? formatLap(c.bestLap.time) : '—'}</div>
+      </div>
+    `;
+  }).join('');
+
+  return `
+  <section class="results">
+    <div class="results__header">
+      <div class="results__kick">▸ Chequered flag · race report</div>
+      <h1 class="results__title">${playerRank===1?'P1 · WIN':(playerRank<=3?'PODIUM':'CHECKERED FLAG')}</h1>
+    </div>
+
+    ${podiumHTML}
+    ${cardsHTML}
+
+    <div class="classification">
+      <div class="classification__head">FINAL CLASSIFICATION</div>
+      ${classRows}
+    </div>
+
+    <div class="results__actions">
+      <button class="btn" id="b-restart-same">▸ Race again · same setup</button>
+      <button class="btn btn--primary" id="b-restart-new">▸ New race · change setup</button>
+    </div>
+  </section>
+  `;
+}
+
+/* ======================================================
+   GAME LOGIC
+   ====================================================== */
+
+function startRace() {
+  const cfg = state.config;
+
+  // Player car
+  const player = makeCar({
+    num: cfg.carNum,
+    driver: cfg.driverName,
+    team: cfg.team,
+    skill: cfg.difficulty === 'Rookie' ? 0.96 : (cfg.difficulty === 'Pro' ? 0.91 : 0.87),
+    isPlayer: true,
+  });
+
+  // AI field — adjust skill based on difficulty
+  const skillAdjust = cfg.difficulty === 'Rookie' ? -0.05 : (cfg.difficulty === 'Ace' ? +0.03 : 0);
+  const aiCars = AI_FIELD.slice(0, 11).map(a => makeCar({ ...a, skill: clamp(a.skill + skillAdjust, 0.7, 0.99) }));
+
+  state.cars = [player, ...aiCars];
+  state.player = player;
+  state.weather = 'dry';
+  state.weatherForecast = null;
+  state.lap = 0;
+  state.raceTime = 0;
+  state.log = [];
+  state.bestLapOverall = { time: Infinity, driverNum: null };
+  state.push = 'NORMAL';
+  state.pendingPit = null;
+  state.pitOpen = false;
+  state.inPitLane = false;
+  state.finished = false;
+  state.raceStarted = true;
+  state.paused = false;
+  state.speed = 1;
+
+  // Random starting grid (player gets P5-P8 typically)
+  const startOrder = [...state.cars];
+  shuffle(startOrder);
+  // Boost player to mid-grid
+  const playerIdx = startOrder.indexOf(player);
+  if (playerIdx > -1) {
+    startOrder.splice(playerIdx, 1);
+    const targetPos = 5 + Math.floor(Math.random() * 3); // 5-7
+    startOrder.splice(targetPos, 0, player);
+  }
+  startOrder.forEach((c, i) => {
+    c.totalTime = i * 0.35; // small grid gaps
+    c.startPos = i + 1;
+  });
+
+  pushLog(0, '🏁 Lights out — race start.', 'good');
+
+  state.screen = 'race';
+  render();
+  startLoop();
+}
+
+function makeCar({ num, driver, team, skill, isPlayer = false }) {
+  return {
+    num, driver, team, skill,
+    isPlayer,
+    compound: pickStartCompound(),
+    tireAge: 0,
+    tireWear: 0,            // 0 = fresh, 100 = destroyed
+    fuel: 100,              // % of tank (planned for race length)
+    totalTime: 0,
+    bestLap: null,
+    history: [],
+    inPit: false,
+    pitCount: 0,
+    nextPitPlan: null,      // for AI: { lap, compound }
+    push: 'NORMAL',
+    finished: false,
+  };
+}
+
+function pickStartCompound() {
+  // Random mix for AI variety
+  const r = Math.random();
+  if (r < 0.4) return 'M';
+  if (r < 0.75) return 'S';
+  return 'H';
+}
+
+/* ----- Race loop ----- */
+function startLoop() {
+  if (state.loopHandle) clearInterval(state.loopHandle);
+  // Each lap = 4 seconds at 1× speed (adjust dynamically)
+  scheduleNextTick();
+}
+
+function scheduleNextTick() {
+  const baseLapDuration = 4000; // ms
+  const interval = baseLapDuration / state.speed;
+  state.loopHandle = setTimeout(() => {
+    if (!state.paused) tick();
+    scheduleNextTick();
+  }, interval);
+}
+
+function tick() {
+  if (state.finished) return;
+
+  state.lap += 1;
+
+  // Weather logic — apply pending forecast
+  resolveWeather();
+
+  // Each car runs a lap
+  for (const c of state.cars) {
+    if (c.finished) continue;
+    runLapForCar(c);
+  }
+
+  // Sort by running order to find leader, update gaps via totalTime
+
+  // Race time updates by leader's lap time (rough)
+  const sorted = [...state.cars].sort((a,b) => carRunningOrder(a) - carRunningOrder(b));
+  const leaderLastLap = sorted[0].history.length ? sorted[0].history[sorted[0].history.length-1].lapTime : 90;
+  state.raceTime += leaderLastLap;
+
+  // Maybe queue weather change
+  maybeForecastWeather();
+
+  // AI pit decisions
+  for (const c of state.cars) {
+    if (c.isPlayer || c.finished) continue;
+    aiDecidePit(c);
+  }
+
+  // Player pit handling: if pendingPit, execute now
+  if (state.pendingPit && !state.inPitLane) {
+    executePlayerPit();
+  }
+
+  // Race end?
+  if (state.lap >= state.config.raceLaps) {
+    endRace();
+    return;
+  }
+
+  // Special log: last lap warning
+  if (state.lap === state.config.raceLaps - 1) {
+    pushLog(state.lap, '🏁 White flag — final lap!', 'alert');
+  } else if (state.lap === state.config.raceLaps - 5) {
+    pushLog(state.lap, '⚠ 5 laps remaining.', 'alert');
+  }
+
+  rerenderRace();
+}
+
+function runLapForCar(c) {
+  const cfg = state.config;
+  const cmp = COMPOUNDS[c.compound];
+  const push = PUSH[c.isPlayer ? state.push : c.push];
+  const w = WEATHER[state.weather];
+
+  // Base lap time: 90s, adjusted for skill (better skill = faster)
+  let lap = 90 - (c.skill - 0.85) * 12;
+
+  // Compound base pace
+  lap += cmp.pace;
+
+  // Push effect
+  lap += push.pace;
+
+  // Tire wear effect (0-100% wear adds 0-2.5s)
+  lap += (c.tireWear / 100) * 2.5;
+
+  // Weather mismatch
+  if (state.weather === 'lightrain') {
+    if (c.compound === 'I') lap -= 1.0;            // good
+    else if (c.compound === 'W') lap += 1.5;       // ok-ish but draggy
+    else lap += COMPOUNDS[c.compound].wetPenalty || 4.0; // dry tires in rain = slow + risky
+  } else if (state.weather === 'heavyrain') {
+    if (c.compound === 'W') lap -= 0.5;            // good
+    else if (c.compound === 'I') lap += 2.5;        // dangerous
+    else lap += (COMPOUNDS[c.compound].wetPenalty || 4.0) + 2.0;
+  } else { // dry
+    if (c.compound === 'I') lap += COMPOUNDS.I.dryPenalty;
+    if (c.compound === 'W') lap += COMPOUNDS.W.dryPenalty;
+  }
+
+  // Fuel weight effect (light fuel = faster, heavy = slower; max +0.5s at 100%)
+  lap += (c.fuel / 100) * 0.5;
+
+  // Skill randomness
+  lap += (Math.random() - 0.5) * 0.6;
+
+  // Wet conditions add variability for non-rain tires
+  const onWrongTire = (state.weather !== 'dry' && (c.compound === 'S' || c.compound === 'M' || c.compound === 'H'));
+  if (onWrongTire) lap += Math.random() * 1.5;
+
+  // Tire age penalty escalates after the cliff
+  if (c.tireWear > 80) lap += (c.tireWear - 80) * 0.08;
+
+  // No negative laps please
+  lap = Math.max(lap, 70);
+
+  const lapTime = lap;
+  c.totalTime += lapTime;
+  c.history.push({ lap: state.lap, lapTime, compound: c.compound, fuel: c.fuel });
+  c.tireAge += 1;
+
+  // Tire wear update
+  let wearAdded = cmp.wear * push.wear;
+  if (onWrongTire) wearAdded *= 1.6;
+  c.tireWear = Math.min(100, c.tireWear + wearAdded);
+
+  // Fuel consumption: depletes proportionally — full tank covers race + 15% buffer based on raceLaps planned
+  const fuelPerLap = (100 / cfg.raceLaps) * push.fuel * 1.0;
+  c.fuel = Math.max(0, c.fuel - fuelPerLap);
+
+  // Best lap tracking
+  if (!c.bestLap || lapTime < c.bestLap.time) {
+    c.bestLap = { time: lapTime, lap: state.lap };
+  }
+  if (lapTime < state.bestLapOverall.time) {
+    state.bestLapOverall = { time: lapTime, driverNum: c.num };
+    if (state.lap > 1) {
+      pushLog(state.lap, `⚡ New fastest lap: #${c.num} ${c.driver} ${formatLap(lapTime)}`, 'good');
+    }
+  }
+
+  // Out of fuel = retire (very slow last lap)
+  if (c.fuel <= 0 && !c.finished) {
+    pushLog(state.lap, `❌ #${c.num} ${c.driver} OUT OF FUEL!`, 'crit');
+    c.totalTime += 30; // big penalty, basically out of contention
+    c.fuel = 0;
+  }
+}
+
+function carRunningOrder(c) {
+  // Lower totalTime = ahead
+  return c.totalTime;
+}
+
+/* ----- Weather ----- */
+function resolveWeather() {
+  if (state.weatherForecast) {
+    state.weatherForecast.in -= 1;
+    if (state.weatherForecast.in <= 0) {
+      const old = state.weather;
+      state.weather = state.weatherForecast.to;
+      state.weatherForecast = null;
+      pushLog(state.lap, `🌧 Weather change: ${WEATHER[old].name} → ${WEATHER[state.weather].name}`, 'alert');
+    }
+  }
+}
+
+function maybeForecastWeather() {
+  if (state.weatherForecast) return;
+  const cfg = state.config;
+  // Only shift somewhere in mid-race usually, and at most twice
+  if (state.lap < 4 || state.lap > cfg.raceLaps - 3) return;
+
+  // Probabilistic shift
+  const lapProgress = state.lap / cfg.raceLaps;
+  let shiftProb = 0.06;
+  if (state.weather === 'dry' && lapProgress > 0.2 && lapProgress < 0.7) shiftProb = 0.10;
+  if (state.weather === 'lightrain') shiftProb = 0.10;
+  if (state.weather === 'heavyrain') shiftProb = 0.10;
+
+  if (Math.random() < shiftProb) {
+    let to;
+    if (state.weather === 'dry') to = 'lightrain';
+    else if (state.weather === 'lightrain') to = Math.random() < 0.5 ? 'heavyrain' : 'dry';
+    else to = 'lightrain';
+    state.weatherForecast = { in: 2, to };
+    pushLog(state.lap, `📡 Weather radar: ${WEATHER[to].name} incoming in 2 laps.`, 'alert');
+  }
+}
+
+/* ----- AI strategy ----- */
+function aiDecidePit(c) {
+  const remaining = state.config.raceLaps - state.lap;
+  if (remaining <= 1) return;
+  if (c.tireWear > 100) c.tireWear = 100;
+
+  // Reasons to pit:
+  let reason = null;
+  if (c.tireWear > 75 + Math.random() * 12) reason = 'tires';
+  if (c.fuel < (remaining * (100/state.config.raceLaps) * 1.05)) reason = 'fuel';
+  // Weather mismatch
+  const wrongForRain = state.weather !== 'dry' && (c.compound === 'S' || c.compound === 'M' || c.compound === 'H');
+  const wrongForDry = state.weather === 'dry' && (c.compound === 'I' || c.compound === 'W');
+  if (wrongForRain || wrongForDry) reason = 'weather';
+
+  if (!reason) return;
+
+  // Choose new compound
+  let newC;
+  if (state.weather === 'lightrain') newC = 'I';
+  else if (state.weather === 'heavyrain') newC = 'W';
+  else {
+    // Dry: choose by remaining laps
+    if (remaining <= 8) newC = 'S';
+    else if (remaining <= 18) newC = 'M';
+    else newC = ['M','H'][Math.floor(Math.random()*2)];
+  }
+
+  // Apply pit (instantaneous in totalTime — adds pit penalty)
+  c.totalTime += 22 + Math.random()*3;
+  c.compound = newC;
+  c.tireWear = 0;
+  c.tireAge = 0;
+  c.fuel = Math.min(100, c.fuel + 60);
+  c.pitCount += 1;
+  c.inPit = false; // we just teleport through pit for AI to keep UI clean
+
+  pushLog(state.lap, `🔧 #${c.num} ${c.driver} pits → ${COMPOUNDS[newC].name} (${reason})`);
+}
+
+/* ----- Player pit ----- */
+function executePlayerPit() {
+  const sel = state.pendingPit;
+  state.pendingPit = null;
+  state.inPitLane = true;
+
+  const duration = parseInt(estimatePitTime(sel));
+  state._pitDuration = duration;
+  state._pitClock = duration;
+
+  // Add penalty
+  state.player.totalTime += duration;
+
+  // Animate the pit clock
+  const startedAt = Date.now();
+  const tickPit = () => {
+    const elapsed = (Date.now() - startedAt) / 1000;
+    state._pitClock = Math.max(0, duration - elapsed);
+    const clk = document.getElementById('pit-clock');
+    if (clk) clk.textContent = state._pitClock.toFixed(1) + 's';
+    if (elapsed < duration / state.speed) {
+      requestAnimationFrame(tickPit);
+    } else {
+      // Apply tire & fuel
+      state.player.compound = sel.compound;
+      state.player.tireWear = 0;
+      state.player.tireAge = 0;
+      const fuelMap = { SHORT: 25, MID: 60, TOP: 100, NONE: 0 };
+      state.player.fuel = sel.fuel === 'TOP' ? 100 : Math.min(100, state.player.fuel + fuelMap[sel.fuel]);
+      state.player.pitCount += 1;
+      state.inPitLane = false;
+      pushLog(state.lap, `🔧 BOX completed — fitted ${COMPOUNDS[sel.compound].name}, ${sel.fuel === 'TOP' ? 'topped up' : (sel.fuel === 'NONE' ? 'no refuel' : '+'+sel.fuel.toLowerCase())}`, 'good');
+      rerenderRace();
+    }
+  };
+  requestAnimationFrame(tickPit);
+}
+
+function estimatePitTime(sel) {
+  let t = 22;
+  if (sel.fuel === 'TOP') t += 4;
+  else if (sel.fuel === 'MID') t += 2;
+  return t;
+}
+
+/* ----- Engineer advice ----- */
+function computePitWindow(p) {
+  const remaining = state.config.raceLaps - state.lap;
+  const cmp = COMPOUNDS[p.compound];
+  const lapsLeftOnTires = Math.max(0, Math.ceil((100 - p.tireWear) / cmp.wear));
+
+  if (state.weather !== 'dry' && (p.compound === 'S' || p.compound === 'M' || p.compound === 'H')) {
+    return `<strong style="color:var(--red)">PIT NOW</strong> — wrong tires for ${WEATHER[state.weather].name.toLowerCase()}.`;
+  }
+  if (state.weather === 'dry' && (p.compound === 'I' || p.compound === 'W')) {
+    return `<strong style="color:var(--red)">PIT NOW</strong> — track is dry, switch to slicks.`;
+  }
+  if (p.fuel < (remaining * (100/state.config.raceLaps) * 1.0) - 5) {
+    return `<strong style="color:var(--red)">FUEL CRITICAL</strong> — top up next stop.`;
+  }
+  if (p.tireWear > 80) {
+    return `<strong style="color:var(--amber)">Tires falling off</strong> — box this lap or next.`;
+  }
+  if (p.tireWear > 50 && remaining > 8) {
+    return `Optimal pit window in ~${Math.max(1, lapsLeftOnTires - 3)} laps.`;
+  }
+  return `Pit window: ~lap ${state.lap + Math.max(2, lapsLeftOnTires - 4)} (${COMPOUNDS[p.compound].name} good for ~${lapsLeftOnTires} more laps).`;
+}
+
+function computeAdvice(p) {
+  if (state.weatherForecast) {
+    return `Box for ${COMPOUNDS[state.weatherForecast.to === 'lightrain' ? 'I' : (state.weatherForecast.to === 'heavyrain' ? 'W' : 'M')].name} when conditions change.`;
+  }
+  if (p.tireWear > 90) return `Push level → Conserve. Tires at ${Math.round(p.tireWear)}%.`;
+  if (p.tireWear < 30 && state.lap > 3) return `Push level → Attack. Fresh tires, gain ground.`;
+  if (state.lap > state.config.raceLaps - 5 && p.fuel > 25) return `Final stint — Attack mode safe.`;
+  return `Hold pace. Manage tires for the long stint.`;
+}
+
+/* ----- Race end ----- */
+function endRace() {
+  state.finished = true;
+  if (state.loopHandle) clearTimeout(state.loopHandle);
+  // Some flair
+  const sorted = [...state.cars].sort((a,b) => carRunningOrder(a) - carRunningOrder(b));
+  const winner = sorted[0];
+  pushLog(state.lap, `🏁 Chequered flag · Winner: #${winner.num} ${winner.driver}`, winner.isPlayer?'good':'');
+  setTimeout(() => {
+    state.screen = 'results';
+    render();
+  }, 800);
+}
+
+/* ----- Logging ----- */
+function pushLog(lap, msg, type) {
+  state.log.push({ lap, t: state.raceTime, msg, type: type||'' });
+  if (state.log.length > 80) state.log.shift();
+}
+
+/* ======================================================
+   EVENT BINDING
+   ====================================================== */
+function bindEvents() {
+  if (state.screen === 'setup') bindSetup();
+  if (state.screen === 'race')  bindRace();
+  if (state.screen === 'results') bindResults();
+}
+
+function bindSetup() {
+  const $start = document.getElementById('b-start');
+  if ($start) $start.addEventListener('click', () => {
+    const cfg = state.config;
+    cfg.driverName = (document.getElementById('i-driver').value || 'Y. HERDA').toUpperCase();
+    cfg.carNum = parseInt(document.getElementById('i-num').value) || 21;
+    cfg.raceLaps = parseInt(document.getElementById('i-laps').value);
+    cfg.difficulty = document.getElementById('i-diff').value;
+    startRace();
+  });
+}
+
+function bindRace() {
+  // Speed buttons
+  document.querySelectorAll('[data-speed]').forEach(b => {
+    b.addEventListener('click', () => {
+      state.speed = parseInt(b.dataset.speed);
+      rerenderRace();
+    });
+  });
+
+  const $pause = document.getElementById('b-pause');
+  if ($pause) $pause.addEventListener('click', () => {
+    state.paused = !state.paused;
+    rerenderRace();
+  });
+
+  // Push toggle
+  document.querySelectorAll('[data-push]').forEach(b => {
+    b.addEventListener('click', () => {
+      state.push = b.dataset.push;
+      pushLog(state.lap, `🎯 Push level → ${PUSH[state.push].name}`);
+      rerenderRace();
+    });
+  });
+
+  // Pit button
+  const $pit = document.getElementById('b-pit');
+  if ($pit) $pit.addEventListener('click', () => {
+    state.pitOpen = true;
+    rerenderRace();
+  });
+
+  // Pit modal
+  if (state.pitOpen) {
+    document.querySelectorAll('[data-cmp]').forEach(b => {
+      b.addEventListener('click', () => {
+        state._pitSel.compound = b.dataset.cmp;
+        rerenderRace();
+      });
+    });
+    document.querySelectorAll('[data-fuel]').forEach(b => {
+      b.addEventListener('click', () => {
+        state._pitSel.fuel = b.dataset.fuel;
+        rerenderRace();
+      });
+    });
+    const $cancel = document.getElementById('b-pit-cancel');
+    if ($cancel) $cancel.addEventListener('click', () => {
+      state.pitOpen = false;
+      rerenderRace();
+    });
+    const $confirm = document.getElementById('b-pit-confirm');
+    if ($confirm) $confirm.addEventListener('click', () => {
+      state.pendingPit = { ...state._pitSel };
+      state.pitOpen = false;
+      pushLog(state.lap, `📻 Box box box — pitting next lap (→ ${COMPOUNDS[state.pendingPit.compound].name})`, 'alert');
+      rerenderRace();
+    });
+    const $bg = document.getElementById('modal-bg');
+    if ($bg) $bg.addEventListener('click', (e) => {
+      if (e.target.id === 'modal-bg') {
+        state.pitOpen = false;
+        rerenderRace();
+      }
+    });
+  }
+}
+
+function bindResults() {
+  const $same = document.getElementById('b-restart-same');
+  if ($same) $same.addEventListener('click', () => {
+    startRace();
+  });
+  const $new = document.getElementById('b-restart-new');
+  if ($new) $new.addEventListener('click', () => {
+    if (state.loopHandle) clearTimeout(state.loopHandle);
+    state.screen = 'setup';
+    render();
+  });
+}
+
+/* ======================================================
+   UTILITIES
+   ====================================================== */
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function formatLap(s) {
+  if (!s || s === Infinity) return '—:—';
+  const m = Math.floor(s / 60);
+  const sec = (s - m*60).toFixed(3);
+  const sp = sec.padStart(6, '0');
+  return `${m}:${sp}`;
+}
+
+function formatGap(s) {
+  if (s === 0) return '—';
+  if (s < 1) return `+${s.toFixed(3)}`;
+  if (s < 60) return `+${s.toFixed(2)}`;
+  const m = Math.floor(s/60); const r = s - m*60;
+  return `+${m}m${r.toFixed(0)}`;
+}
+
+function formatRaceTime(s) {
+  s = Math.max(0, Math.round(s));
+  const m = Math.floor(s/60);
+  const sec = s % 60;
+  return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+
+/* ======================================================
+   BOOT
+   ====================================================== */
+render();
+
+</script>
+</body>
+</html>

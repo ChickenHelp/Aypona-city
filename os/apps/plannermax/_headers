@@ -1,0 +1,32 @@
+# Headers Netlify - configuration redondante avec netlify.toml
+# Ce fichier garantit qu'aucun header ne bloque l'embedding en iframe
+# depuis Aypona OS, même si netlify.toml échouait à s'appliquer.
+#
+# RÈGLE CLÉ : pas de X-Frame-Options ici (sinon ça bloque l'iframe).
+# La CSP frame-ancestors autorise explicitement Aypona OS.
+
+/*
+  Content-Security-Policy: frame-ancestors 'self' https://ayponaphone.netlify.app
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), camera=()
+
+# Assets versionnés (hash Vite) : cache immutable long
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# HTML : revalidation systématique pour récupérer rapidement les déploiements
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+# Service worker : ne JAMAIS mettre en cache fort
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/registerSW.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+# Manifest PWA
+/manifest.webmanifest
+  Cache-Control: public, max-age=0, must-revalidate
+  Content-Type: application/manifest+json

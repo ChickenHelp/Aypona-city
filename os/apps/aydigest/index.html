@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#0b0a0d" />
+<title>AyDigest — actu · newsletters · IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..700&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0b0a0d; --bg2:#110e14;
+    --ink:#f4efe7; --muted:#9c958c; --faint:#6b655e;
+    --line:rgba(244,239,231,.09); --line2:rgba(244,239,231,.05);
+    --glass:rgba(255,255,255,.045); --glass2:rgba(255,255,255,.07);
+    --acc:#f3a83c; --acc2:#ef6f53; --acc3:#f8d27a;
+    --grad:linear-gradient(120deg,#f8d27a,#f3a83c 45%,#ef6f53);
+    --r:22px; --r-sm:15px;
+    --safe-top:env(safe-area-inset-top,0px);
+    --safe-bot:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"Hanken Grotesk",system-ui,sans-serif;
+    background:var(--bg); color:var(--ink);
+    overflow:hidden; -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(120% 80% at 85% -10%, rgba(243,168,60,.16), transparent 55%),
+      radial-gradient(120% 90% at -10% 100%, rgba(239,111,83,.12), transparent 55%),
+      linear-gradient(180deg,#0d0b10,#08070a);
+  }
+  body::after{
+    content:""; position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.5;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+    mix-blend-mode:overlay;
+  }
+  #app{position:relative; z-index:1; height:100%; display:flex; flex-direction:column; max-width:560px; margin:0 auto}
+
+  /* ---------- HEADER ---------- */
+  header{
+    padding:calc(var(--safe-top) + 16px) 20px 12px;
+    display:flex; align-items:flex-end; justify-content:space-between; gap:10px;
+  }
+  .brand{display:flex; flex-direction:column; line-height:1}
+  .brand .kick{font-size:10.5px; letter-spacing:.32em; text-transform:uppercase; color:var(--acc); font-weight:700; margin-bottom:6px}
+  .brand h1{
+    font-family:"Fraunces",serif; font-weight:600; font-size:34px; letter-spacing:-.02em; margin:0;
+    background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .brand h1 i{font-style:italic; font-weight:500}
+  .hdate{font-size:11px; color:var(--muted); margin-top:5px; text-transform:capitalize; letter-spacing:.02em}
+  .icon-btn{
+    width:42px; height:42px; flex:0 0 auto; border-radius:50%; border:1px solid var(--line);
+    background:var(--glass); color:var(--ink); display:grid; place-items:center; cursor:pointer;
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); transition:.2s; -webkit-appearance:none;
+  }
+  .icon-btn:active{transform:scale(.92)}
+  .icon-btn.spin svg{animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ---------- CHIPS ---------- */
+  .chips{display:flex; gap:8px; overflow-x:auto; padding:6px 20px 10px; scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:0 0 auto; padding:9px 15px; border-radius:30px; border:1px solid var(--line);
+    background:var(--glass); color:var(--muted); font-size:13px; font-weight:600; cursor:pointer;
+    white-space:nowrap; transition:.18s; backdrop-filter:blur(10px);
+  }
+  .chip:active{transform:scale(.95)}
+  .chip.on{color:#1b1206; background:var(--grad); border-color:transparent; box-shadow:0 6px 20px -8px rgba(243,168,60,.6)}
+
+  /* ---------- SCROLL AREA ---------- */
+  main{flex:1; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; padding:4px 20px 130px}
+  main::-webkit-scrollbar{display:none}
+  .view{display:none; animation:fade .4s ease both}
+  .view.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* ---------- NEWS CARDS ---------- */
+  .hero{
+    position:relative; border-radius:var(--r); overflow:hidden; margin:8px 0 18px;
+    min-height:230px; display:flex; align-items:flex-end; cursor:pointer; border:1px solid var(--line);
+    background:#16131a;
+  }
+  .hero img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.62}
+  .hero .ov{position:absolute; inset:0; background:linear-gradient(0deg,rgba(8,7,10,.95) 6%,rgba(8,7,10,.35) 55%,transparent)}
+  .hero .c{position:relative; padding:20px}
+  .hero .src{font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--acc3)}
+  .hero h2{font-family:"Fraunces",serif; font-weight:600; font-size:24px; line-height:1.16; margin:8px 0 8px; letter-spacing:-.01em}
+  .hero .meta{font-size:12px; color:var(--muted)}
+
+  .row{
+    display:flex; gap:14px; padding:15px 0; border-top:1px solid var(--line2); cursor:pointer;
+  }
+  .row:active{opacity:.6}
+  .row .txt{flex:1; min-width:0}
+  .row .src{font-size:10.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--acc)}
+  .row h3{font-size:15.5px; font-weight:600; line-height:1.3; margin:5px 0 6px; letter-spacing:-.01em}
+  .row .meta{font-size:11.5px; color:var(--faint)}
+  .row .thumb{width:78px; height:78px; flex:0 0 auto; border-radius:14px; object-fit:cover; background:var(--glass); border:1px solid var(--line2)}
+
+  /* ---------- SKELETON ---------- */
+  .sk{border-radius:14px; background:linear-gradient(100deg,var(--glass) 30%,var(--glass2) 50%,var(--glass) 70%); background-size:200% 100%; animation:sh 1.3s infinite}
+  @keyframes sh{to{background-position:-200% 0}}
+  .sk-hero{height:230px; border-radius:var(--r); margin:8px 0 18px}
+  .sk-row{display:flex; gap:14px; padding:15px 0}
+  .sk-row .a{flex:1; display:flex; flex-direction:column; gap:9px}
+  .sk-line{height:12px; border-radius:6px}
+
+  /* ---------- PANELS (Brief / Newsletter / Biblio) ---------- */
+  .panel{background:var(--glass); border:1px solid var(--line); border-radius:var(--r); padding:18px; margin:8px 0 16px; backdrop-filter:blur(16px)}
+  .panel-title{font-family:"Fraunces",serif; font-size:21px; font-weight:600; letter-spacing:-.01em; margin:0 0 4px}
+  .panel-sub{font-size:13px; color:var(--muted); margin:0 0 16px; line-height:1.5}
+  label.fld{display:block; font-size:11px; text-transform:uppercase; letter-spacing:.12em; color:var(--faint); font-weight:700; margin:14px 0 7px}
+  .input,select,textarea{
+    width:100%; padding:13px 14px; border-radius:var(--r-sm); border:1px solid var(--line);
+    background:rgba(0,0,0,.25); color:var(--ink); font-family:inherit; font-size:15px; outline:none; transition:.18s;
+  }
+  .input:focus,select:focus,textarea:focus{border-color:var(--acc); background:rgba(0,0,0,.4)}
+  textarea{resize:none; min-height:64px; line-height:1.5}
+  select{-webkit-appearance:none; appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239c958c' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center}
+  .seg{display:flex; gap:6px; background:rgba(0,0,0,.28); border:1px solid var(--line); border-radius:13px; padding:4px}
+  .seg button{flex:1; padding:9px; border:none; background:transparent; color:var(--muted); font-family:inherit; font-size:13px; font-weight:600; border-radius:10px; cursor:pointer; transition:.18s}
+  .seg button.on{background:var(--glass2); color:var(--ink)}
+  .btn{
+    width:100%; padding:15px; border:none; border-radius:var(--r-sm); cursor:pointer; margin-top:18px;
+    font-family:inherit; font-weight:700; font-size:15px; color:#1b1206; background:var(--grad);
+    display:flex; align-items:center; justify-content:center; gap:9px; transition:.18s;
+    box-shadow:0 10px 26px -12px rgba(243,168,60,.7);
+  }
+  .btn:active{transform:scale(.98)}
+  .btn:disabled{opacity:.55; filter:grayscale(.3)}
+  .btn.ghost{background:var(--glass); color:var(--ink); border:1px solid var(--line); box-shadow:none}
+  .btn.sm{padding:11px; font-size:13.5px; margin-top:0}
+
+  /* ---------- AI OUTPUT (markdown) ---------- */
+  .doc{font-size:15px; line-height:1.62; color:#e9e3da}
+  .doc h3{font-family:"Fraunces",serif; font-size:19px; font-weight:600; margin:18px 0 8px; color:var(--acc3); letter-spacing:-.01em}
+  .doc h4{font-size:13px; text-transform:uppercase; letter-spacing:.1em; color:var(--acc); margin:16px 0 6px; font-weight:700}
+  .doc p{margin:0 0 12px}
+  .doc strong{color:#fff; font-weight:700}
+  .doc ul{margin:0 0 12px; padding-left:4px; list-style:none}
+  .doc li{position:relative; padding-left:20px; margin:7px 0}
+  .doc li::before{content:""; position:absolute; left:2px; top:9px; width:6px; height:6px; border-radius:2px; background:var(--grad)}
+  .doc em{color:var(--muted); font-style:italic}
+  .doc hr{border:none; border-top:1px solid var(--line); margin:18px 0}
+
+  /* ---------- SHEET ---------- */
+  .scrim{position:fixed; inset:0; background:rgba(5,4,7,.6); backdrop-filter:blur(6px); z-index:40; opacity:0; pointer-events:none; transition:.3s}
+  .scrim.on{opacity:1; pointer-events:auto}
+  .sheet{
+    position:fixed; left:0; right:0; bottom:0; z-index:41; max-width:560px; margin:0 auto;
+    background:linear-gradient(180deg,#16131a,#0e0c11); border:1px solid var(--line); border-bottom:none;
+    border-radius:26px 26px 0 0; padding:10px 20px calc(26px + var(--safe-bot));
+    max-height:88vh; overflow-y:auto; transform:translateY(105%); transition:transform .36s cubic-bezier(.22,1,.36,1);
+    box-shadow:0 -20px 60px -20px rgba(0,0,0,.8);
+  }
+  .sheet.on{transform:none}
+  .sheet::-webkit-scrollbar{display:none}
+  .grab{width:38px; height:5px; border-radius:3px; background:var(--line); margin:6px auto 16px}
+  .sheet .src{font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--acc)}
+  .sheet h2{font-family:"Fraunces",serif; font-weight:600; font-size:23px; line-height:1.2; margin:8px 0 6px; letter-spacing:-.01em}
+  .sheet .meta{font-size:12px; color:var(--faint); margin-bottom:14px}
+  .sheet .ex{font-size:15px; line-height:1.6; color:#d8d2c9; margin-bottom:16px}
+  .actions{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px}
+  .actions .full{grid-column:1/-1}
+  .ai-out{margin-top:6px; border-top:1px solid var(--line); padding-top:16px}
+
+  /* ---------- BOTTOM NAV ---------- */
+  nav{
+    position:fixed; left:50%; transform:translateX(-50%); bottom:calc(14px + var(--safe-bot)); z-index:30;
+    width:min(92%,420px); display:flex; padding:7px; gap:2px;
+    background:rgba(18,15,21,.7); border:1px solid var(--line); border-radius:26px;
+    backdrop-filter:blur(22px) saturate(1.4); -webkit-backdrop-filter:blur(22px) saturate(1.4);
+    box-shadow:0 14px 44px -16px rgba(0,0,0,.75);
+  }
+  nav button{
+    flex:1; border:none; background:transparent; color:var(--faint); font-family:inherit; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 4px; border-radius:18px; transition:.2s;
+    font-size:10px; font-weight:600; letter-spacing:.02em;
+  }
+  nav button svg{width:22px; height:22px}
+  nav button.on{color:var(--ink)}
+  nav button.on .ip{background:var(--glass2)}
+  nav button .ip{padding:5px 14px; border-radius:14px; transition:.2s; display:grid; place-items:center}
+  nav button.on svg{stroke:url(#navgrad)}
+
+  /* ---------- MISC ---------- */
+  .empty{text-align:center; padding:60px 24px; color:var(--faint)}
+  .empty .em{font-size:40px; margin-bottom:14px; opacity:.6}
+  .empty p{font-size:14px; line-height:1.6; margin:0}
+  .saved-card{background:var(--glass); border:1px solid var(--line); border-radius:var(--r-sm); padding:15px; margin-bottom:11px}
+  .saved-card .top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px}
+  .saved-card h4{font-family:"Fraunces",serif; font-size:16px; font-weight:600; margin:0 0 3px; flex:1}
+  .saved-card .when{font-size:11px; color:var(--faint); margin-bottom:9px}
+  .del{background:none; border:none; color:var(--faint); cursor:pointer; padding:4px; flex:0 0 auto}
+  .del:active{color:var(--acc2)}
+  .toast{
+    position:fixed; left:50%; bottom:calc(92px + var(--safe-bot)); transform:translate(-50%,20px); z-index:60;
+    background:#1c1822; border:1px solid var(--line); color:var(--ink); padding:11px 18px; border-radius:14px;
+    font-size:13.5px; font-weight:600; opacity:0; pointer-events:none; transition:.3s; backdrop-filter:blur(12px);
+  }
+  .toast.on{opacity:1; transform:translate(-50%,0)}
+  .spinner{width:17px; height:17px; border:2.2px solid rgba(27,18,6,.35); border-top-color:#1b1206; border-radius:50%; animation:spin .7s linear infinite}
+  .spinner.lite{border-color:var(--line); border-top-color:var(--acc)}
+  .loading-doc{display:flex; align-items:center; gap:12px; color:var(--muted); font-size:14px; padding:14px 0}
+  .pill-src{display:inline-flex; gap:6px; flex-wrap:wrap; margin-top:8px}
+  .pill-src span{font-size:10.5px; padding:4px 9px; border-radius:20px; background:rgba(0,0,0,.3); border:1px solid var(--line); color:var(--muted)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="navgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8d27a"/><stop offset="1" stop-color="#ef6f53"/></linearGradient></defs></svg>
+
+<div id="app">
+  <header>
+    <div class="brand">
+      <span class="kick">Le brief Aypona</span>
+      <h1>Ay<i>Digest</i></h1>
+      <span class="hdate" id="hdate"></span>
+    </div>
+    <button class="icon-btn" id="refreshBtn" aria-label="Rafraîchir">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+  </header>
+
+  <div class="chips" id="chips"></div>
+
+  <main id="main">
+    <!-- ACTU -->
+    <section class="view on" id="v-actu"><div id="feed"></div></section>
+
+    <!-- BRIEF -->
+    <section class="view" id="v-brief">
+      <div class="panel">
+        <h2 class="panel-title">Le Brief du jour</h2>
+        <p class="panel-sub">Une synthèse IA de l'actualité réelle, croisée depuis plusieurs sources. Choisis un thème et un format.</p>
+        <label class="fld">Thème</label>
+        <select id="briefCat"></select>
+        <label class="fld">Format</label>
+        <div class="seg" id="briefLen">
+          <button data-v="express" class="on">Express · 5 titres</button>
+          <button data-v="complet">Complet · décrypté</button>
+        </div>
+        <button class="btn" id="genBrief"><span>Générer le brief</span></button>
+      </div>
+      <div id="briefOut"></div>
+    </section>
+
+    <!-- NEWSLETTER -->
+    <section class="view" id="v-news">
+      <div class="panel">
+        <h2 class="panel-title">Atelier Newsletter</h2>
+        <p class="panel-sub">Rédige une newsletter prête à envoyer. L'IA structure intro, sections et conclusion.</p>
+        <label class="fld">Sujet / angle</label>
+        <textarea id="nlTopic" placeholder="Ex : les annonces tech de la semaine, le mercato F1, mon récap perso…"></textarea>
+        <label class="fld">Ton</label>
+        <select id="nlTone">
+          <option value="professionnel et clair">Professionnel</option>
+          <option value="grand public, accessible">Grand public</option>
+          <option value="passionné geek/tech, références pointues">Geek / Tech</option>
+          <option value="décontracté, complice, un brin d'humour">Décontracté</option>
+          <option value="éditorial, plume soignée">Éditorial</option>
+        </select>
+        <label class="fld">Ancrage actu (optionnel)</label>
+        <select id="nlCat"><option value="">Aucun — sujet libre</option></select>
+        <button class="btn" id="genNL"><span>Rédiger la newsletter</span></button>
+      </div>
+      <div id="nlOut"></div>
+    </section>
+
+    <!-- BIBLIO -->
+    <section class="view" id="v-biblio">
+      <div class="seg" id="bibSeg" style="margin:8px 0 16px">
+        <button data-v="read" class="on">À lire</button>
+        <button data-v="briefs">Briefs</button>
+        <button data-v="nl">Newsletters</button>
+      </div>
+      <div id="bibOut"></div>
+    </section>
+  </main>
+
+  <nav id="nav">
+    <button data-v="actu" class="on"><span class="ip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h11a2 2 0 0 1 2 2v13a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2z"/><path d="M17 7h2a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2"/><path d="M7 8h6M7 12h6M7 16h4"/></svg></span>Actu</button>
+    <button data-v="brief"><span class="ip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.7L19 9l-4.4 3 1.3 5L12 14.8 8.1 17l1.3-5L5 9l5.1-1.3z"/></svg></span>Brief</button>
+    <button data-v="news"><span class="ip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>Lettre</button>
+    <button data-v="biblio"><span class="ip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h11a2 2 0 0 1 2 2v14l-4-2.5L11 20V6a2 2 0 0 0-2-2H6z"/><path d="M6 4a2 2 0 0 0-2 2v12"/></svg></span>Biblio</button>
+  </nav>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const CATS = [
+  ["une","À la une"],["france","France"],["monde","Monde"],["tech","Tech"],
+  ["eco","Économie"],["sport","Sport"],["culture","Culture"],["sciences","Sciences"]
+];
+const state = { cat:"une", articles:[], cache:{}, brief:null, nl:null };
+
+/* ---------- utils ---------- */
+function esc(s){return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function ago(ts){
+  const d=(Date.now()-ts)/1000;
+  if(d<60) return "à l'instant";
+  if(d<3600) return "il y a "+Math.floor(d/60)+" min";
+  if(d<86400) return "il y a "+Math.floor(d/3600)+" h";
+  const j=Math.floor(d/86400); return "il y a "+j+" j";
+}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),2200);}
+function ls(k,v){ if(v===undefined){try{return JSON.parse(localStorage.getItem("aydigest:"+k)||"[]")}catch{return[]}} localStorage.setItem("aydigest:"+k,JSON.stringify(v)); }
+
+function mdToHtml(md){
+  const lines = esc(md).split("\n");
+  let html="", inList=false;
+  const inline = t => t
+    .replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*]+)\*/g,"$1<em>$2</em>");
+  for(let raw of lines){
+    const l = raw.trim();
+    if(!l){ if(inList){html+="</ul>";inList=false;} continue; }
+    if(/^#{3,}\s/.test(l)){ if(inList){html+="</ul>";inList=false;} html+="<h4>"+inline(l.replace(/^#{3,}\s/,""))+"</h4>"; continue; }
+    if(/^#{1,2}\s/.test(l)){ if(inList){html+="</ul>";inList=false;} html+="<h3>"+inline(l.replace(/^#{1,2}\s/,""))+"</h3>"; continue; }
+    if(/^[-*•]\s/.test(l)){ if(!inList){html+="<ul>";inList=true;} html+="<li>"+inline(l.replace(/^[-*•]\s/,""))+"</li>"; continue; }
+    if(/^---+$/.test(l)){ if(inList){html+="</ul>";inList=false;} html+="<hr>"; continue; }
+    if(inList){html+="</ul>";inList=false;}
+    html+="<p>"+inline(l)+"</p>";
+  }
+  if(inList) html+="</ul>";
+  return html;
+}
+
+async function ai(messages, opts={}){
+  const r = await fetch("/.netlify/functions/aydigest-groq",{
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({messages, ...opts})
+  });
+  const d = await r.json();
+  if(!r.ok) throw new Error(d.error||"Erreur IA");
+  return d.content;
+}
+
+/* ---------- NEWS ---------- */
+async function loadNews(cat, force){
+  if(state.cache[cat] && !force){ state.articles=state.cache[cat]; return render(); }
+  skeleton();
+  try{
+    const r = await fetch("/.netlify/functions/aydigest-news?cat="+encodeURIComponent(cat));
+    const d = await r.json();
+    state.articles = d.articles||[];
+    state.cache[cat] = state.articles;
+  }catch{ state.articles=[]; }
+  render();
+}
+function skeleton(){
+  let h='<div class="sk sk-hero"></div>';
+  for(let i=0;i<5;i++) h+='<div class="sk-row"><div class="a"><div class="sk sk-line" style="width:30%"></div><div class="sk sk-line" style="width:92%"></div><div class="sk sk-line" style="width:60%"></div></div><div class="sk" style="width:78px;height:78px;border-radius:14px"></div></div>';
+  $("#feed").innerHTML=h;
+}
+function render(){
+  const a = state.articles;
+  if(!a.length){ $("#feed").innerHTML='<div class="empty"><div class="em">📡</div><p>Flux indisponible pour le moment.<br>Réessaie dans un instant.</p></div>'; return; }
+  const [lead,...rest]=a;
+  let h="";
+  h+=`<div class="hero" data-i="0">${lead.image?`<img src="${esc(lead.image)}" onerror="this.remove()">`:""}<div class="ov"></div><div class="c"><div class="src">${esc(lead.source)}</div><h2>${esc(lead.title)}</h2><div class="meta">${ago(lead.date)}</div></div></div>`;
+  rest.forEach((x,i)=>{
+    h+=`<div class="row" data-i="${i+1}"><div class="txt"><div class="src">${esc(x.source)}</div><h3>${esc(x.title)}</h3><div class="meta">${ago(x.date)}</div></div>${x.image?`<img class="thumb" src="${esc(x.image)}" onerror="this.style.display='none'">`:""}</div>`;
+  });
+  $("#feed").innerHTML=h;
+  $("#feed").querySelectorAll("[data-i]").forEach(el=>el.onclick=()=>openArticle(a[+el.dataset.i]));
+}
+
+/* ---------- ARTICLE SHEET ---------- */
+function openArticle(art){
+  const saved = ls("readlater").some(x=>x.title===art.title);
+  $("#sheet").innerHTML = `
+    <div class="grab"></div>
+    <div class="src">${esc(art.source)}</div>
+    <h2>${esc(art.title)}</h2>
+    <div class="meta">${ago(art.date)}</div>
+    ${art.excerpt?`<div class="ex">${esc(art.excerpt)}</div>`:""}
+    <div class="actions">
+      ${art.link?`<a class="btn ghost sm full" href="${esc(art.link)}" target="_blank" rel="noopener">Ouvrir l'article ↗</a>`:""}
+      <button class="btn ghost sm" id="aiSum">Résumé express</button>
+      <button class="btn ghost sm" id="aiDeep">Décryptage</button>
+      <button class="btn ghost sm" id="aiTrad">Traduire 🇬🇧</button>
+      <button class="btn ghost sm" id="aiSave">${saved?"✓ Enregistré":"＋ Lire +tard"}</button>
+    </div>
+    <div class="ai-out" id="aiOut" style="display:none"></div>`;
+  const run = async (label, prompt) => {
+    const out=$("#aiOut"); out.style.display="block";
+    out.innerHTML=`<div class="loading-doc"><span class="spinner lite"></span> ${label}…</div>`;
+    try{
+      const txt = await ai([
+        {role:"system",content:"Tu es l'assistant rédactionnel d'AyDigest. Réponds en français, clair et précis, en markdown léger."},
+        {role:"user",content:prompt+`\n\nTITRE : ${art.title}\nSOURCE : ${art.source}\nEXTRAIT : ${art.excerpt||"(pas d'extrait)"}`}
+      ],{max_tokens:900,temperature:.5});
+      out.innerHTML=`<div class="doc">${mdToHtml(txt)}</div>`;
+    }catch(e){ out.innerHTML=`<div class="doc"><p style="color:var(--acc2)">${esc(e.message)}</p></div>`; }
+  };
+  $("#aiSum").onclick=()=>run("Résumé","Résume cette actualité en 3 puces factuelles et une phrase de contexte. Si l'extrait est limité, base-toi sur le titre sans inventer de faits.");
+  $("#aiDeep").onclick=()=>run("Décryptage","Propose un court décryptage : pourquoi c'est important, les enjeux et ce qu'il faut surveiller. Reste prudent et signale si l'info est partielle.");
+  $("#aiTrad").onclick=()=>run("Traduction","Traduis le titre et l'extrait en anglais, puis donne un résumé d'une phrase en anglais.");
+  $("#aiSave").onclick=()=>{
+    let rl=ls("readlater");
+    if(rl.some(x=>x.title===art.title)){ rl=rl.filter(x=>x.title!==art.title); $("#aiSave").textContent="＋ Lire +tard"; toast("Retiré de la biblio"); }
+    else{ rl.unshift({title:art.title,source:art.source,link:art.link,excerpt:art.excerpt,date:art.date,saved:Date.now()}); $("#aiSave").textContent="✓ Enregistré"; toast("Ajouté à « À lire »"); }
+    ls("readlater",rl);
+  };
+  $("#scrim").classList.add("on"); $("#sheet").classList.add("on");
+}
+function closeSheet(){ $("#scrim").classList.remove("on"); $("#sheet").classList.remove("on"); }
+
+/* ---------- BRIEF ---------- */
+async function generateBrief(){
+  const cat=$("#briefCat").value;
+  const len=$("#briefLen .on").dataset.v;
+  const btn=$("#genBrief"); btn.disabled=true; btn.innerHTML='<span class="spinner"></span>';
+  const out=$("#briefOut");
+  out.innerHTML=`<div class="panel"><div class="loading-doc"><span class="spinner lite"></span> Lecture des sources & synthèse…</div></div>`;
+  try{
+    let arts = state.cache[cat];
+    if(!arts){ const r=await fetch("/.netlify/functions/aydigest-news?cat="+cat); arts=(await r.json()).articles||[]; state.cache[cat]=arts; }
+    const top = arts.slice(0,16);
+    const ctx = top.map((a,i)=>`${i+1}. [${a.source}] ${a.title}${a.excerpt?" — "+a.excerpt.slice(0,140):""}`).join("\n");
+    const catName = CATS.find(c=>c[0]===cat)[1];
+    const instr = len==="express"
+      ? "Format EXPRESS : un titre d'accroche, puis exactement 5 puces (une par sujet majeur), 1 à 2 phrases chacune. Termine par une ligne « À suivre ». ~180 mots."
+      : "Format COMPLET : un titre d'accroche, une intro de 2 phrases, puis 4-5 sections « ### » thématiques avec décryptage des enjeux, et une conclusion « À suivre ». ~400 mots.";
+    const txt = await ai([
+      {role:"system",content:"Tu es rédacteur en chef d'AyDigest. Tu écris un brief d'actu en français à partir UNIQUEMENT des titres fournis. N'invente aucun fait, ne cite pas de chiffres absents. Markdown léger, ton vif et clair."},
+      {role:"user",content:`Rubrique : ${catName}\nDate : ${new Date().toLocaleDateString("fr-FR")}\n\nTITRES DU JOUR :\n${ctx}\n\n${instr}`}
+    ],{max_tokens:1400,temperature:.55});
+    const sources=[...new Set(top.map(a=>a.source))];
+    out.innerHTML=`<div class="panel"><div class="doc">${mdToHtml(txt)}</div><div class="pill-src">${sources.map(s=>`<span>${esc(s)}</span>`).join("")}</div><button class="btn ghost sm" id="saveBrief" style="margin-top:16px">＋ Enregistrer ce brief</button></div>`;
+    $("#saveBrief").onclick=()=>{ const b=ls("briefs"); b.unshift({title:catName+" · "+new Date().toLocaleDateString("fr-FR"),body:txt,date:Date.now()}); ls("briefs",b); toast("Brief enregistré"); };
+  }catch(e){ out.innerHTML=`<div class="panel"><p class="doc" style="color:var(--acc2)">${esc(e.message)}</p></div>`; }
+  btn.disabled=false; btn.innerHTML="<span>Générer le brief</span>";
+}
+
+/* ---------- NEWSLETTER ---------- */
+async function generateNL(){
+  const topic=$("#nlTopic").value.trim();
+  const tone=$("#nlTone").value;
+  const cat=$("#nlCat").value;
+  if(!topic && !cat){ toast("Indique un sujet ou un ancrage actu"); return; }
+  const btn=$("#genNL"); btn.disabled=true; btn.innerHTML='<span class="spinner"></span>';
+  const out=$("#nlOut");
+  out.innerHTML=`<div class="panel"><div class="loading-doc"><span class="spinner lite"></span> Rédaction en cours…</div></div>`;
+  try{
+    let ctx="";
+    if(cat){
+      let arts=state.cache[cat]; if(!arts){const r=await fetch("/.netlify/functions/aydigest-news?cat="+cat);arts=(await r.json()).articles||[];state.cache[cat]=arts;}
+      ctx="\n\nACTU À INTÉGRER (ne pas inventer au-delà) :\n"+arts.slice(0,12).map((a,i)=>`${i+1}. [${a.source}] ${a.title}`).join("\n");
+    }
+    const txt = await ai([
+      {role:"system",content:"Tu es rédacteur de newsletters pour AyDigest. Tu produis une newsletter complète en français, prête à envoyer, en markdown. Structure : '## OBJET : …' en première ligne, une accroche, 3-4 sections '### ' avec emojis sobres, et une signature de clôture. Ton demandé strictement respecté."},
+      {role:"user",content:`Sujet/angle : ${topic||"l'essentiel de l'actu "+CATS.find(c=>c[0]===cat)[1]}\nTon : ${tone}.${ctx}`}
+    ],{max_tokens:1700,temperature:.7});
+    out.innerHTML=`<div class="panel"><div class="doc">${mdToHtml(txt)}</div><div class="actions" style="margin-top:18px"><button class="btn ghost sm" id="copyNL">Copier</button><button class="btn ghost sm" id="saveNL">＋ Enregistrer</button></div></div>`;
+    $("#copyNL").onclick=()=>{ navigator.clipboard?.writeText(txt); toast("Newsletter copiée"); };
+    $("#saveNL").onclick=()=>{ const n=ls("newsletters"); const t=(txt.match(/OBJET\s*:\s*(.+)/i)||[])[1]||topic||"Newsletter"; n.unshift({title:t.trim().slice(0,80),body:txt,date:Date.now()}); ls("newsletters",n); toast("Newsletter enregistrée"); };
+  }catch(e){ out.innerHTML=`<div class="panel"><p class="doc" style="color:var(--acc2)">${esc(e.message)}</p></div>`; }
+  btn.disabled=false; btn.innerHTML="<span>Rédiger la newsletter</span>";
+}
+
+/* ---------- BIBLIO ---------- */
+function renderBiblio(){
+  const v=$("#bibSeg .on").dataset.v; const out=$("#bibOut");
+  if(v==="read"){
+    const rl=ls("readlater");
+    if(!rl.length){ out.innerHTML=emptyMsg("🔖","Aucun article enregistré.<br>Touche « Lire +tard » sur un article."); return; }
+    out.innerHTML=rl.map((x,i)=>`<div class="saved-card"><div class="top"><div><h4>${esc(x.title)}</h4><div class="when">${esc(x.source)} · ${ago(x.date)}</div></div><button class="del" data-d="read" data-i="${i}">${trash()}</button></div>${x.link?`<a class="btn ghost sm" href="${esc(x.link)}" target="_blank" rel="noopener">Ouvrir ↗</a>`:""}</div>`).join("");
+  } else if(v==="briefs"){
+    const b=ls("briefs");
+    if(!b.length){ out.innerHTML=emptyMsg("✦","Aucun brief enregistré.<br>Génère-en un dans l'onglet Brief."); return; }
+    out.innerHTML=b.map((x,i)=>`<div class="saved-card"><div class="top"><h4>${esc(x.title)}</h4><button class="del" data-d="briefs" data-i="${i}">${trash()}</button></div><div class="doc" style="font-size:14px">${mdToHtml(x.body)}</div></div>`).join("");
+  } else {
+    const n=ls("newsletters");
+    if(!n.length){ out.innerHTML=emptyMsg("✉","Aucune newsletter enregistrée."); return; }
+    out.innerHTML=n.map((x,i)=>`<div class="saved-card"><div class="top"><h4>${esc(x.title)}</h4><button class="del" data-d="newsletters" data-i="${i}">${trash()}</button></div><div class="doc" style="font-size:14px">${mdToHtml(x.body)}</div></div>`).join("");
+  }
+  out.querySelectorAll(".del").forEach(b=>b.onclick=()=>{ const k=b.dataset.d==="read"?"readlater":b.dataset.d; const arr=ls(k); arr.splice(+b.dataset.i,1); ls(k,arr); renderBiblio(); toast("Supprimé"); });
+}
+function emptyMsg(em,t){return `<div class="empty"><div class="em">${em}</div><p>${t}</p></div>`;}
+function trash(){return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>';}
+
+/* ---------- NAV ---------- */
+function switchView(v){
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  $("#v-actu").classList.toggle("on",v==="actu");
+  $("#v-brief").classList.toggle("on",v==="brief");
+  $("#v-news").classList.toggle("on",v==="news");
+  $("#v-biblio").classList.toggle("on",v==="biblio");
+  $("#chips").style.display = v==="actu"?"flex":"none";
+  $("#main").scrollTop=0;
+  if(v==="biblio") renderBiblio();
+}
+
+/* ---------- INIT ---------- */
+function init(){
+  $("#hdate").textContent = new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+  // chips
+  $("#chips").innerHTML = CATS.map(([k,l],i)=>`<div class="chip ${i===0?"on":""}" data-k="${k}">${l}</div>`).join("");
+  $("#chips").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{
+    $("#chips .on").classList.remove("on"); c.classList.add("on"); state.cat=c.dataset.k; loadNews(state.cat);
+  });
+  // selects
+  $("#briefCat").innerHTML = CATS.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
+  $("#nlCat").innerHTML = '<option value="">Aucun — sujet libre</option>'+CATS.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
+  // segs
+  document.querySelectorAll("#briefLen button").forEach(b=>b.onclick=()=>{$("#briefLen .on").classList.remove("on");b.classList.add("on");});
+  document.querySelectorAll("#bibSeg button").forEach(b=>b.onclick=()=>{$("#bibSeg .on").classList.remove("on");b.classList.add("on");renderBiblio();});
+  // nav
+  document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>switchView(b.dataset.v));
+  // buttons
+  $("#genBrief").onclick=generateBrief;
+  $("#genNL").onclick=generateNL;
+  $("#scrim").onclick=closeSheet;
+  $("#refreshBtn").onclick=function(){ this.classList.add("spin"); loadNews(state.cat,true).then(()=>setTimeout(()=>this.classList.remove("spin"),500)); };
+  loadNews("une");
+
+  // pont Aypona OS
+  try{ window.parent && window.parent.postMessage({type:"APP_READY",app:"AyDigest"},"*"); }catch{}
+  window.addEventListener("message",e=>{ const t=e.data&&e.data.type; if(t==="APP_BACK"||t==="AYPONA_BACK") closeSheet(); });
+}
+init();
+</script>
+</body>
+</html>

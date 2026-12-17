@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>Slot Racer</title>
+<style>
+  * {
+    margin: 0; padding: 0; box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  html, body {
+    height: 100%; overflow: hidden;
+    background: #000;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+    font-feature-settings: "ss01", "cv11", "tnum";
+    letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior: none;
+  }
+
+  #game {
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 0%, #1c1c1e 0%, #0a0a0a 60%, #000 100%);
+  }
+
+  canvas {
+    display: block;
+    width: 100%; height: 100%;
+    touch-action: none;
+  }
+
+  /* ── HUD ────────────────────────────────────────────── */
+  .hud {
+    position: fixed;
+    top: env(safe-area-inset-top, 0px);
+    left: 0; right: 0;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .panel {
+    background: rgba(28, 28, 30, 0.62);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: blur(28px) saturate(180%);
+    border: 0.5px solid rgba(255, 255, 255, 0.08);
+    border-radius: 18px;
+    padding: 10px 16px;
+    box-shadow:
+      0 0 0 0.5px rgba(255, 255, 255, 0.04) inset,
+      0 1px 0 rgba(255, 255, 255, 0.06) inset,
+      0 8px 24px rgba(0, 0, 0, 0.45),
+      0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+
+  .stat-label {
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.48);
+    margin-bottom: 1px;
+  }
+
+  .stat-value {
+    font-size: 20px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.022em;
+    line-height: 1.1;
+  }
+
+  .stat-value .muted { color: rgba(255, 255, 255, 0.32); font-weight: 500; }
+  .stat-value.accent { color: #FF453A; }
+
+  .hud .panel.right { text-align: right; }
+
+  /* ── Speedometer ──────────────────────────────────── */
+  .speed-wrap {
+    position: fixed;
+    left: max(16px, env(safe-area-inset-left, 16px));
+    bottom: max(20px, env(safe-area-inset-bottom, 20px));
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .speed-ring {
+    position: relative;
+    width: 92px; height: 92px;
+    padding: 8px;
+  }
+
+  .speed-ring svg {
+    width: 100%; height: 100%;
+    transform: rotate(135deg);
+    overflow: visible;
+  }
+
+  .speed-ring .bg {
+    stroke: rgba(255, 255, 255, 0.08);
+  }
+
+  .speed-ring .fg {
+    stroke: #fff;
+    transition: stroke 0.2s ease, stroke-dashoffset 0.08s linear;
+    filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.2));
+  }
+
+  .speed-readout {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    pointer-events: none;
+  }
+
+  .speed-readout .v {
+    font-size: 26px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  .speed-readout .u {
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: rgba(255, 255, 255, 0.48);
+    margin-top: 3px;
+  }
+
+  /* ── Pedal ─────────────────────────────────────────── */
+  .pedal {
+    position: fixed;
+    right: max(20px, env(safe-area-inset-right, 20px));
+    bottom: max(20px, env(safe-area-inset-bottom, 20px));
+    width: 138px; height: 138px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.32) 0%, transparent 45%),
+      linear-gradient(160deg, #FF6961 0%, #FF453A 45%, #D70015 100%);
+    cursor: pointer;
+    z-index: 11;
+    touch-action: none;
+    display: flex;
+    align-items: center; justify-content: center;
+    box-shadow:
+      0 0 0 0.5px rgba(255, 255, 255, 0.4) inset,
+      0 1px 0 rgba(255, 255, 255, 0.5) inset,
+      0 -2px 0 rgba(0, 0, 0, 0.18) inset,
+      0 18px 38px -10px rgba(255, 59, 48, 0.55),
+      0 8px 16px rgba(0, 0, 0, 0.4),
+      0 2px 4px rgba(0, 0, 0, 0.25);
+    transition: transform 0.12s cubic-bezier(0.34, 1.4, 0.64, 1),
+                box-shadow 0.12s ease;
+  }
+
+  .pedal::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .pedal::after {
+    content: "ACCÉLÉRER";
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: rgba(255, 255, 255, 0.95);
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+  }
+
+  .pedal.active {
+    transform: scale(0.93);
+    box-shadow:
+      0 0 0 0.5px rgba(255, 255, 255, 0.3) inset,
+      0 1px 0 rgba(255, 255, 255, 0.3) inset,
+      0 -1px 0 rgba(0, 0, 0, 0.2) inset,
+      0 8px 20px -8px rgba(255, 59, 48, 0.5),
+      0 3px 6px rgba(0, 0, 0, 0.35);
+  }
+
+  /* ── Warning ──────────────────────────────────────── */
+  .warning {
+    position: fixed;
+    top: 35%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: #FF453A;
+    text-transform: uppercase;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+    pointer-events: none;
+    text-shadow: 0 0 24px rgba(255, 69, 58, 0.7);
+    z-index: 5;
+    background: rgba(28, 28, 30, 0.6);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    padding: 8px 16px;
+    border-radius: 100px;
+    border: 0.5px solid rgba(255, 69, 58, 0.4);
+  }
+  .warning.show { opacity: 1; }
+  .warning.show.pulse { animation: pulse 0.6s ease-in-out infinite; }
+  @keyframes pulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -50%) scale(1.04); }
+  }
+
+  /* ── Overlay screens ──────────────────────────────── */
+  .overlay {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0, 0, 0, 0.6);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
+    backdrop-filter: blur(40px) saturate(180%);
+    z-index: 100;
+    opacity: 1;
+    transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+    padding: 20px;
+  }
+
+  .overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .card {
+    text-align: center;
+    max-width: 380px;
+    width: 100%;
+    padding: 32px 28px 36px;
+    transform: translateY(0);
+    animation: cardIn 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .overlay.hidden .card {
+    animation: none;
+  }
+
+  @keyframes cardIn {
+    0% { opacity: 0; transform: translateY(16px) scale(0.96); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .eyebrow {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #FF453A;
+    margin-bottom: 12px;
+  }
+
+  .title {
+    font-size: clamp(40px, 11vw, 56px);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 0.95;
+    margin-bottom: 14px;
+    background: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0.65) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .subtitle {
+    font-size: 15px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.58);
+    letter-spacing: -0.005em;
+    line-height: 1.45;
+    margin-bottom: 28px;
+    max-width: 300px;
+    margin-left: auto; margin-right: auto;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    gap: 8px;
+    padding: 15px 32px;
+    background: #fff;
+    color: #000;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.18s cubic-bezier(0.34, 1.4, 0.64, 1),
+                box-shadow 0.18s ease;
+    box-shadow: 0 8px 24px rgba(255, 255, 255, 0.12);
+  }
+  .btn:hover { box-shadow: 0 12px 32px rgba(255, 255, 255, 0.18); }
+  .btn:active { transform: scale(0.96); }
+
+  .stats-row {
+    display: flex; gap: 10px;
+    margin: 0 auto 28px;
+    justify-content: center;
+    max-width: 320px;
+  }
+
+  .stat-block {
+    flex: 1;
+    text-align: center;
+    padding: 14px 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 14px;
+    border: 0.5px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .stat-block .stat-label { margin-bottom: 4px; }
+  .stat-block .stat-value { font-size: 18px; }
+
+  /* ── Countdown ──────────────────────────────────── */
+  .countdown {
+    position: fixed;
+    inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 50;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .countdown.show { opacity: 1; }
+  .countdown .num {
+    font-size: clamp(96px, 24vw, 180px);
+    font-weight: 800;
+    letter-spacing: -0.05em;
+    color: #fff;
+    text-shadow: 0 0 60px rgba(255, 255, 255, 0.3);
+    animation: countPop 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .countdown .num.go { color: #FF453A; }
+  @keyframes countPop {
+    0% { transform: scale(0.4); opacity: 0; }
+    20% { transform: scale(1.15); opacity: 1; }
+    80% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1.5); opacity: 0; }
+  }
+
+  /* ── Tap hint ─────────────────────────────────────── */
+  .tap-hint {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.7);
+    background: rgba(28, 28, 30, 0.68);
+    -webkit-backdrop-filter: blur(28px);
+    backdrop-filter: blur(28px);
+    border: 0.5px solid rgba(255, 255, 255, 0.1);
+    padding: 12px 22px;
+    border-radius: 100px;
+    z-index: 8;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    animation: hintBreath 2.4s ease-in-out infinite;
+  }
+  .tap-hint.show { opacity: 1; }
+  @keyframes hintBreath {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -50%) scale(1.05); }
+  }
+
+  /* ── Brand ─────────────────────────────────────── */
+  .brand {
+    position: fixed;
+    bottom: 6px; left: 50%; transform: translateX(-50%);
+    font-size: 9px; font-weight: 600;
+    letter-spacing: 0.22em;
+    color: rgba(255, 255, 255, 0.18);
+    text-transform: uppercase;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  @media (max-height: 500px) {
+    .hud { padding: 8px 12px; }
+    .pedal { width: 110px; height: 110px; }
+    .speed-ring { width: 76px; height: 76px; }
+    .speed-readout .v { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div id="game">
+  <canvas id="cv"></canvas>
+
+  <div class="hud">
+    <div class="panel">
+      <div class="stat-label">Tour</div>
+      <div class="stat-value"><span id="lap">1</span><span class="muted"> / <span id="totalLap">3</span></span></div>
+    </div>
+    <div class="panel right">
+      <div class="stat-label">Temps</div>
+      <div class="stat-value" id="time">0:00.000</div>
+    </div>
+  </div>
+
+  <div class="speed-wrap">
+    <div class="panel" style="padding: 4px;">
+      <div class="speed-ring">
+        <svg viewBox="0 0 100 100">
+          <circle class="bg" cx="50" cy="50" r="42" fill="none" stroke-width="5" stroke-linecap="round"
+                  stroke-dasharray="198" stroke-dashoffset="49.5" />
+          <circle class="fg" cx="50" cy="50" r="42" fill="none" stroke-width="5" stroke-linecap="round"
+                  stroke-dasharray="198" stroke-dashoffset="198" />
+        </svg>
+        <div class="speed-readout">
+          <span class="v" id="speed">0</span>
+          <span class="u">KM/H</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pedal" id="pedal"></div>
+
+  <div class="warning" id="warning">RALENTIR</div>
+
+  <div class="tap-hint" id="tapHint">Maintenez la pédale pour démarrer</div>
+
+  <div class="countdown" id="countdown"><span class="num" id="countNum">3</span></div>
+
+  <div class="overlay" id="start">
+    <div class="card">
+      <div class="eyebrow">Slot Car</div>
+      <div class="title">Slot Racer</div>
+      <div class="subtitle">Maintenez la pédale pour accélérer.<br>Relâchez avant les virages — ou déraillez.</div>
+      <button class="btn" id="startBtn">Démarrer</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="end">
+    <div class="card">
+      <div class="eyebrow" id="endBadge">Course terminée</div>
+      <div class="title" id="endTitle">Bravo</div>
+      <div class="subtitle" id="endSub">3 tours bouclés sans encombre</div>
+      <div class="stats-row">
+        <div class="stat-block">
+          <div class="stat-label">Total</div>
+          <div class="stat-value" id="endTotal">0:00.000</div>
+        </div>
+        <div class="stat-block">
+          <div class="stat-label">Meilleur</div>
+          <div class="stat-value accent" id="endBest">0:00.000</div>
+        </div>
+      </div>
+      <button class="btn" id="restartBtn">Recommencer</button>
+    </div>
+  </div>
+
+  <div class="brand">Slot Racer</div>
+</div>
+
+<script>
+(() => {
+  // ───────────────────── Setup ─────────────────────
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    cv.width  = Math.floor(W * DPR);
+    cv.height = Math.floor(H * DPR);
+    cv.style.width  = W + 'px';
+    cv.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    buildTrack();
+  }
+
+  // ───────────────── Track ─────────────────
+  let trackPoints = [];
+  let cumDist = [];
+  let trackLength = 0;
+  let phys = {};
+
+  function getControlPoints() {
+    const cx = W / 2, cy = H / 2;
+    const rx = Math.min(W, H * 1.1) * 0.36;
+    const ry = Math.min(H, W * 0.9) * 0.32;
+    // Stylised circuit — mix of sweepers, hairpins, and a chicane
+    const pts = [
+      [-1.05,  0.55],  // start straight (bottom-left)
+      [-0.30,  0.92],
+      [ 0.55,  0.85],
+      [ 1.05,  0.45],  // long right sweeper to entry
+      [ 1.10, -0.10],
+      [ 0.65, -0.45],  // tight right hairpin
+      [ 0.20, -0.20],  // chicane in
+      [ 0.00, -0.55],  // chicane out
+      [-0.45, -0.70],
+      [-1.00, -0.40],  // top-left sweeper
+      [-1.15,  0.05],
+    ];
+    return pts.map(p => ({ x: cx + p[0] * rx, y: cy + p[1] * ry }));
+  }
+
+  function catmullRom(p0, p1, p2, p3, t) {
+    const t2 = t * t, t3 = t2 * t;
+    return {
+      x: 0.5 * ((2*p1.x) + (-p0.x + p2.x)*t + (2*p0.x - 5*p1.x + 4*p2.x - p3.x)*t2 + (-p0.x + 3*p1.x - 3*p2.x + p3.x)*t3),
+      y: 0.5 * ((2*p1.y) + (-p0.y + p2.y)*t + (2*p0.y - 5*p1.y + 4*p2.y - p3.y)*t2 + (-p0.y + 3*p1.y - 3*p2.y + p3.y)*t3),
+    };
+  }
+
+  function buildTrack() {
+    const cps = getControlPoints();
+    const N = cps.length;
+    const samples = 70;
+    trackPoints = [];
+
+    for (let i = 0; i < N; i++) {
+      const p0 = cps[(i - 1 + N) % N];
+      const p1 = cps[i];
+      const p2 = cps[(i + 1) % N];
+      const p3 = cps[(i + 2) % N];
+      for (let j = 0; j < samples; j++) {
+        const t = j / samples;
+        trackPoints.push(catmullRom(p0, p1, p2, p3, t));
+      }
+    }
+
+    // cumulative distance
+    cumDist = [0];
+    for (let i = 1; i < trackPoints.length; i++) {
+      const dx = trackPoints[i].x - trackPoints[i-1].x;
+      const dy = trackPoints[i].y - trackPoints[i-1].y;
+      cumDist.push(cumDist[i-1] + Math.hypot(dx, dy));
+    }
+    const last = trackPoints[trackPoints.length - 1];
+    const first = trackPoints[0];
+    const closeDist = Math.hypot(first.x - last.x, first.y - last.y);
+    trackLength = cumDist[cumDist.length - 1] + closeDist;
+
+    // curvature: angle between segment going in and out, over a small span
+    const span = 6;
+    const M = trackPoints.length;
+    const raw = new Array(M);
+    for (let i = 0; i < M; i++) {
+      const a = trackPoints[(i - span + M) % M];
+      const b = trackPoints[i];
+      const c = trackPoints[(i + span) % M];
+      const v1x = b.x - a.x, v1y = b.y - a.y;
+      const v2x = c.x - b.x, v2y = c.y - b.y;
+      const cross = v1x * v2y - v1y * v2x;
+      const dot   = v1x * v2x + v1y * v2y;
+      raw[i] = Math.abs(Math.atan2(cross, dot));
+    }
+    // smoothing pass
+    for (let pass = 0; pass < 4; pass++) {
+      const tmp = raw.slice();
+      for (let i = 0; i < M; i++) {
+        raw[i] = (tmp[(i-1+M)%M] + tmp[i] + tmp[(i+1)%M]) / 3;
+      }
+    }
+    for (let i = 0; i < M; i++) trackPoints[i].curv = raw[i];
+
+    // physics scaling for screen size
+    const s = Math.min(W, H) / 700;
+    phys = {
+      MAX_SPEED:   320 * s,
+      ACCEL_RATE:  300 * s,
+      BRAKE_RATE:  280 * s,
+      FRICTION:     90 * s,
+      SAFE_BASE:   320 * s,
+      SAFE_K:      6.0,           // curvature → safe-speed coefficient
+      DERAIL_THR:  1.04,          // ratio above safe → derail risk
+    };
+  }
+
+  function getPointAtDistance(d) {
+    d = ((d % trackLength) + trackLength) % trackLength;
+    const N = trackPoints.length;
+    if (d >= cumDist[N-1]) {
+      const segLen = trackLength - cumDist[N-1];
+      const t = segLen > 0 ? (d - cumDist[N-1]) / segLen : 0;
+      return interpolate(trackPoints[N-1], trackPoints[0], t);
+    }
+    let lo = 0, hi = N - 1;
+    while (lo < hi - 1) {
+      const mid = (lo + hi) >> 1;
+      if (cumDist[mid] <= d) lo = mid; else hi = mid;
+    }
+    const segLen = cumDist[hi] - cumDist[lo];
+    const t = segLen > 0 ? (d - cumDist[lo]) / segLen : 0;
+    return interpolate(trackPoints[lo], trackPoints[hi], t);
+  }
+
+  function interpolate(a, b, t) {
+    return {
+      x: a.x + (b.x - a.x) * t,
+      y: a.y + (b.y - a.y) * t,
+      angle: Math.atan2(b.y - a.y, b.x - a.x),
+      curv: a.curv + (b.curv - a.curv) * t,
+    };
+  }
+
+  // ───────────────── Game state ─────────────────
+  const state = {
+    pos: 0,
+    speed: 0,
+    accel: false,
+    laps: 0,
+    totalLaps: 3,
+    startTime: 0,
+    lapStartTime: 0,
+    bestLap: Infinity,
+    derailed: false,
+    derailTime: 0,
+    derailX: 0, derailY: 0,
+    derailVx: 0, derailVy: 0,
+    derailRot: 0, derailRotV: 0,
+    running: false,
+    armed: false,
+    finished: false,
+    warningOn: false,
+    derailFlash: 0,
+  };
+
+  document.getElementById('totalLap').textContent = state.totalLaps;
+
+  // ───────────────── Update ─────────────────
+  let lastT = 0;
+
+  function update(dt) {
+    if (state.derailFlash > 0) state.derailFlash = Math.max(0, state.derailFlash - dt * 4);
+
+    if (state.derailed) {
+      state.derailTime += dt;
+      state.derailX += state.derailVx * dt;
+      state.derailY += state.derailVy * dt;
+      state.derailVx *= Math.pow(0.18, dt);
+      state.derailVy *= Math.pow(0.18, dt);
+      state.derailRot += state.derailRotV * dt;
+      state.derailRotV *= Math.pow(0.5, dt);
+      if (state.derailTime > 1.4) {
+        state.derailed = false;
+        state.speed = 0;
+      }
+      return;
+    }
+
+    if (!state.running || state.finished) return;
+
+    if (state.accel) {
+      state.speed += phys.ACCEL_RATE * dt;
+    } else {
+      state.speed -= phys.BRAKE_RATE * dt;
+    }
+    // air drag
+    state.speed -= phys.FRICTION * dt * (state.speed / phys.MAX_SPEED);
+    state.speed = Math.max(0, Math.min(state.speed, phys.MAX_SPEED * 1.25));
+
+    state.pos += state.speed * dt;
+
+    // lap completion
+    if (state.pos >= trackLength) {
+      state.pos -= trackLength;
+      const now = performance.now();
+      const lapTime = (now - state.lapStartTime) / 1000;
+      if (lapTime < state.bestLap) state.bestLap = lapTime;
+      state.lapStartTime = now;
+      state.laps++;
+      if (state.laps >= state.totalLaps) {
+        state.finished = true;
+        onFinish();
+      }
+    }
+
+    // derail check
+    const pt = getPointAtDistance(state.pos);
+    const safeSpeed = phys.SAFE_BASE / (1 + phys.SAFE_K * pt.curv);
+
+    state.warningOn = state.speed > safeSpeed * 0.88 && pt.curv > 0.06;
+
+    if (state.speed > safeSpeed * phys.DERAIL_THR) {
+      const excess = (state.speed - safeSpeed) / safeSpeed;
+      const prob = excess * excess * 7 * dt;
+      if (Math.random() < prob) derail(pt);
+    }
+  }
+
+  function derail(pt) {
+    state.derailed = true;
+    state.derailTime = 0;
+    state.derailX = pt.x;
+    state.derailY = pt.y;
+    const tx = Math.cos(pt.angle);
+    const ty = Math.sin(pt.angle);
+    const nx = -ty, ny = tx;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const v = Math.max(state.speed, phys.MAX_SPEED * 0.5);
+    state.derailVx = tx * v * 0.55 + nx * side * v * 0.7;
+    state.derailVy = ty * v * 0.55 + ny * side * v * 0.7;
+    state.derailRot = pt.angle;
+    state.derailRotV = side * 14 + (Math.random() - 0.5) * 6;
+    state.speed = 0;
+    state.derailFlash = 1;
+    if (navigator.vibrate) navigator.vibrate([8, 30, 50]);
+  }
+
+  // ───────────────── Render ─────────────────
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    drawBackground();
+    drawTrack();
+    if (state.derailed) {
+      drawCar(state.derailX, state.derailY, state.derailRot, true);
+    } else {
+      const pt = getPointAtDistance(state.pos);
+      drawCar(pt.x, pt.y, pt.angle, false);
+    }
+    if (state.derailFlash > 0) {
+      ctx.fillStyle = `rgba(255, 69, 58, ${state.derailFlash * 0.15})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function drawBackground() {
+    // fine grid
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.022)';
+    ctx.lineWidth = 1;
+    const grid = 56;
+    const ox = (W % grid) / 2, oy = (H % grid) / 2;
+    for (let x = ox; x < W; x += grid) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0); ctx.lineTo(x, H);
+      ctx.stroke();
+    }
+    for (let y = oy; y < H; y += grid) {
+      ctx.beginPath();
+      ctx.moveTo(0, y); ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawTrack() {
+    if (trackPoints.length === 0) return;
+    const TW = Math.max(28, Math.min(W, H) * 0.05);
+
+    // outer halo
+    drawTrackPath(TW + 8, 'rgba(255, 69, 58, 0.04)');
+
+    // outer kerb (thin red line on outside of curves) — done via dots later
+
+    // base ribbon dark
+    drawTrackPath(TW + 2, 'rgba(255, 255, 255, 0.06)');
+
+    // surface
+    drawTrackPath(TW, '#1a1a1d');
+
+    // surface highlight
+    drawTrackPath(TW - 4, '#222226');
+
+    // slot
+    drawTrackPath(1.2, 'rgba(0, 0, 0, 0.65)');
+
+    // kerbing on curves
+    drawCurveKerbs(TW);
+
+    // start/finish line
+    drawStartLine(TW);
+  }
+
+  function drawTrackPath(width, color) {
+    ctx.beginPath();
+    ctx.moveTo(trackPoints[0].x, trackPoints[0].y);
+    for (let i = 1; i < trackPoints.length; i++) {
+      ctx.lineTo(trackPoints[i].x, trackPoints[i].y);
+    }
+    ctx.closePath();
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+
+  function drawCurveKerbs(TW) {
+    const offset = TW / 2 + 2;
+    const M = trackPoints.length;
+    for (let i = 0; i < M; i += 3) {
+      const p = trackPoints[i];
+      if (p.curv < 0.05) continue;
+      const next = trackPoints[(i + 1) % M];
+      const dx = next.x - p.x, dy = next.y - p.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+
+      const intensity = Math.min((p.curv - 0.05) * 8, 1);
+      const isRed = (Math.floor(i / 3) % 2) === 0;
+      const color = isRed ? '#FF453A' : '#ffffff';
+
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.25 + intensity * 0.55;
+      // both sides
+      ctx.beginPath();
+      ctx.arc(p.x + nx * offset, p.y + ny * offset, 1.6, 0, Math.PI * 2);
+      ctx.arc(p.x - nx * offset, p.y - ny * offset, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawStartLine(TW) {
+    const p = trackPoints[0];
+    const next = trackPoints[1];
+    const dx = next.x - p.x, dy = next.y - p.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    const half = TW / 2;
+
+    ctx.save();
+    // checkered line
+    const cells = 7;
+    const cellH = 4;
+    for (let i = 0; i < cells; i++) {
+      const t = (i / (cells - 1)) - 0.5;
+      const px = p.x + nx * half * 2 * t;
+      const py = p.y + ny * half * 2 * t;
+      ctx.fillStyle = i % 2 === 0 ? '#fff' : 'rgba(0,0,0,0.5)';
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(Math.atan2(dy, dx));
+      ctx.fillRect(-cellH/2, -2.5, cellH, 5);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawCar(x, y, angle, derailed) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+
+    // shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+    ctx.beginPath();
+    ctx.ellipse(1, 2, 14, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // body
+    const carW = 24, carH = 12;
+    const r = 3.5;
+    const grad = ctx.createLinearGradient(0, -carH/2, 0, carH/2);
+    grad.addColorStop(0, '#FF6961');
+    grad.addColorStop(0.5, '#FF453A');
+    grad.addColorStop(1, '#B7000E');
+    ctx.fillStyle = grad;
+
+    ctx.beginPath();
+    ctx.moveTo(-carW/2 + r, -carH/2);
+    ctx.lineTo(carW/2 - r, -carH/2);
+    ctx.quadraticCurveTo(carW/2, -carH/2, carW/2, -carH/2 + r);
+    ctx.lineTo(carW/2, carH/2 - r);
+    ctx.quadraticCurveTo(carW/2, carH/2, carW/2 - r, carH/2);
+    ctx.lineTo(-carW/2 + r, carH/2);
+    ctx.quadraticCurveTo(-carW/2, carH/2, -carW/2, carH/2 - r);
+    ctx.lineTo(-carW/2, -carH/2 + r);
+    ctx.quadraticCurveTo(-carW/2, -carH/2, -carW/2 + r, -carH/2);
+    ctx.closePath();
+    ctx.fill();
+
+    // top highlight
+    const hi = ctx.createLinearGradient(0, -carH/2, 0, 0);
+    hi.addColorStop(0, 'rgba(255,255,255,0.32)');
+    hi.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = hi;
+    ctx.fill();
+
+    // cockpit
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+    ctx.beginPath();
+    ctx.ellipse(-1, 0, 5, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // front white tip
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.fillRect(carW/2 - 2.5, -carH/2 + 2, 1.2, carH - 4);
+
+    // wheels
+    ctx.fillStyle = '#0a0a0a';
+    ctx.fillRect(-carW/2 + 3, -carH/2 - 1.2, 4, 1.5);
+    ctx.fillRect(-carW/2 + 3,  carH/2 - 0.3, 4, 1.5);
+    ctx.fillRect( carW/2 - 7, -carH/2 - 1.2, 4, 1.5);
+    ctx.fillRect( carW/2 - 7,  carH/2 - 0.3, 4, 1.5);
+
+    ctx.restore();
+  }
+
+  // ───────────────── HUD ─────────────────
+  const $lap = document.getElementById('lap');
+  const $time = document.getElementById('time');
+  const $speed = document.getElementById('speed');
+  const $ring = document.querySelector('.speed-ring .fg');
+  const $warning = document.getElementById('warning');
+
+  function fmtTime(sec) {
+    if (!isFinite(sec) || sec < 0) return '--:--.---';
+    const m = Math.floor(sec / 60);
+    const s = sec - m * 60;
+    return `${m}:${s.toFixed(3).padStart(6, '0')}`;
+  }
+
+  function updateHUD() {
+    $lap.textContent = Math.min(state.laps + 1, state.totalLaps);
+    if (state.running && !state.finished) {
+      $time.textContent = fmtTime((performance.now() - state.startTime) / 1000);
+    }
+    const ratio = Math.min(state.speed / phys.MAX_SPEED, 1);
+    const kmh = Math.round(ratio * 240);
+    $speed.textContent = kmh;
+    // arc fills 75% of the ring (270deg)
+    $ring.setAttribute('stroke-dashoffset', String(198 - 198 * ratio * 0.75));
+    if (state.warningOn) {
+      $ring.setAttribute('stroke', '#FF453A');
+      $warning.classList.add('show', 'pulse');
+    } else {
+      $ring.setAttribute('stroke', '#fff');
+      $warning.classList.remove('show', 'pulse');
+    }
+  }
+
+  // ───────────────── Loop ─────────────────
+  function loop(t) {
+    if (!lastT) lastT = t;
+    const dt = Math.min((t - lastT) / 1000, 0.05);
+    lastT = t;
+    update(dt);
+    draw();
+    updateHUD();
+    requestAnimationFrame(loop);
+  }
+
+  // ───────────────── Engine sound ─────────────────
+  let actx = null, osc1, osc2, gain, filter;
+  function startEngine() {
+    if (actx) return;
+    try {
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+      osc1 = actx.createOscillator();
+      osc2 = actx.createOscillator();
+      filter = actx.createBiquadFilter();
+      gain = actx.createGain();
+      osc1.type = 'sawtooth';
+      osc2.type = 'square';
+      osc1.frequency.value = 60;
+      osc2.frequency.value = 30;
+      filter.type = 'lowpass';
+      filter.frequency.value = 800;
+      filter.Q.value = 4;
+      gain.gain.value = 0;
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain);
+      gain.connect(actx.destination);
+      osc1.start();
+      osc2.start();
+    } catch (e) { /* no audio */ }
+  }
+
+  function updateEngine() {
+    if (!actx || !gain) return;
+    const now = actx.currentTime;
+    const idle = !state.running || state.finished;
+    const target = idle ? 0 : (state.derailed ? 0.02 : 0.04 + 0.13 * (state.speed / phys.MAX_SPEED));
+    gain.gain.linearRampToValueAtTime(target, now + 0.08);
+    if (osc1 && osc2 && !idle) {
+      const ratio = state.speed / phys.MAX_SPEED;
+      const f = 55 + ratio * 240;
+      osc1.frequency.linearRampToValueAtTime(f, now + 0.05);
+      osc2.frequency.linearRampToValueAtTime(f * 0.5, now + 0.05);
+      filter.frequency.linearRampToValueAtTime(500 + ratio * 1800, now + 0.05);
+    }
+  }
+  setInterval(updateEngine, 80);
+
+  // ───────────────── Inputs ─────────────────
+  const pedal = document.getElementById('pedal');
+  const tapHint = document.getElementById('tapHint');
+  const countdown = document.getElementById('countdown');
+  const countNum = document.getElementById('countNum');
+
+  let inputHeld = false;
+
+  function pedalDown(e) {
+    if (e && e.cancelable) e.preventDefault();
+    inputHeld = true;
+    pedal.classList.add('active');
+    if (state.armed && !state.running && !countingDown && !state.finished) {
+      armStartCountdown();
+      return;
+    }
+    if (state.running && !state.finished) {
+      state.accel = true;
+    }
+  }
+
+  function pedalUp(e) {
+    if (e && e.cancelable) e.preventDefault();
+    inputHeld = false;
+    state.accel = false;
+    pedal.classList.remove('active');
+  }
+
+  pedal.addEventListener('mousedown', pedalDown);
+  pedal.addEventListener('mouseup', pedalUp);
+  pedal.addEventListener('mouseleave', pedalUp);
+  pedal.addEventListener('touchstart', pedalDown, { passive: false });
+  pedal.addEventListener('touchend', pedalUp, { passive: false });
+  pedal.addEventListener('touchcancel', pedalUp);
+  pedal.addEventListener('contextmenu', e => e.preventDefault());
+
+  document.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.key === 'w') {
+      pedalDown(e);
+    }
+  });
+  document.addEventListener('keyup', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.key === 'w') {
+      pedalUp(e);
+    }
+  });
+
+  // ───────────────── Game flow ─────────────────
+  const startOverlay = document.getElementById('start');
+  const endOverlay = document.getElementById('end');
+  const startBtn = document.getElementById('startBtn');
+  const restartBtn = document.getElementById('restartBtn');
+  let countingDown = false;
+
+  function armRace() {
+    state.pos = 0;
+    state.speed = 0;
+    state.laps = 0;
+    state.derailed = false;
+    state.finished = false;
+    state.running = false;
+    state.armed = true;
+    state.bestLap = Infinity;
+    state.warningOn = false;
+    startOverlay.classList.add('hidden');
+    endOverlay.classList.add('hidden');
+    tapHint.classList.add('show');
+    startEngine();
+    if (actx && actx.state === 'suspended') actx.resume();
+  }
+
+  function armStartCountdown() {
+    if (countingDown) return;
+    countingDown = true;
+    state.armed = false;
+    tapHint.classList.remove('show');
+
+    const sequence = [
+      { text: '3', delay: 0 },
+      { text: '2', delay: 800 },
+      { text: '1', delay: 1600 },
+      { text: 'GO', delay: 2400, go: true },
+    ];
+
+    sequence.forEach(step => {
+      setTimeout(() => {
+        countNum.textContent = step.text;
+        countNum.classList.toggle('go', !!step.go);
+        countdown.classList.add('show');
+        // restart animation
+        countNum.style.animation = 'none';
+        countNum.offsetHeight; // reflow
+        countNum.style.animation = '';
+      }, step.delay);
+    });
+
+    setTimeout(() => {
+      countdown.classList.remove('show');
+      countingDown = false;
+      state.running = true;
+      state.startTime = performance.now();
+      state.lapStartTime = state.startTime;
+      if (inputHeld) state.accel = true;
+    }, 3200);
+  }
+
+  function onFinish() {
+    state.running = false;
+    state.accel = false;
+    pedal.classList.remove('active');
+    const total = (performance.now() - state.startTime) / 1000;
+    document.getElementById('endTotal').textContent = fmtTime(total);
+    document.getElementById('endBest').textContent = fmtTime(state.bestLap);
+    document.getElementById('endTitle').textContent = 'Bravo';
+    document.getElementById('endSub').textContent = `${state.totalLaps} tours bouclés`;
+    setTimeout(() => endOverlay.classList.remove('hidden'), 600);
+  }
+
+  startBtn.addEventListener('click', armRace);
+  restartBtn.addEventListener('click', armRace);
+
+  // ───────────────── Init ─────────────────
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+  resize();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

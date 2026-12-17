@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Aypona Clock" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="description" content="Aypona Clock — Une horloge minimaliste et premium, inspirée d'iOS." />
+
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icons/icon-180.png" />
+  <link rel="icon" type="image/png" href="assets/icons/icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+
+  <title>Aypona Clock</title>
+</head>
+<body>
+
+  <!-- ============================================================
+       SPLASH SCREEN — Apple-style boot animation
+  ============================================================= -->
+  <div id="splash" class="splash">
+    <div class="splash-mark">
+      <svg viewBox="0 0 100 100" class="splash-ring" aria-hidden="true">
+        <circle cx="50" cy="50" r="46" />
+      </svg>
+      <div class="splash-tick"></div>
+      <div class="splash-pivot"></div>
+    </div>
+    <div class="splash-wordmark">
+      <span>AYPONA</span>
+      <span class="splash-thin">CLOCK</span>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       APP SHELL
+  ============================================================= -->
+  <main id="app" class="app" hidden>
+
+    <!-- Settings sheet (modal) -->
+    <div class="sheet-backdrop" id="settingsBackdrop"></div>
+    <section class="sheet" id="settingsSheet" aria-hidden="true">
+      <div class="sheet-grabber"></div>
+      <header class="sheet-header">
+        <h2>Réglages</h2>
+        <button class="ios-btn-text" id="closeSettings">OK</button>
+      </header>
+      <div class="sheet-body">
+
+        <h3 class="group-label">Apparence</h3>
+        <div class="ios-list">
+          <div class="ios-row">
+            <span>Thème</span>
+            <div class="seg-control" data-bind="theme">
+              <button data-value="dark" class="active">Sombre</button>
+              <button data-value="light">Clair</button>
+              <button data-value="auto">Auto</button>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="group-label">Couleur d'accent</h3>
+        <div class="accent-grid" id="accentGrid">
+          <button data-accent="aypona"  style="--c:#E3001B" aria-label="Aypona Red"></button>
+          <button data-accent="teal"    style="--c:#00B4A6" aria-label="Aypona Teal"></button>
+          <button data-accent="blue"    style="--c:#0A84FF" aria-label="iOS Blue"></button>
+          <button data-accent="purple"  style="--c:#BF5AF2" aria-label="Purple"></button>
+          <button data-accent="orange"  style="--c:#FF9F0A" aria-label="Orange"></button>
+          <button data-accent="green"   style="--c:#30D158" aria-label="Green"></button>
+        </div>
+
+        <h3 class="group-label">Format & Confort</h3>
+        <div class="ios-list">
+          <div class="ios-row">
+            <span>Format 24 h</span>
+            <label class="ios-switch">
+              <input type="checkbox" id="format24" />
+              <span class="track"><span class="thumb"></span></span>
+            </label>
+          </div>
+          <div class="ios-row">
+            <span>Retour haptique visuel</span>
+            <label class="ios-switch">
+              <input type="checkbox" id="hapticToggle" checked />
+              <span class="track"><span class="thumb"></span></span>
+            </label>
+          </div>
+        </div>
+
+        <h3 class="group-label">Statistiques</h3>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="statFocus">0</div>
+            <div class="stat-label">Sessions Focus</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="statTimer">0</div>
+            <div class="stat-label">Minuteurs lancés</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="statStop">0</div>
+            <div class="stat-label">Chronos lancés</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="statAlarms">0</div>
+            <div class="stat-label">Alarmes déclenchées</div>
+          </div>
+          <div class="stat-card span-2">
+            <div class="stat-value" id="statFocusTime">0 h 0 min</div>
+            <div class="stat-label">Temps total en Focus</div>
+          </div>
+        </div>
+
+        <button class="danger-btn" id="resetStats">Réinitialiser les statistiques</button>
+
+        <p class="footnote">
+          Aypona Clock · Scuderia El Talon Aypona<br />
+          v1.0 · Stockage local uniquement
+        </p>
+      </div>
+    </section>
+
+    <!-- ==============================
+         CLOCK VIEW
+    =============================== -->
+    <section class="view view-clock" data-view="clock">
+      <header class="view-header">
+        <button class="icon-btn" id="openSettings" aria-label="Réglages">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+        <h1 class="title-large">Horloge</h1>
+        <button class="icon-btn" id="addCity" aria-label="Ajouter une ville">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </header>
+
+      <div class="hero-clock">
+        <div class="big-time" id="bigTime">--:--</div>
+        <div class="big-date" id="bigDate">—</div>
+        <div class="big-place" id="bigPlace">—</div>
+      </div>
+
+      <div class="city-add" id="cityAdd" hidden>
+        <input type="text" id="cityInput" placeholder="Rechercher une ville…" autocomplete="off" />
+        <ul class="city-suggestions" id="citySuggestions"></ul>
+      </div>
+
+      <h3 class="group-label">Horloge mondiale</h3>
+      <ul class="city-list" id="cityList"></ul>
+    </section>
+
+    <!-- ==============================
+         ALARMS VIEW
+    =============================== -->
+    <section class="view view-alarms" data-view="alarms" hidden>
+      <header class="view-header">
+        <button class="icon-btn placeholder" aria-hidden="true"></button>
+        <h1 class="title-large">Alarmes</h1>
+        <button class="icon-btn" id="addAlarm" aria-label="Nouvelle alarme">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </header>
+
+      <div class="alarm-empty" id="alarmEmpty">
+        <svg viewBox="0 0 24 24" class="big-icon"><path d="M12 2a7 7 0 0 0-7 7v5l-2 3h18l-2-3V9a7 7 0 0 0-7-7z"/><path d="M9 19a3 3 0 0 0 6 0"/></svg>
+        <p>Aucune alarme</p>
+        <span>Touchez + pour en créer une</span>
+      </div>
+
+      <ul class="alarm-list" id="alarmList"></ul>
+    </section>
+
+    <!-- ==============================
+         STOPWATCH VIEW
+    =============================== -->
+    <section class="view view-stopwatch" data-view="stopwatch" hidden>
+      <header class="view-header center-only">
+        <h1 class="title-large">Chronomètre</h1>
+      </header>
+
+      <div class="stopwatch-display">
+        <div class="sw-time">
+          <span id="swMain">00:00.<span class="sw-ms" id="swMs">00</span></span>
+        </div>
+      </div>
+
+      <div class="sw-controls">
+        <button class="round-btn round-btn--gray" id="swLap" disabled>Tour</button>
+        <button class="round-btn round-btn--green" id="swStart">Démarrer</button>
+      </div>
+
+      <ul class="lap-list" id="lapList"></ul>
+    </section>
+
+    <!-- ==============================
+         TIMER VIEW
+    =============================== -->
+    <section class="view view-timer" data-view="timer" hidden>
+      <header class="view-header center-only">
+        <h1 class="title-large">Minuteur</h1>
+      </header>
+
+      <!-- Setup mode -->
+      <div class="timer-setup" id="timerSetup">
+        <div class="wheel-row">
+          <div class="wheel" data-unit="h"><div class="wheel-track"></div><span class="wheel-suffix">h</span></div>
+          <div class="wheel" data-unit="m"><div class="wheel-track"></div><span class="wheel-suffix">min</span></div>
+          <div class="wheel" data-unit="s"><div class="wheel-track"></div><span class="wheel-suffix">s</span></div>
+        </div>
+
+        <div class="quick-row">
+          <button class="chip" data-secs="60">1 min</button>
+          <button class="chip" data-secs="300">5 min</button>
+          <button class="chip" data-secs="600">10 min</button>
+          <button class="chip" data-secs="900">15 min</button>
+          <button class="chip" data-secs="1800">30 min</button>
+          <button class="chip" data-secs="3600">1 h</button>
+        </div>
+
+        <div class="sw-controls">
+          <button class="round-btn round-btn--gray" disabled>Annuler</button>
+          <button class="round-btn round-btn--orange" id="timerStart">Démarrer</button>
+        </div>
+      </div>
+
+      <!-- Running mode -->
+      <div class="timer-running" id="timerRunning" hidden>
+        <div class="ring-wrap">
+          <svg class="progress-ring" viewBox="0 0 220 220">
+            <circle class="ring-bg" cx="110" cy="110" r="100" />
+            <circle class="ring-fg" cx="110" cy="110" r="100" id="ringFg" />
+          </svg>
+          <div class="ring-time" id="ringTime">00:00</div>
+        </div>
+        <div class="sw-controls">
+          <button class="round-btn round-btn--gray" id="timerCancel">Annuler</button>
+          <button class="round-btn round-btn--orange" id="timerPause">Pause</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==============================
+         FOCUS VIEW
+    =============================== -->
+    <section class="view view-focus" data-view="focus" hidden>
+      <header class="view-header center-only">
+        <h1 class="title-large">Focus</h1>
+      </header>
+
+      <div class="focus-mode-pill">
+        <button data-mode="work" class="active">Travail · 25</button>
+        <button data-mode="break">Pause · 5</button>
+        <button data-mode="long">Pause longue · 15</button>
+      </div>
+
+      <div class="focus-stage">
+        <div class="focus-aura" id="focusAura"></div>
+        <div class="ring-wrap focus-ring">
+          <svg class="progress-ring" viewBox="0 0 260 260">
+            <circle class="ring-bg" cx="130" cy="130" r="120" />
+            <circle class="ring-fg" cx="130" cy="130" r="120" id="focusRing" />
+          </svg>
+          <div class="ring-time large" id="focusTime">25:00</div>
+          <div class="focus-sub" id="focusSub">Prêt pour une session ?</div>
+        </div>
+      </div>
+
+      <div class="ambient-row">
+        <button class="amb-btn" data-amb="off">
+          <svg viewBox="0 0 24 24"><path d="M5 9v6h4l5 4V5L9 9H5z"/><path d="M16 8l4 8M20 8l-4 8"/></svg>
+          <span>Aucun</span>
+        </button>
+        <button class="amb-btn" data-amb="rain">
+          <svg viewBox="0 0 24 24"><path d="M7 14a4 4 0 1 1 1-7.9A6 6 0 0 1 19 12"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></svg>
+          <span>Pluie</span>
+        </button>
+        <button class="amb-btn" data-amb="cafe">
+          <svg viewBox="0 0 24 24"><path d="M4 8h13v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8z"/><path d="M17 10h2a2 2 0 0 1 0 4h-2"/><path d="M8 4c0 1 1 1 1 2M12 4c0 1 1 1 1 2"/></svg>
+          <span>Café</span>
+        </button>
+        <button class="amb-btn" data-amb="white">
+          <svg viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 6v12M15 9v6M19 11v2"/></svg>
+          <span>Bruit blanc</span>
+        </button>
+      </div>
+
+      <div class="sw-controls">
+        <button class="round-btn round-btn--gray" id="focusReset">Réinit.</button>
+        <button class="round-btn round-btn--accent" id="focusStart">Démarrer</button>
+      </div>
+    </section>
+
+    <!-- ==============================
+         TAB BAR
+    =============================== -->
+    <nav class="tabbar" role="tablist">
+      <button class="tab active" data-target="clock" role="tab" aria-selected="true">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span>Horloge</span>
+      </button>
+      <button class="tab" data-target="alarms" role="tab">
+        <svg viewBox="0 0 24 24"><path d="M12 4a6 6 0 0 0-6 6v4l-2 2h16l-2-2v-4a6 6 0 0 0-6-6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+        <span>Alarmes</span>
+      </button>
+      <button class="tab" data-target="stopwatch" role="tab">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13V9M9 3h6M19 6l1 1"/></svg>
+        <span>Chrono</span>
+      </button>
+      <button class="tab" data-target="timer" role="tab">
+        <svg viewBox="0 0 24 24"><path d="M5 21h14M7 3h10M9 3v3a3 3 0 0 0 6 0V3M9 21v-3a3 3 0 0 1 6 0v3"/></svg>
+        <span>Minuteur</span>
+      </button>
+      <button class="tab" data-target="focus" role="tab">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+        <span>Focus</span>
+      </button>
+    </nav>
+
+    <!-- Toast / haptic feedback -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  </main>
+
+  <!-- Alarm modal -->
+  <div class="sheet-backdrop" id="alarmBackdrop"></div>
+  <section class="sheet" id="alarmSheet" aria-hidden="true">
+    <div class="sheet-grabber"></div>
+    <header class="sheet-header">
+      <button class="ios-btn-text" id="alarmCancel">Annuler</button>
+      <h2 id="alarmSheetTitle">Nouvelle alarme</h2>
+      <button class="ios-btn-text strong" id="alarmSave">Enregistrer</button>
+    </header>
+    <div class="sheet-body">
+      <div class="time-picker">
+        <input type="number" id="alarmHour" min="0" max="23" maxlength="2" inputmode="numeric" />
+        <span>:</span>
+        <input type="number" id="alarmMinute" min="0" max="59" maxlength="2" inputmode="numeric" />
+      </div>
+
+      <div class="ios-list">
+        <div class="ios-row column">
+          <span class="row-label">Nom</span>
+          <input type="text" id="alarmName" class="ghost-input" placeholder="Alarme" />
+        </div>
+
+        <div class="ios-row column">
+          <span class="row-label">Répéter</span>
+          <div class="day-row" id="alarmDays">
+            <button data-day="1">L</button>
+            <button data-day="2">M</button>
+            <button data-day="3">M</button>
+            <button data-day="4">J</button>
+            <button data-day="5">V</button>
+            <button data-day="6">S</button>
+            <button data-day="0">D</button>
+          </div>
+        </div>
+
+        <div class="ios-row column">
+          <span class="row-label">Sonnerie</span>
+          <div class="seg-control wide" id="alarmSound">
+            <button data-value="chime" class="active">Carillon</button>
+            <button data-value="beep">Bip</button>
+            <button data-value="bell">Cloche</button>
+          </div>
+        </div>
+      </div>
+
+      <button class="danger-btn" id="alarmDelete" hidden>Supprimer cette alarme</button>
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>

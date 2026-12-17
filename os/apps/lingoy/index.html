@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Lingoy · langues × IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --amber:#F0B43B; --ink:#0A0A0D; --paper:#F4F1EA; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family:'Manrope',sans-serif; color:var(--paper); min-height:100vh;
+    background:
+      radial-gradient(1100px 600px at 75% -10%, rgba(240,180,59,0.13), transparent 60%),
+      radial-gradient(900px 500px at 5% 110%, rgba(80,150,255,0.10), transparent 55%),
+      var(--ink);
+  }
+  .serif { font-family:'Fraunces',serif; }
+  .glass { background:rgba(255,255,255,0.045); border:1px solid rgba(255,255,255,0.09); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); }
+  .shell { max-width:560px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; }
+  .fade { animation:fade .45s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes fade { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+  @keyframes spin { to { transform:rotate(360deg) } }
+  .spin { animation:spin 1s linear infinite; }
+  input { font-family:inherit; }
+  button { font-family:inherit; cursor:pointer; }
+  .scroll::-webkit-scrollbar { width:6px; height:6px; }
+  .scroll::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.12); border-radius:99px; }
+
+  /* flip card */
+  .flip { perspective:1200px; height:132px; cursor:pointer; }
+  .flip-in { transition:transform .55s cubic-bezier(.2,.8,.2,1); transform-style:preserve-3d; position:relative; height:100%; }
+  .flip.flipped .flip-in { transform:rotateY(180deg); }
+  .face { position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; border-radius:18px; padding:18px; display:flex; flex-direction:column; justify-content:center; }
+  .back { transform:rotateY(180deg); background:rgba(240,180,59,0.1); border:1px solid rgba(240,180,59,0.3); backdrop-filter:blur(18px); }
+
+  .btn-amber { background:var(--amber); color:var(--ink); border:none; }
+  .chip { flex-shrink:0; padding:8px 15px; border-radius:99px; font-size:13px; font-weight:600; border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.04); color:rgba(244,241,234,0.75); }
+  .chip.on { border:1.5px solid var(--amber); background:rgba(240,180,59,0.14); color:var(--amber); }
+</style>
+</head>
+<body>
+<div class="shell" id="app"></div>
+
+<script>
+const LANGS = [
+  {code:"Anglais",flag:"🇬🇧"},{code:"Espagnol",flag:"🇪🇸"},{code:"Italien",flag:"🇮🇹"},{code:"Allemand",flag:"🇩🇪"},
+  {code:"Portugais",flag:"🇵🇹"},{code:"Japonais",flag:"🇯🇵"},{code:"Coréen",flag:"🇰🇷"},{code:"Néerlandais",flag:"🇳🇱"},
+];
+const LEVELS = ["Débutant","Intermédiaire","Avancé"];
+const THEMES = ["Voyage","Restaurant","Travail","Famille","Sport","Technologie","Émotions","Nature"];
+const SUGGESTIONS = ["Le passé","Les articles","Poser une question","Les nombres","Verbes irréguliers"];
+
+const state = {
+  lang:null, level:"Débutant", tab:"dialogue",
+  chat:[], chatStarted:false,
+  vocab:{theme:null, cards:[], loading:false},
+  lesson:{topic:"", data:null, loading:false},
+};
+const app = document.getElementById("app");
+const esc = s => (s==null?"":String(s)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- API ---------- */
+async function ai({system, messages, json, max_tokens}) {
+  const r = await fetch("/.netlify/functions/lingoy-groq", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({system, messages, json, max_tokens}),
+  });
+  const d = await r.json();
+  if (!r.ok || d.error) throw new Error(d.error || "Erreur réseau");
+  return d.text;
+}
+const parseJSON = t => JSON.parse(t.replace(/```json|```/g,"").trim());
+
+/* ---------- ROUTER ---------- */
+function render() {
+  if (!state.lang || !state.started) renderSetup();
+  else renderApp();
+}
+
+/* ---------- SETUP ---------- */
+function renderSetup() {
+  app.innerHTML = `
+  <div class="fade" style="flex:1;padding:48px 22px;display:flex;flex-direction:column">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:38px;height:38px;border-radius:12px;background:var(--amber);display:grid;place-items:center;font-size:20px">🌍</div>
+      <span style="font-size:13px;letter-spacing:3px;text-transform:uppercase;color:rgba(244,241,234,0.55)">Lingoy</span>
+    </div>
+    <h1 class="serif" style="font-size:44px;line-height:1.02;font-weight:600;margin:18px 0 8px">
+      Apprends une langue<br><span style="color:var(--amber);font-style:italic">en parlant</span>, pas en révisant.
+    </h1>
+    <p style="color:rgba(244,241,234,0.6);font-size:15px;line-height:1.5;margin-bottom:30px">
+      Conversations, vocabulaire et leçons générés par IA, adaptés à ton niveau.
+    </p>
+
+    <label style="font-size:13px;text-transform:uppercase;letter-spacing:1.5px;color:rgba(244,241,234,0.45)">Je veux apprendre</label>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0 26px" id="langGrid">
+      ${LANGS.map(l=>`
+        <button data-lang="${l.code}" class="langBtn glass" style="border-radius:16px;padding:14px 4px;text-align:center;transition:all .2s;${state.lang?.code===l.code?`border:1.5px solid var(--amber);background:rgba(240,180,59,0.12)`:""}">
+          <div style="font-size:26px">${l.flag}</div>
+          <div style="font-size:11px;margin-top:5px;color:rgba(244,241,234,0.8)">${l.code}</div>
+        </button>`).join("")}
+    </div>
+
+    <label style="font-size:13px;text-transform:uppercase;letter-spacing:1.5px;color:rgba(244,241,234,0.45)">Mon niveau</label>
+    <div style="display:flex;gap:10px;margin:12px 0 auto" id="lvlRow">
+      ${LEVELS.map(lv=>`
+        <button data-lvl="${lv}" class="lvlBtn glass" style="flex:1;border-radius:14px;padding:12px 0;font-size:14px;font-weight:600;transition:all .2s;${state.level===lv?`border:1.5px solid var(--amber);background:rgba(240,180,59,0.12);color:var(--amber)`:`color:rgba(244,241,234,0.8)`}">${lv}</button>`).join("")}
+    </div>
+
+    <button id="startBtn" style="margin-top:28px;padding:17px;border-radius:16px;border:none;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s;${state.lang?"background:var(--amber);color:var(--ink)":"background:rgba(255,255,255,0.08);color:rgba(244,241,234,0.35);cursor:not-allowed"}">
+      Commencer ✦
+    </button>
+  </div>`;
+
+  app.querySelectorAll(".langBtn").forEach(b=>b.onclick=()=>{ state.lang = LANGS.find(l=>l.code===b.dataset.lang); renderSetup(); });
+  app.querySelectorAll(".lvlBtn").forEach(b=>b.onclick=()=>{ state.level=b.dataset.lvl; renderSetup(); });
+  app.querySelector("#startBtn").onclick=()=>{ if(state.lang){ state.started=true; state.tab="dialogue"; render(); } };
+}
+
+/* ---------- APP SHELL ---------- */
+function renderApp() {
+  const TABS = [
+    {id:"dialogue",label:"Dialogue",icon:"💬"},
+    {id:"vocab",label:"Vocabulaire",icon:"📖"},
+    {id:"lecon",label:"Leçon",icon:"🎓"},
+  ];
+  app.innerHTML = `
+    <header style="padding:16px 18px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(255,255,255,0.07);position:sticky;top:0;z-index:5;backdrop-filter:blur(12px);background:rgba(10,10,13,0.6)">
+      <button id="backBtn" style="background:none;border:none;color:rgba(244,241,234,0.6);font-size:24px;line-height:1">‹</button>
+      <div style="font-size:22px">${state.lang.flag}</div>
+      <div style="flex:1">
+        <div style="font-weight:700;font-size:15px">${state.lang.code}</div>
+        <div style="font-size:12px;color:rgba(244,241,234,0.5)">${state.level}</div>
+      </div>
+      <span class="serif" style="color:var(--amber);font-style:italic;font-size:20px">Lingoy</span>
+    </header>
+    <main id="main" style="flex:1;display:flex;flex-direction:column;overflow:hidden"></main>
+    <nav style="display:flex;border-top:1px solid rgba(255,255,255,0.07);padding:8px 12px 16px;background:rgba(10,10,13,0.7);backdrop-filter:blur(12px)">
+      ${TABS.map(t=>`
+        <button data-tab="${t.id}" class="tabBtn" style="flex:1;background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;color:${state.tab===t.id?"var(--amber)":"rgba(244,241,234,0.45)"}">
+          <span style="font-size:20px;filter:${state.tab===t.id?"none":"grayscale(1) opacity(0.6)"}">${t.icon}</span>
+          <span style="font-size:11px;font-weight:${state.tab===t.id?700:500}">${t.label}</span>
+        </button>`).join("")}
+    </nav>`;
+
+  app.querySelector("#backBtn").onclick=()=>{ state.started=false; render(); };
+  app.querySelectorAll(".tabBtn").forEach(b=>b.onclick=()=>{ state.tab=b.dataset.tab; renderApp(); });
+
+  if (state.tab==="dialogue") renderDialogue();
+  else if (state.tab==="vocab") renderVocab();
+  else renderLecon();
+}
+
+/* ---------- DIALOGUE ---------- */
+function dialogueSystem(){
+  return `Tu es un tuteur de langue chaleureux et patient. L'élève parle français et apprend ${state.lang.code} (niveau ${state.level}).
+Règles:
+- Réponds TOUJOURS en ${state.lang.code}, avec des phrases courtes adaptées au niveau ${state.level}.
+- Termine souvent par une question simple pour relancer la conversation.
+- Si le dernier message de l'élève contient une erreur, signale-la brièvement et gentiment.
+Réponds en JSON uniquement: {"reply":"ta réponse en ${state.lang.code}","translation":"traduction française de reply","correction":"courte note en français sur une erreur, sinon null"}`;
+}
+
+function renderDialogue(){
+  const main = document.getElementById("main");
+  main.innerHTML = `
+    <div id="chatScroll" class="scroll" style="flex:1;overflow-y:auto;padding:18px 16px;display:flex;flex-direction:column;gap:14px"></div>
+    <div style="padding:10px 14px 14px;border-top:1px solid rgba(255,255,255,0.07);display:flex;gap:9px">
+      <input id="chatInput" placeholder="Écris en ${state.lang.code}…" class="glass" style="flex:1;border-radius:14px;padding:13px 16px;color:var(--paper);font-size:15px;outline:none;border:1px solid rgba(255,255,255,0.1)">
+      <button id="sendBtn" class="btn-amber" style="width:50px;border-radius:14px;display:grid;place-items:center;font-size:18px">➤</button>
+    </div>`;
+
+  const scroll = document.getElementById("chatScroll");
+  state.chat.forEach((m,i)=>scroll.appendChild(msgNode(m,i)));
+  scroll.scrollTop = scroll.scrollHeight;
+
+  const input = document.getElementById("chatInput");
+  const go = ()=>{ const v=input.value.trim(); if(v){ input.value=""; sendChat(v); } };
+  document.getElementById("sendBtn").onclick=go;
+  input.onkeydown=e=>{ if(e.key==="Enter") go(); };
+
+  if (!state.chatStarted){
+    state.chatStarted = true;
+    sendChat("(L'élève vient de commencer la session. Salue-le et lance la conversation.)", true);
+  }
+}
+
+function msgNode(m,i){
+  const d = document.createElement("div");
+  d.className="fade";
+  if (m.role==="user"){
+    d.style.cssText="align-self:flex-end;max-width:82%;background:var(--amber);color:var(--ink);padding:11px 15px;border-radius:18px 18px 4px 18px;font-size:15px;font-weight:500";
+    d.textContent = m.text;
+  } else {
+    d.style.cssText="align-self:flex-start;max-width:88%";
+    d.innerHTML = `
+      <div class="glass" style="padding:12px 15px;border-radius:18px 18px 18px 4px">
+        <div style="font-size:15.5px;line-height:1.45">${esc(m.reply)}</div>
+        <div class="tr" style="display:${m.show?"block":"none"};font-size:13.5px;color:rgba(244,241,234,0.55);margin-top:7px;font-style:italic;border-top:1px solid rgba(255,255,255,0.08);padding-top:7px">${esc(m.translation)}</div>
+        <button class="trBtn" data-i="${i}" style="margin-top:6px;background:none;border:none;color:var(--amber);font-size:12px;padding:0">${m.show?"◓ Masquer":"◑ Traduction"}</button>
+      </div>
+      ${m.correction?`<div class="fade" style="margin-top:7px;display:flex;gap:7px;align-items:flex-start;background:rgba(240,180,59,0.1);border:1px solid rgba(240,180,59,0.25);border-radius:12px;padding:8px 11px;font-size:13px;color:#F0C97B">💡 <span>${esc(m.correction)}</span></div>`:""}`;
+    d.querySelector(".trBtn").onclick=(e)=>{
+      const idx=+e.target.dataset.i; state.chat[idx].show=!state.chat[idx].show;
+      const tr=d.querySelector(".tr"); tr.style.display=state.chat[idx].show?"block":"none";
+      e.target.textContent=state.chat[idx].show?"◓ Masquer":"◑ Traduction";
+    };
+  }
+  return d;
+}
+
+let typingEl=null;
+function setTyping(on){
+  const scroll=document.getElementById("chatScroll"); if(!scroll) return;
+  if(on){
+    typingEl=document.createElement("div");
+    typingEl.className="glass fade";
+    typingEl.style.cssText="align-self:flex-start;padding:12px 16px;border-radius:16px;color:rgba(244,241,234,0.6);font-size:14px;display:flex;gap:8px;align-items:center";
+    typingEl.innerHTML=`<span class="spin" style="display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,0.25);border-top-color:var(--amber);border-radius:50%"></span> en train d'écrire…`;
+    scroll.appendChild(typingEl); scroll.scrollTop=scroll.scrollHeight;
+  } else if(typingEl){ typingEl.remove(); typingEl=null; }
+}
+
+async function sendChat(text, hidden=false){
+  const scroll=document.getElementById("chatScroll");
+  const history = state.chat.map(m=>({role:m.role, content:m.role==="user"?m.text:m.reply}));
+  history.push({role:"user", content:text});
+  if(!hidden){ const m={role:"user",text}; state.chat.push(m); scroll.appendChild(msgNode(m,state.chat.length-1)); }
+  scroll.scrollTop=scroll.scrollHeight;
+  setTyping(true);
+  try{
+    const raw=await ai({system:dialogueSystem(), messages:history, json:true, max_tokens:700});
+    const j=parseJSON(raw);
+    setTyping(false);
+    const m={role:"assistant",reply:j.reply,translation:j.translation,correction:j.correction&&j.correction!=="null"?j.correction:null,show:false};
+    state.chat.push(m); scroll.appendChild(msgNode(m,state.chat.length-1));
+  }catch(e){
+    setTyping(false);
+    const m={role:"assistant",reply:"…",translation:"Erreur : "+e.message,correction:null,show:true};
+    state.chat.push(m); scroll.appendChild(msgNode(m,state.chat.length-1));
+  }
+  scroll.scrollTop=scroll.scrollHeight;
+}
+
+/* ---------- VOCAB ---------- */
+function renderVocab(){
+  const main=document.getElementById("main");
+  main.innerHTML=`
+    <div class="scroll" style="flex:1;overflow-y:auto;padding:18px 16px">
+      <h2 class="serif" style="font-size:26px;font-weight:600;margin-bottom:4px">Vocabulaire</h2>
+      <p style="color:rgba(244,241,234,0.55);font-size:14px;margin-bottom:16px">Choisis un thème, touche une carte pour la retourner.</p>
+      <div class="scroll" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:14px;margin-bottom:6px">
+        ${THEMES.map(t=>`<button class="themeBtn chip ${state.vocab.theme===t?"on":""}" data-t="${t}">${t}</button>`).join("")}
+      </div>
+      <div id="vocabBody"></div>
+    </div>`;
+  main.querySelectorAll(".themeBtn").forEach(b=>b.onclick=()=>genVocab(b.dataset.t));
+  drawVocabBody();
+}
+
+function drawVocabBody(){
+  const body=document.getElementById("vocabBody"); if(!body) return;
+  if(state.vocab.loading){ body.innerHTML=`<div style="display:grid;place-items:center;padding:50px"><span class="spin" style="display:inline-block;width:26px;height:26px;border:3px solid rgba(255,255,255,0.2);border-top-color:var(--amber);border-radius:50%"></span></div>`; return; }
+  if(!state.vocab.cards.length){ body.innerHTML=`<div style="text-align:center;padding:40px 0;color:rgba(244,241,234,0.4)"><div style="font-size:34px;margin-bottom:10px">📖</div><p>Sélectionne un thème pour générer tes cartes.</p></div>`; return; }
+  body.innerHTML=`<div style="display:grid;gap:12px;margin-top:4px">${state.vocab.cards.map((c,i)=>`
+    <div class="flip card fade" data-i="${i}" style="animation-delay:${i*0.05}s">
+      <div class="flip-in">
+        <div class="face glass">
+          <div class="serif" style="font-size:24px;font-weight:600">${esc(c.word)}</div>
+          <div style="font-size:13px;color:var(--amber);margin-top:4px">↻ retourner</div>
+        </div>
+        <div class="face back">
+          <div style="font-size:18px;font-weight:700;color:var(--amber)">${esc(c.translation)}</div>
+          <div style="font-size:13.5px;margin-top:8px;color:rgba(244,241,234,0.9)">${esc(c.example)}</div>
+          <div style="font-size:12.5px;margin-top:3px;color:rgba(244,241,234,0.5);font-style:italic">${esc(c.exampleTranslation)}</div>
+        </div>
+      </div>
+    </div>`).join("")}</div>`;
+  body.querySelectorAll(".card").forEach(el=>el.onclick=()=>el.classList.toggle("flipped"));
+}
+
+async function genVocab(t){
+  state.vocab.theme=t; state.vocab.loading=true; state.vocab.cards=[];
+  renderVocab();
+  const system=`Tu es un générateur de vocabulaire. Réponds en JSON uniquement.`;
+  const prompt=`Génère 6 mots ou expressions utiles en ${state.lang.code} (niveau ${state.level}) sur le thème "${t}".
+Réponds en JSON: {"cards":[{"word":"mot en ${state.lang.code}","translation":"traduction française","example":"phrase exemple en ${state.lang.code}","exampleTranslation":"traduction française"}]}`;
+  try{
+    const raw=await ai({system, messages:[{role:"user",content:prompt}], json:true, max_tokens:1500});
+    state.vocab.cards=parseJSON(raw).cards||[];
+  }catch(e){ state.vocab.cards=[]; }
+  state.vocab.loading=false;
+  if(state.tab==="vocab"){ drawVocabBody(); }
+}
+
+/* ---------- LECON ---------- */
+function renderLecon(){
+  const main=document.getElementById("main");
+  main.innerHTML=`
+    <div class="scroll" style="flex:1;overflow-y:auto;padding:18px 16px">
+      <h2 class="serif" style="font-size:26px;font-weight:600;margin-bottom:4px">Leçon express</h2>
+      <p style="color:rgba(244,241,234,0.55);font-size:14px;margin-bottom:16px">Demande n'importe quel point de grammaire ou de vocabulaire.</p>
+      <div style="display:flex;gap:9px;margin-bottom:14px">
+        <input id="topicInput" placeholder="Ex : la conjugaison du futur" class="glass" style="flex:1;border-radius:14px;padding:13px 16px;color:var(--paper);font-size:15px;outline:none;border:1px solid rgba(255,255,255,0.1)" value="${esc(state.lesson.topic)}">
+        <button id="genBtn" class="btn-amber" style="width:50px;border-radius:14px;display:grid;place-items:center;font-size:18px">✦</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px">
+        ${SUGGESTIONS.map(s=>`<button class="sg chip" data-s="${s}">${s}</button>`).join("")}
+      </div>
+      <div id="lessonBody"></div>
+    </div>`;
+  const input=main.querySelector("#topicInput");
+  const go=()=>{ const v=input.value.trim(); if(v) genLesson(v); };
+  main.querySelector("#genBtn").onclick=go;
+  input.onkeydown=e=>{ if(e.key==="Enter") go(); };
+  main.querySelectorAll(".sg").forEach(b=>b.onclick=()=>{ input.value=b.dataset.s; genLesson(b.dataset.s); });
+  drawLessonBody();
+}
+
+function drawLessonBody(){
+  const body=document.getElementById("lessonBody"); if(!body) return;
+  if(state.lesson.loading){ body.innerHTML=`<div style="display:grid;place-items:center;padding:50px"><span class="spin" style="display:inline-block;width:26px;height:26px;border:3px solid rgba(255,255,255,0.2);border-top-color:var(--amber);border-radius:50%"></span></div>`; return; }
+  const L=state.lesson.data; if(!L){ body.innerHTML=""; return; }
+  body.innerHTML=`<div class="glass fade" style="border-radius:20px;padding:20px">
+    <h3 class="serif" style="font-size:22px;font-weight:600;color:var(--amber);margin-bottom:10px">${esc(L.title)}</h3>
+    <p style="font-size:14.5px;line-height:1.55;color:rgba(244,241,234,0.88);margin-bottom:16px">${esc(L.explanation)}</p>
+    <div style="display:grid;gap:9px">
+      ${(L.examples||[]).map(ex=>`<div style="border-left:2px solid var(--amber);padding-left:12px">
+        <div style="font-size:15px;font-weight:600">${esc(ex.target)}</div>
+        <div style="font-size:13px;color:rgba(244,241,234,0.55);font-style:italic">${esc(ex.fr)}</div>
+      </div>`).join("")}
+    </div>
+  </div>`;
+}
+
+async function genLesson(t){
+  state.lesson.topic=t; state.lesson.loading=true; state.lesson.data=null;
+  drawLessonBody();
+  const system=`Tu es professeur de ${state.lang.code}. Réponds en JSON uniquement.`;
+  const prompt=`Explique en FRANÇAIS, de façon claire et concise pour un niveau ${state.level}, ce point de ${state.lang.code}: "${t}".
+Réponds en JSON: {"title":"titre court","explanation":"explication en français en prose simple (2-4 phrases, sans markdown)","examples":[{"target":"exemple en ${state.lang.code}","fr":"traduction française"}]}. Donne 3 exemples.`;
+  try{
+    const raw=await ai({system, messages:[{role:"user",content:prompt}], json:true, max_tokens:1200});
+    state.lesson.data=parseJSON(raw);
+  }catch(e){ state.lesson.data={title:"Erreur",explanation:e.message,examples:[]}; }
+  state.lesson.loading=false;
+  if(state.tab==="lecon") drawLessonBody();
+}
+
+/* ---------- BOOT ---------- */
+render();
+</script>
+</body>
+</html>

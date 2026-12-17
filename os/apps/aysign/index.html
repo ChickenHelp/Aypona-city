@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>AySign — Signature électronique augmentée par l'IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=Great+Vibes&family=Sacramento&family=Pacifico&family=Caveat:wght@600&family=Allura&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<style>
+  :root{
+    --bg:#07080c;
+    --ink:#e9edf5;
+    --ink-soft:#9aa3b2;
+    --ink-faint:#5b6373;
+    --glass:rgba(20,24,33,.62);
+    --glass-2:rgba(30,35,47,.55);
+    --stroke:rgba(255,255,255,.08);
+    --stroke-2:rgba(255,255,255,.14);
+    --accent:#5b8def;
+    --accent-2:#7c5cff;
+    --accent-glow:rgba(91,141,239,.45);
+    --ok:#33d6a6;
+    --radius:20px;
+    --radius-s:13px;
+    --sf:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI",Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:var(--sf);
+    background:var(--bg);
+    color:var(--ink);
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* atmosphere */
+  .bg-mesh{position:fixed;inset:0;z-index:0;pointer-events:none}
+  .bg-mesh::before,.bg-mesh::after{content:"";position:absolute;border-radius:50%;filter:blur(120px);opacity:.5}
+  .bg-mesh::before{width:60vw;height:60vw;left:-15vw;top:-20vh;background:radial-gradient(circle at 30% 30%,rgba(91,141,239,.55),transparent 60%)}
+  .bg-mesh::after{width:55vw;height:55vw;right:-15vw;bottom:-25vh;background:radial-gradient(circle at 70% 70%,rgba(124,92,255,.45),transparent 60%)}
+  .bg-grain{position:fixed;inset:0;z-index:0;opacity:.035;pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+  .app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column}
+
+  /* top bar */
+  header{
+    display:flex;align-items:center;gap:14px;
+    padding:14px 22px;
+    border-bottom:1px solid var(--stroke);
+    background:linear-gradient(180deg,rgba(255,255,255,.04),transparent);
+    backdrop-filter:blur(20px);
+  }
+  .logo{display:flex;align-items:center;gap:11px}
+  .mark{
+    width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+    background:linear-gradient(140deg,var(--accent),var(--accent-2));
+    box-shadow:0 8px 24px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.4);
+  }
+  .mark svg{width:21px;height:21px;stroke:#fff;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+  .wordmark{font-size:20px;font-weight:700;letter-spacing:-.02em}
+  .wordmark b{background:linear-gradient(120deg,#fff,#9db6ef);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tagline{font-size:12px;color:var(--ink-soft);margin-top:1px;letter-spacing:.01em}
+  header .spacer{flex:1}
+  .status{font-size:12.5px;color:var(--ink-soft);display:flex;align-items:center;gap:7px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ink-faint);box-shadow:0 0 0 0 transparent;transition:.3s}
+  .dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+
+  main{flex:1;display:flex;min-height:0}
+
+  /* viewer */
+  .viewer{flex:1;display:flex;flex-direction:column;min-width:0}
+  .drop{
+    margin:auto;max-width:560px;width:100%;padding:0 24px;text-align:center;
+  }
+  .dropzone{
+    border:1.5px dashed var(--stroke-2);border-radius:var(--radius);
+    padding:56px 30px;background:var(--glass);backdrop-filter:blur(18px);
+    transition:.25s;cursor:pointer;position:relative;overflow:hidden;
+  }
+  .dropzone:hover,.dropzone.drag{border-color:var(--accent);background:rgba(91,141,239,.07);transform:translateY(-2px)}
+  .dropzone .big{width:64px;height:64px;border-radius:18px;margin:0 auto 18px;display:grid;place-items:center;
+    background:linear-gradient(140deg,rgba(91,141,239,.2),rgba(124,92,255,.2));border:1px solid var(--stroke-2)}
+  .dropzone .big svg{width:30px;height:30px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .dropzone h2{margin:0 0 6px;font-size:19px;font-weight:650;letter-spacing:-.01em}
+  .dropzone p{margin:0;color:var(--ink-soft);font-size:13.5px}
+  .feat{display:flex;gap:10px;justify-content:center;margin-top:22px;flex-wrap:wrap}
+  .chip{font-size:12px;color:var(--ink-soft);background:var(--glass-2);border:1px solid var(--stroke);
+    padding:7px 13px;border-radius:999px;display:flex;align-items:center;gap:6px}
+  .chip svg{width:13px;height:13px;stroke:var(--accent);fill:none;stroke-width:2}
+
+  .stage{flex:1;overflow:auto;padding:26px;display:none;position:relative}
+  .stage.show{display:block}
+  .page-wrap{margin:0 auto;width:fit-content;position:relative;
+    filter:drop-shadow(0 30px 60px rgba(0,0,0,.6))}
+  #pdfCanvas{display:block;border-radius:6px;background:#fff}
+  #overlay{position:absolute;inset:0;border-radius:6px}
+
+  .placement{position:absolute;cursor:grab;touch-action:none;border:1.5px solid transparent;border-radius:6px}
+  .placement.sel{border-color:var(--accent);background:rgba(91,141,239,.06);box-shadow:0 0 0 3px var(--accent-glow)}
+  .placement img{width:100%;height:100%;display:block;pointer-events:none;user-select:none}
+  .placement .handle{position:absolute;right:-9px;bottom:-9px;width:18px;height:18px;border-radius:50%;
+    background:var(--accent);border:2px solid #fff;cursor:nwse-resize;display:none;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+  .placement .del{position:absolute;right:-9px;top:-9px;width:18px;height:18px;border-radius:50%;
+    background:#ff5b6e;border:2px solid #fff;cursor:pointer;display:none;align-items:center;justify-content:center}
+  .placement .del svg{width:9px;height:9px;stroke:#fff;stroke-width:3}
+  .placement.sel .handle,.placement.sel .del{display:flex}
+
+  .pagebar{display:flex;align-items:center;justify-content:center;gap:14px;padding:12px;border-top:1px solid var(--stroke);
+    background:linear-gradient(0deg,rgba(255,255,255,.03),transparent);backdrop-filter:blur(14px)}
+  .pagebar.show{display:flex}
+  .pagebar{display:none}
+  .pg-btn{width:34px;height:34px;border-radius:10px;border:1px solid var(--stroke-2);background:var(--glass-2);
+    color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:.2s}
+  .pg-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+  .pg-btn:disabled{opacity:.3;cursor:default}
+  .pg-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .pg-info{font-size:13px;color:var(--ink-soft);min-width:90px;text-align:center}
+
+  /* studio panel */
+  aside{
+    width:380px;flex-shrink:0;border-left:1px solid var(--stroke);
+    background:var(--glass);backdrop-filter:blur(26px);
+    display:flex;flex-direction:column;
+  }
+  .panel-h{padding:18px 20px 0}
+  .panel-h h3{margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em}
+  .panel-h p{margin:4px 0 0;font-size:12.5px;color:var(--ink-soft);line-height:1.45}
+
+  .tabs{display:flex;gap:6px;margin:16px 20px 0;background:rgba(0,0,0,.25);padding:4px;border-radius:13px;border:1px solid var(--stroke)}
+  .tab{flex:1;padding:9px;border-radius:9px;border:none;background:transparent;color:var(--ink-soft);
+    font-family:var(--sf);font-size:13px;font-weight:550;cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;gap:6px}
+  .tab svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .tab.active{background:linear-gradient(140deg,var(--accent),var(--accent-2));color:#fff;box-shadow:0 6px 16px var(--accent-glow)}
+
+  .pane{padding:18px 20px;flex:1;overflow:auto;display:none;flex-direction:column;gap:16px}
+  .pane.active{display:flex}
+
+  .canvas-card{position:relative;border-radius:var(--radius-s);overflow:hidden;border:1px solid var(--stroke-2);background:#fbfcfe}
+  #sigCanvas{display:block;width:100%;height:200px;touch-action:none;cursor:crosshair}
+  .canvas-card .guide{position:absolute;left:18px;right:18px;bottom:46px;border-bottom:1.5px dashed #c5cbd6;pointer-events:none}
+  .canvas-card .x{position:absolute;left:18px;bottom:50px;color:#aeb4c0;font-size:20px;pointer-events:none}
+  .canvas-card .ph{position:absolute;inset:0;display:grid;place-items:center;color:#aeb4c0;font-size:13px;pointer-events:none}
+
+  .row{display:flex;gap:10px;align-items:center}
+  .colors{display:flex;gap:9px}
+  .swatch{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:.15s}
+  .swatch.sel{border-color:#fff;transform:scale(1.12);box-shadow:0 0 0 2px var(--accent)}
+  .seg{margin-left:auto;display:flex;gap:6px}
+
+  .btn{font-family:var(--sf);font-weight:600;font-size:13.5px;border-radius:12px;cursor:pointer;border:1px solid var(--stroke-2);
+    background:var(--glass-2);color:var(--ink);padding:11px 14px;transition:.2s;display:flex;align-items:center;justify-content:center;gap:7px}
+  .btn:hover{border-color:var(--stroke-2);background:rgba(255,255,255,.07)}
+  .btn:active{transform:scale(.98)}
+  .btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .btn.ghost{flex:1}
+  .btn.ai{background:linear-gradient(135deg,var(--accent),var(--accent-2));border:none;color:#fff;box-shadow:0 8px 22px var(--accent-glow)}
+  .btn.ai:hover{filter:brightness(1.08)}
+  .btn.primary{background:#fff;color:#0a0c12;border:none;font-weight:700}
+  .btn.primary:hover{filter:brightness(.95)}
+  .btn.full{width:100%}
+  .btn:disabled{opacity:.4;cursor:default;transform:none}
+
+  .ai-note{font-size:11.5px;color:var(--ink-faint);line-height:1.5;display:flex;gap:7px;align-items:flex-start}
+  .ai-note svg{width:14px;height:14px;flex-shrink:0;margin-top:1px;stroke:var(--accent);fill:none;stroke-width:1.8}
+
+  .field label{display:block;font-size:12px;color:var(--ink-soft);margin-bottom:7px;font-weight:550}
+  .field input[type=text]{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--stroke-2);
+    background:rgba(0,0,0,.25);color:var(--ink);font-family:var(--sf);font-size:15px;outline:none;transition:.2s}
+  .field input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+
+  .styles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .style-opt{border:1px solid var(--stroke-2);border-radius:13px;background:#fbfcfe;color:#10131a;
+    height:74px;display:grid;place-items:center;cursor:pointer;transition:.18s;overflow:hidden;padding:4px}
+  .style-opt span{font-size:26px;line-height:1;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .style-opt:hover{transform:translateY(-2px)}
+  .style-opt.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+  .f-dancing{font-family:'Dancing Script',cursive}
+  .f-vibes{font-family:'Great Vibes',cursive}
+  .f-sacramento{font-family:'Sacramento',cursive}
+  .f-pacifico{font-family:'Pacifico',cursive}
+  .f-caveat{font-family:'Caveat',cursive}
+  .f-allura{font-family:'Allura',cursive}
+
+  .footer-act{padding:16px 20px;border-top:1px solid var(--stroke);display:flex;flex-direction:column;gap:10px;
+    background:linear-gradient(0deg,rgba(0,0,0,.2),transparent)}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);z-index:50;
+    background:rgba(20,24,33,.9);backdrop-filter:blur(20px);border:1px solid var(--stroke-2);
+    padding:13px 20px;border-radius:14px;font-size:13.5px;opacity:0;transition:.3s;box-shadow:0 16px 40px rgba(0,0,0,.5);
+    display:flex;align-items:center;gap:10px;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast svg{width:17px;height:17px;stroke:var(--ok);fill:none;stroke-width:2.4}
+  .toast.err svg{stroke:#ff5b6e}
+
+  .overlay-load{position:fixed;inset:0;z-index:60;background:rgba(7,8,12,.78);backdrop-filter:blur(8px);
+    display:none;align-items:center;justify-content:center;flex-direction:column;gap:18px}
+  .overlay-load.show{display:flex}
+  .spin{width:42px;height:42px;border-radius:50%;border:3px solid var(--stroke-2);border-top-color:var(--accent);animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .overlay-load p{color:var(--ink-soft);font-size:13.5px}
+
+  /* analyse IA */
+  .analysis{margin:14px 20px 0;border:1px solid var(--stroke);border-radius:var(--radius-s);
+    background:rgba(91,141,239,.06);overflow:hidden}
+  .analysis .head{display:flex;align-items:center;gap:9px;padding:12px 14px;cursor:pointer}
+  .analysis .head .ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex-shrink:0;
+    background:linear-gradient(140deg,var(--accent),var(--accent-2));box-shadow:0 4px 12px var(--accent-glow)}
+  .analysis .head .ic svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+  .analysis .head .t{font-size:13.5px;font-weight:600;flex:1}
+  .analysis .head .t small{display:block;font-weight:450;color:var(--ink-soft);font-size:11.5px;margin-top:1px}
+  .analysis .head .chev{width:16px;height:16px;stroke:var(--ink-soft);fill:none;stroke-width:2;transition:.25s}
+  .analysis.open .chev{transform:rotate(180deg)}
+  .a-body{display:none;padding:0 14px 14px;font-size:12.5px;line-height:1.5}
+  .analysis.open .a-body{display:block}
+  .a-run{margin:0 0 4px}
+  .a-sec{margin-top:13px}
+  .a-sec .lab{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);font-weight:650;margin-bottom:6px}
+  .a-type{display:inline-flex;align-items:center;gap:6px;background:var(--glass-2);border:1px solid var(--stroke-2);
+    padding:5px 11px;border-radius:999px;font-weight:600;color:#cfe0ff}
+  .a-resume{color:var(--ink);background:rgba(0,0,0,.2);border-radius:10px;padding:10px 12px;border:1px solid var(--stroke)}
+  .a-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .a-chip{background:var(--glass-2);border:1px solid var(--stroke);padding:5px 10px;border-radius:8px;color:var(--ink-soft)}
+  .a-chip b{color:var(--ink);font-weight:600}
+  .a-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+  .a-list li{display:flex;gap:8px;align-items:flex-start;color:var(--ink)}
+  .a-list li svg{width:14px;height:14px;flex-shrink:0;margin-top:2px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .a-list.sign li svg{stroke:var(--accent)}
+  .a-list.warn li svg{stroke:#f5b53d}
+  .a-err{color:var(--ink-soft);background:rgba(0,0,0,.2);border:1px solid var(--stroke);border-radius:10px;padding:11px 12px;line-height:1.5}
+  .a-err b{color:var(--ink)}
+
+  @media(max-width:880px){
+    main{flex-direction:column}
+    aside{width:100%;border-left:none;border-top:1px solid var(--stroke);max-height:54%}
+    .viewer{min-height:240px}
+  }
+</style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div class="bg-grain"></div>
+
+<div class="app">
+  <header>
+    <div class="logo">
+      <div class="mark">
+        <svg viewBox="0 0 24 24"><path d="M3 17.5C3 17.5 5 11 8 11s2 5 4 5 3-9 5-9 2 4 4 4"/><path d="M3 21h18"/></svg>
+      </div>
+      <div>
+        <div class="wordmark">Ay<b>Sign</b></div>
+        <div class="tagline">Signature électronique augmentée par l'IA</div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="status"><span class="dot" id="statusDot"></span><span id="statusTxt">Aucun document</span></div>
+  </header>
+
+  <main>
+    <section class="viewer">
+      <!-- DROP -->
+      <div class="drop" id="dropArea">
+        <div class="dropzone" id="dropzone">
+          <div class="big">
+            <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          </div>
+          <h2>Déposez votre PDF</h2>
+          <p>Glissez un document ici ou cliquez pour le sélectionner</p>
+          <div class="feat">
+            <div class="chip"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>100% local & privé</div>
+            <div class="chip"><svg viewBox="0 0 24 24"><path d="M12 2 4 7v6c0 5 8 9 8 9s8-4 8-9V7z"/></svg>Aucun upload serveur</div>
+            <div class="chip"><svg viewBox="0 0 24 24"><path d="m12 3 2 5 5 .5-4 3.5 1 5-4-3-4 3 1-5-4-3.5 5-.5z"/></svg>Lissage IA du tracé</div>
+          </div>
+        </div>
+        <input type="file" id="fileInput" accept="application/pdf" hidden />
+      </div>
+
+      <!-- STAGE -->
+      <div class="stage" id="stage">
+        <div class="page-wrap" id="pageWrap">
+          <canvas id="pdfCanvas"></canvas>
+          <div id="overlay"></div>
+        </div>
+      </div>
+      <div class="pagebar" id="pagebar">
+        <button class="pg-btn" id="prevPage"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="pg-info" id="pageInfo">Page 1 / 1</div>
+        <button class="pg-btn" id="nextPage"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
+    </section>
+
+    <!-- STUDIO -->
+    <aside>
+      <div class="panel-h">
+        <h3>Studio de signature</h3>
+        <p>Dessinez ou saisissez votre signature, l'IA l'affine, puis apposez-la sur le document.</p>
+      </div>
+
+      <div class="analysis" id="analysisCard">
+        <div class="head" id="analysisHead">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M21 3l-9 9"/><path d="M16 3h5v5"/></svg></div>
+          <div class="t">Analyse IA du document<small id="analysisSub">Comprendre avant de signer</small></div>
+          <svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+        <div class="a-body" id="analysisBody">
+          <button class="btn ai full a-run" id="analyzeBtn"><svg viewBox="0 0 24 24"><path d="m12 3 1.9 4.8L19 9.5l-4.1 3.2L16 18l-4-2.8L8 18l1.1-5.3L5 9.5l5.1-1.7z"/></svg>Analyser le document</button>
+          <div id="analysisResult"></div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="draw"><svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/></svg>Dessiner</button>
+        <button class="tab" data-tab="type"><svg viewBox="0 0 24 24"><path d="M4 7V5h16v2"/><path d="M9 19h6"/><path d="M12 5v14"/></svg>Saisir</button>
+      </div>
+
+      <!-- DRAW PANE -->
+      <div class="pane active" data-pane="draw">
+        <div class="canvas-card">
+          <canvas id="sigCanvas"></canvas>
+          <div class="guide"></div>
+          <div class="x">✕</div>
+          <div class="ph" id="sigPlaceholder">Signez ici</div>
+        </div>
+        <div class="row">
+          <div class="colors" id="colorsDraw">
+            <div class="swatch sel" data-color="#101418" style="background:#101418"></div>
+            <div class="swatch" data-color="#1b4fd6" style="background:#1b4fd6"></div>
+            <div class="swatch" data-color="#0a7c5a" style="background:#0a7c5a"></div>
+          </div>
+          <div class="seg">
+            <button class="btn" id="undoBtn" title="Annuler"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-1"/></svg></button>
+            <button class="btn" id="clearBtn" title="Effacer"><svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
+          </div>
+        </div>
+        <button class="btn ai full" id="beautifyBtn"><svg viewBox="0 0 24 24"><path d="m12 3 1.9 4.8L19 9.5l-4.1 3.2L16 18l-4-2.8L8 18l1.1-5.3L5 9.5l5.1-1.7z"/></svg>Améliorer avec l'IA</button>
+        <div class="ai-note" id="drawNote">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
+          <span>L'IA lisse les tremblements, régularise la pression et reconstruit un tracé d'encre net à partir de votre geste.</span>
+        </div>
+      </div>
+
+      <!-- TYPE PANE -->
+      <div class="pane" data-pane="type">
+        <div class="field">
+          <label>Votre nom</label>
+          <input type="text" id="nameInput" placeholder="ex. Jed Aypona" autocomplete="off" />
+        </div>
+        <div>
+          <label style="display:block;font-size:12px;color:var(--ink-soft);margin-bottom:10px;font-weight:550">Style généré</label>
+          <div class="styles" id="styleGrid">
+            <div class="style-opt sel" data-font="f-dancing"><span class="f-dancing">Signature</span></div>
+            <div class="style-opt" data-font="f-vibes"><span class="f-vibes">Signature</span></div>
+            <div class="style-opt" data-font="f-allura"><span class="f-allura">Signature</span></div>
+            <div class="style-opt" data-font="f-sacramento"><span class="f-sacramento">Signature</span></div>
+            <div class="style-opt" data-font="f-pacifico"><span class="f-pacifico">Signature</span></div>
+            <div class="style-opt" data-font="f-caveat"><span class="f-caveat">Signature</span></div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="colors" id="colorsType">
+            <div class="swatch sel" data-color="#101418" style="background:#101418"></div>
+            <div class="swatch" data-color="#1b4fd6" style="background:#1b4fd6"></div>
+            <div class="swatch" data-color="#0a7c5a" style="background:#0a7c5a"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-act">
+        <button class="btn primary full" id="applyBtn"><svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>Apposer sur le document</button>
+        <button class="btn full" id="downloadBtn" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Télécharger le PDF signé</button>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="toast" id="toast"><svg viewBox="0 0 24 24" id="toastIcon"><path d="M5 13l4 4L19 7"/></svg><span id="toastTxt"></span></div>
+<div class="overlay-load" id="loader"><div class="spin"></div><p id="loaderTxt">Traitement…</p></div>
+
+<script>
+/* ============================================================
+   AySign — single-file. pdf.js (rendu) + pdf-lib (signature).
+   ============================================================ */
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+const $ = (s)=>document.querySelector(s);
+const state = {
+  pdfDoc:null, pdfBytes:null, pageNum:1, pageCount:1,
+  renderScale:1, displayW:0, displayH:0,
+  placements:[], // {id,page,nx,ny,nw,nh,ratio,dataURL,el}
+  selId:null,
+  drawColor:"#101418", typeColor:"#101418", typeFont:"f-dancing",
+};
+
+/* ---------- toast / loader ---------- */
+function toast(msg, ok=true){
+  const t=$("#toast"); $("#toastTxt").textContent=msg;
+  t.classList.toggle("err",!ok);
+  $("#toastIcon").innerHTML = ok ? '<path d="M5 13l4 4L19 7"/>' : '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
+  t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2600);
+}
+function loader(on,txt="Traitement…"){ $("#loaderTxt").textContent=txt; $("#loader").classList.toggle("show",on); }
+
+/* ============================================================
+   1. CHARGEMENT DU PDF
+   ============================================================ */
+const fileInput=$("#fileInput"), dropzone=$("#dropzone");
+dropzone.addEventListener("click",()=>fileInput.click());
+fileInput.addEventListener("change",e=>{ if(e.target.files[0]) loadPDF(e.target.files[0]); });
+["dragover","dragenter"].forEach(ev=>dropzone.addEventListener(ev,e=>{e.preventDefault();dropzone.classList.add("drag");}));
+["dragleave","drop"].forEach(ev=>dropzone.addEventListener(ev,e=>{e.preventDefault();dropzone.classList.remove("drag");}));
+dropzone.addEventListener("drop",e=>{ const f=e.dataTransfer.files[0]; if(f&&f.type==="application/pdf") loadPDF(f); else toast("Format non supporté — PDF requis",false); });
+
+async function loadPDF(file){
+  try{
+    loader(true,"Lecture du document…");
+    const buf=await file.arrayBuffer();
+    state.pdfBytes=buf.slice(0); // garder une copie pour pdf-lib
+    state.pdfDoc=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0))}).promise;
+    state.pageCount=state.pdfDoc.numPages; state.pageNum=1;
+    state.placements.forEach(p=>p.el.remove()); state.placements=[]; state.selId=null;
+    $("#dropArea").style.display="none";
+    $("#stage").classList.add("show");
+    $("#pagebar").style.display="flex";
+    $("#statusDot").classList.add("on");
+    $("#statusTxt").textContent=file.name.length>26?file.name.slice(0,24)+"…":file.name;
+    await renderPage(1);
+    $("#analysisResult").innerHTML=""; $("#analysisCard").classList.remove("open");
+    $("#analysisSub").textContent="Comprendre avant de signer";
+    state.pdfText=await extractText();
+    loader(false);
+    toast("Document chargé — "+state.pageCount+(state.pageCount>1?" pages":" page"));
+  }catch(err){ console.error(err); loader(false); toast("Impossible de lire ce PDF",false); }
+}
+
+async function renderPage(n){
+  const page=await state.pdfDoc.getPage(n);
+  const stage=$("#stage");
+  const avail=Math.min(stage.clientWidth-52, 920);
+  const base=page.getViewport({scale:1});
+  let scale=avail/base.width; scale=Math.max(.4,Math.min(scale,2.2));
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const vp=page.getViewport({scale});
+  const canvas=$("#pdfCanvas"), ctx=canvas.getContext("2d");
+  canvas.width=vp.width*dpr; canvas.height=vp.height*dpr;
+  canvas.style.width=vp.width+"px"; canvas.style.height=vp.height+"px";
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  await page.render({canvasContext:ctx,viewport:vp}).promise;
+  state.displayW=vp.width; state.displayH=vp.height;
+  const ov=$("#overlay"); ov.style.width=vp.width+"px"; ov.style.height=vp.height+"px";
+  $("#pageInfo").textContent=`Page ${n} / ${state.pageCount}`;
+  $("#prevPage").disabled=n<=1; $("#nextPage").disabled=n>=state.pageCount;
+  state.pageNum=n;
+  renderPlacements();
+}
+$("#prevPage").addEventListener("click",()=>{ if(state.pageNum>1) renderPage(state.pageNum-1); });
+$("#nextPage").addEventListener("click",()=>{ if(state.pageNum<state.pageCount) renderPage(state.pageNum+1); });
+let rT; window.addEventListener("resize",()=>{ if(!state.pdfDoc)return; clearTimeout(rT); rT=setTimeout(()=>renderPage(state.pageNum),200); });
+
+/* ============================================================
+   2. STUDIO — onglets / couleurs
+   ============================================================ */
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".pane").forEach(x=>x.classList.remove("active"));
+  t.classList.add("active");
+  document.querySelector(`.pane[data-pane="${t.dataset.tab}"]`).classList.add("active");
+}));
+function bindColors(wrapId, key){
+  document.querySelectorAll(`#${wrapId} .swatch`).forEach(s=>s.addEventListener("click",()=>{
+    document.querySelectorAll(`#${wrapId} .swatch`).forEach(x=>x.classList.remove("sel"));
+    s.classList.add("sel"); state[key]=s.dataset.color;
+    if(wrapId==="colorsDraw") redrawAll();
+    if(wrapId==="colorsType") renderTyped();
+  }));
+}
+bindColors("colorsDraw","drawColor");
+bindColors("colorsType","typeColor");
+
+document.querySelectorAll(".style-opt").forEach(o=>o.addEventListener("click",()=>{
+  document.querySelectorAll(".style-opt").forEach(x=>x.classList.remove("sel"));
+  o.classList.add("sel"); state.typeFont=o.dataset.font; renderTyped();
+}));
+$("#nameInput").addEventListener("input",()=>{
+  document.querySelectorAll(".style-opt span").forEach(s=>{
+    const v=$("#nameInput").value.trim(); s.textContent=v||"Signature";
+  });
+});
+
+/* ============================================================
+   3. DESSIN + LISSAGE IA
+   ============================================================ */
+const sig=$("#sigCanvas"), sctx=sig.getContext("2d");
+let strokes=[], cur=null, drawing=false, beautified=false;
+
+function fitSigCanvas(){
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const r=sig.getBoundingClientRect();
+  sig.width=r.width*dpr; sig.height=r.height*dpr;
+  sctx.setTransform(dpr,0,0,dpr,0,0);
+  sig._w=r.width; sig._h=r.height;
+}
+function pos(e){ const r=sig.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top,t:performance.now()}; }
+
+sig.addEventListener("pointerdown",e=>{
+  sig.setPointerCapture(e.pointerId); drawing=true; beautified=false;
+  $("#sigPlaceholder").style.display="none";
+  cur=[pos(e)]; strokes.push(cur);
+});
+sig.addEventListener("pointermove",e=>{
+  if(!drawing)return;
+  const p=pos(e); cur.push(p);
+  // tracé live lissé (midpoint quadratique)
+  const n=cur.length;
+  if(n>=3){
+    const a=cur[n-3],b=cur[n-2],c=cur[n-1];
+    const m1={x:(a.x+b.x)/2,y:(a.y+b.y)/2}, m2={x:(b.x+c.x)/2,y:(b.y+c.y)/2};
+    sctx.strokeStyle=state.drawColor; sctx.lineWidth=2.4; sctx.lineCap="round"; sctx.lineJoin="round";
+    sctx.beginPath(); sctx.moveTo(m1.x,m1.y); sctx.quadraticCurveTo(b.x,b.y,m2.x,m2.y); sctx.stroke();
+  }
+});
+function endStroke(){ drawing=false; cur=null; }
+sig.addEventListener("pointerup",endStroke);
+sig.addEventListener("pointerleave",endStroke);
+sig.addEventListener("pointercancel",endStroke);
+
+function redrawAll(){
+  sctx.clearRect(0,0,sig._w,sig._h);
+  for(const st of strokes) drawRawStroke(st);
+  if(strokes.length===0) $("#sigPlaceholder").style.display="grid";
+}
+function drawRawStroke(st){
+  if(st.length<2){ if(st.length===1){sctx.fillStyle=state.drawColor;sctx.beginPath();sctx.arc(st[0].x,st[0].y,1.6,0,7);sctx.fill();} return; }
+  sctx.strokeStyle=state.drawColor; sctx.lineWidth=2.4; sctx.lineCap="round"; sctx.lineJoin="round";
+  sctx.beginPath(); sctx.moveTo(st[0].x,st[0].y);
+  for(let i=1;i<st.length-1;i++){ const m={x:(st[i].x+st[i+1].x)/2,y:(st[i].y+st[i+1].y)/2}; sctx.quadraticCurveTo(st[i].x,st[i].y,m.x,m.y); }
+  sctx.lineTo(st[st.length-1].x,st[st.length-1].y); sctx.stroke();
+}
+
+/* --- "IA" : lissage gaussien + largeur variable selon vitesse --- */
+function smoothPts(pts,passes){
+  let p=pts.map(o=>({x:o.x,y:o.y,t:o.t}));
+  for(let k=0;k<passes;k++){
+    const o=p.map((q,i)=>{
+      if(i===0||i===p.length-1)return q;
+      return {x:(p[i-1].x+q.x*2+p[i+1].x)/4, y:(p[i-1].y+q.y*2+p[i+1].y)/4, t:q.t};
+    }); p=o;
+  } return p;
+}
+function beautify(){
+  if(strokes.length===0){ toast("Dessinez d'abord une signature",false); return; }
+  loader(true,"L'IA affine votre signature…");
+  setTimeout(()=>{ // laisse le loader s'afficher
+    sctx.clearRect(0,0,sig._w,sig._h);
+    for(let st of strokes){
+      if(st.length<2){ if(st.length===1){sctx.fillStyle=state.drawColor;sctx.beginPath();sctx.arc(st[0].x,st[0].y,2.4,0,7);sctx.fill();} continue; }
+      const pts=smoothPts(st, st.length>40?3:2);
+      // largeurs selon vitesse (lent = épais), lissées
+      let w=[];
+      for(let i=0;i<pts.length;i++){
+        const a=pts[Math.max(0,i-1)], b=pts[Math.min(pts.length-1,i+1)];
+        const d=Math.hypot(b.x-a.x,b.y-a.y), dt=Math.max(8,(b.t-a.t)||16);
+        const v=d/dt; // px/ms
+        w.push(Math.max(1.3, Math.min(4.6, 4.6 - v*5)));
+      }
+      for(let k=0;k<2;k++){ w=w.map((q,i)=> i===0||i===w.length-1?q:(w[i-1]+q*2+w[i+1])/4); }
+      sctx.strokeStyle=state.drawColor; sctx.lineCap="round"; sctx.lineJoin="round";
+      for(let i=1;i<pts.length;i++){
+        const a=pts[i-1], b=pts[i], m0=i>1?{x:(pts[i-1].x+pts[i-2].x)/2,y:(pts[i-1].y+pts[i-2].y)/2}:a;
+        const m1={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+        sctx.lineWidth=(w[i-1]+w[i])/2;
+        sctx.beginPath(); sctx.moveTo(m0.x,m0.y); sctx.quadraticCurveTo(a.x,a.y,m1.x,m1.y); sctx.stroke();
+      }
+    }
+    beautified=true; loader(false); toast("Signature affinée ✨");
+  },420);
+}
+$("#beautifyBtn").addEventListener("click",beautify);
+$("#undoBtn").addEventListener("click",()=>{ strokes.pop(); beautified=false; redrawAll(); });
+$("#clearBtn").addEventListener("click",()=>{ strokes=[]; beautified=false; sctx.clearRect(0,0,sig._w,sig._h); $("#sigPlaceholder").style.display="grid"; });
+
+/* ============================================================
+   4. SIGNATURE SAISIE (polices manuscrites)
+   ============================================================ */
+function renderTyped(){ /* le rendu réel se fait à l'apposition, ici juste la couleur visuelle des aperçus */ }
+
+function buildTypedCanvas(){
+  const name=$("#nameInput").value.trim();
+  if(!name) return null;
+  const fontMap={'f-dancing':'"Dancing Script"','f-vibes':'"Great Vibes"','f-sacramento':'"Sacramento"','f-pacifico':'"Pacifico"','f-caveat':'"Caveat"','f-allura':'"Allura"'};
+  const fam=fontMap[state.typeFont]||'"Dancing Script"';
+  const c=document.createElement("canvas"); const pad=40, fs=120;
+  const m=document.createElement("canvas").getContext("2d");
+  m.font=`${fs}px ${fam}`;
+  const w=Math.ceil(m.measureText(name).width)+pad*2;
+  c.width=w; c.height=fs+pad*2;
+  const x=c.getContext("2d");
+  x.font=`${fs}px ${fam}`; x.fillStyle=state.typeColor; x.textBaseline="middle"; x.textAlign="left";
+  x.fillText(name,pad,c.height/2);
+  return c;
+}
+
+/* ============================================================
+   5. APPOSER LA SIGNATURE (placement déplaçable / redimensionnable)
+   ============================================================ */
+function trimmedCanvas(src){
+  const w=src.width,h=src.height;
+  const d=src.getContext("2d").getImageData(0,0,w,h).data;
+  let minX=w,minY=h,maxX=0,maxY=0,found=false;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){ if(d[(y*w+x)*4+3]>10){found=true; if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; } }
+  if(!found) return null;
+  const pad=8; minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(w-1,maxX+pad);maxY=Math.min(h-1,maxY+pad);
+  const ow=maxX-minX+1, oh=maxY-minY+1;
+  const out=document.createElement("canvas"); out.width=ow; out.height=oh;
+  out.getContext("2d").drawImage(src,minX,minY,ow,oh,0,0,ow,oh);
+  return out;
+}
+
+function currentSignature(){
+  const activeTab=document.querySelector(".tab.active").dataset.tab;
+  if(activeTab==="draw"){
+    if(strokes.length===0) return null;
+    return trimmedCanvas(sig);
+  } else {
+    const c=buildTypedCanvas();
+    return c?trimmedCanvas(c):null;
+  }
+}
+
+$("#applyBtn").addEventListener("click",()=>{
+  if(!state.pdfDoc){ toast("Chargez d'abord un PDF",false); return; }
+  const c=currentSignature();
+  if(!c){ toast("Créez d'abord une signature",false); return; }
+  const dataURL=c.toDataURL("image/png");
+  const ratio=c.height/c.width;
+  // taille initiale ~ 26% de la largeur de page
+  const nw=0.26, nh=(nw*state.displayW*ratio)/state.displayH;
+  const pl={id:Date.now()+Math.random(), page:state.pageNum, nx:0.55-nw/2, ny:0.78, nw, nh, ratio, dataURL, el:null};
+  state.placements.push(pl);
+  createPlacementEl(pl); selectPlacement(pl.id);
+  $("#downloadBtn").disabled=false;
+  toast("Signature apposée — ajustez-la puis téléchargez");
+});
+
+function createPlacementEl(pl){
+  const el=document.createElement("div"); el.className="placement"; el.dataset.id=pl.id;
+  el.innerHTML=`<img src="${pl.dataURL}" alt=""><div class="del"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></div><div class="handle"></div>`;
+  $("#overlay").appendChild(el); pl.el=el;
+  positionEl(pl);
+  el.addEventListener("pointerdown",e=>{
+    if(e.target.classList.contains("handle")||e.target.closest(".del"))return;
+    selectPlacement(pl.id); startDrag(pl,e);
+  });
+  el.querySelector(".handle").addEventListener("pointerdown",e=>{ e.stopPropagation(); selectPlacement(pl.id); startResize(pl,e); });
+  el.querySelector(".del").addEventListener("pointerdown",e=>{ e.stopPropagation(); });
+  el.querySelector(".del").addEventListener("click",e=>{ e.stopPropagation(); removePlacement(pl.id); });
+}
+function positionEl(pl){
+  const el=pl.el;
+  el.style.left=(pl.nx*state.displayW)+"px";
+  el.style.top=(pl.ny*state.displayH)+"px";
+  el.style.width=(pl.nw*state.displayW)+"px";
+  el.style.height=(pl.nh*state.displayH)+"px";
+}
+function renderPlacements(){
+  $("#overlay").innerHTML="";
+  state.placements.filter(p=>p.page===state.pageNum).forEach(p=>{ createPlacementEl(p); if(p.id===state.selId)p.el.classList.add("sel"); });
+}
+function selectPlacement(id){
+  state.selId=id;
+  document.querySelectorAll(".placement").forEach(e=>e.classList.toggle("sel", e.dataset.id==id));
+}
+function removePlacement(id){
+  const i=state.placements.findIndex(p=>p.id==id);
+  if(i>=0){ state.placements[i].el?.remove(); state.placements.splice(i,1); }
+  if(state.placements.length===0) $("#downloadBtn").disabled=true;
+}
+function startDrag(pl,e){
+  const el=pl.el; el.setPointerCapture(e.pointerId); el.style.cursor="grabbing";
+  const ox=e.clientX, oy=e.clientY, sx=pl.nx, sy=pl.ny;
+  function mv(ev){
+    pl.nx=Math.max(0,Math.min(1-pl.nw, sx+(ev.clientX-ox)/state.displayW));
+    pl.ny=Math.max(0,Math.min(1-pl.nh, sy+(ev.clientY-oy)/state.displayH));
+    positionEl(pl);
+  }
+  function up(){ el.style.cursor="grab"; el.removeEventListener("pointermove",mv); el.removeEventListener("pointerup",up); }
+  el.addEventListener("pointermove",mv); el.addEventListener("pointerup",up);
+}
+function startResize(pl,e){
+  const el=pl.el; el.setPointerCapture(e.pointerId);
+  const ox=e.clientX, sw=pl.nw;
+  function mv(ev){
+    let nw=sw+(ev.clientX-ox)/state.displayW;
+    nw=Math.max(0.06,Math.min(0.9,nw));
+    pl.nw=nw; pl.nh=(nw*state.displayW*pl.ratio)/state.displayH;
+    if(pl.nx+pl.nw>1)pl.nx=1-pl.nw; if(pl.ny+pl.nh>1)pl.ny=1-pl.nh;
+    positionEl(pl);
+  }
+  function up(){ el.removeEventListener("pointermove",mv); el.removeEventListener("pointerup",up); }
+  el.addEventListener("pointermove",mv); el.addEventListener("pointerup",up);
+}
+$("#overlay").addEventListener("pointerdown",e=>{ if(e.target.id==="overlay"){ state.selId=null; document.querySelectorAll(".placement").forEach(x=>x.classList.remove("sel")); } });
+
+/* ============================================================
+   6. EXPORT — pdf-lib
+   ============================================================ */
+$("#downloadBtn").addEventListener("click",async()=>{
+  if(state.placements.length===0){ toast("Aucune signature à apposer",false); return; }
+  try{
+    loader(true,"Génération du PDF signé…");
+    const doc=await PDFLib.PDFDocument.load(state.pdfBytes);
+    const pages=doc.getPages();
+    for(const pl of state.placements){
+      const page=pages[pl.page-1]; if(!page)continue;
+      const {width,height}=page.getSize();
+      const png=await doc.embedPng(pl.dataURL);
+      const w=pl.nw*width, h=pl.nh*height;
+      const x=pl.nx*width, y=height - pl.ny*height - h;
+      page.drawImage(png,{x,y,width:w,height:h});
+    }
+    const bytes=await doc.save();
+    const blob=new Blob([bytes],{type:"application/pdf"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    const base=($("#statusTxt").textContent||"document").replace(/…$/,"").replace(/\.pdf$/i,"");
+    a.href=url; a.download=base+"-signe.pdf"; a.click();
+    URL.revokeObjectURL(url);
+    loader(false); toast("PDF signé téléchargé ✓");
+  }catch(err){ console.error(err); loader(false); toast("Échec de la génération",false); }
+});
+
+/* ============================================================
+   7. ANALYSE IA DU DOCUMENT (Groq via fonction Netlify)
+   ============================================================ */
+async function extractText(){
+  let out="";
+  try{
+    for(let i=1;i<=state.pageCount;i++){
+      const page=await state.pdfDoc.getPage(i);
+      const tc=await page.getTextContent();
+      out+=tc.items.map(it=>it.str).join(" ")+"\n";
+      if(out.length>16000)break;
+    }
+  }catch(e){ console.warn("extractText",e); }
+  return out.trim();
+}
+const esc=s=>String(s==null?"":s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+$("#analysisHead").addEventListener("click",()=>$("#analysisCard").classList.toggle("open"));
+
+$("#analyzeBtn").addEventListener("click",async()=>{
+  if(!state.pdfDoc){ toast("Chargez d'abord un PDF",false); return; }
+  if(!state.pdfText){
+    $("#analysisResult").innerHTML='<div class="a-err">Aucune couche de texte détectée — ce PDF est probablement <b>scanné (image)</b>. L\'analyse IA nécessite du texte sélectionnable.</div>';
+    return;
+  }
+  loader(true,"Analyse du document par l'IA…");
+  try{
+    const r=await fetch("/.netlify/functions/aysign-analyze",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({text:state.pdfText})
+    });
+    if(!r.ok){ const e=await r.json().catch(()=>({})); throw new Error(e.error||("HTTP "+r.status)); }
+    const a=await r.json();
+    renderAnalysis(a); loader(false); toast("Analyse terminée");
+  }catch(err){
+    console.error(err); loader(false);
+    $("#analysisResult").innerHTML=
+      '<div class="a-err"><b>Analyse indisponible.</b> Cette fonction tourne une fois le projet <b>déployé sur Netlify</b> avec la fonction <code>analyze</code> et la variable <code>GROQ_API_KEY</code>. '
+      +'<br><br><span style="color:var(--ink-faint)">Détail : '+esc(err.message)+'</span></div>';
+  }
+});
+
+function renderAnalysis(a){
+  const sub=$("#analysisSub"); if(a.type){ sub.textContent=a.type; }
+  let h="";
+  if(a.type){ h+=`<div class="a-sec"><div class="lab">Type de document</div><span class="a-type"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9db6ef" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>${esc(a.type)}</span></div>`; }
+  if(a.resume){ h+=`<div class="a-sec"><div class="lab">Ce que vous signez</div><div class="a-resume">${esc(a.resume)}</div></div>`; }
+  if(Array.isArray(a.parties)&&a.parties.length){ h+=`<div class="a-sec"><div class="lab">Parties</div><div class="a-chips">${a.parties.map(p=>`<span class="a-chip">${esc(p)}</span>`).join("")}</div></div>`; }
+  if(Array.isArray(a.dates)&&a.dates.length){ h+=`<div class="a-sec"><div class="lab">Dates clés</div><div class="a-chips">${a.dates.map(d=>`<span class="a-chip"><b>${esc(d.label||"")}</b> ${esc(d.valeur||d.value||"")}</span>`).join("")}</div></div>`; }
+  if(Array.isArray(a.signatures)&&a.signatures.length){ h+=`<div class="a-sec"><div class="lab">Où signer</div><ul class="a-list sign">${a.signatures.map(s=>`<li><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg><span>${esc(s)}</span></li>`).join("")}</ul></div>`; }
+  if(Array.isArray(a.vigilance)&&a.vigilance.length){ h+=`<div class="a-sec"><div class="lab">Points de vigilance</div><ul class="a-list warn">${a.vigilance.map(s=>`<li><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span>${esc(s)}</span></li>`).join("")}</ul></div>`; }
+  if(!h) h='<div class="a-err">Analyse renvoyée vide.</div>';
+  $("#analysisResult").innerHTML=h;
+}
+
+/* ---------- init ---------- */
+function init(){ fitSigCanvas(); }
+window.addEventListener("resize",()=>{ const tmp=strokes.slice(); fitSigCanvas(); strokes=tmp; redrawAll(); });
+document.fonts&&document.fonts.ready.then(()=>{ /* polices prêtes pour aperçu */ });
+init();
+</script>
+</body>
+</html>

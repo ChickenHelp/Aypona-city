@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0a0c" />
+<title>AyPress</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700;9..144,900&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0a0a0c;
+    --bg2:#111114;
+    --glass:rgba(28,28,33,.62);
+    --glass-2:rgba(40,40,47,.55);
+    --stroke:rgba(255,255,255,.09);
+    --stroke-2:rgba(255,255,255,.06);
+    --txt:#f4f3f2;
+    --txt-dim:#a3a09c;
+    --txt-faint:#6f6c69;
+    --accent:#ff3b3b;
+    --accent-soft:rgba(255,59,59,.14);
+    --radius:22px;
+    --safe-t:env(safe-area-inset-top,0px);
+    --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:
+      radial-gradient(120% 80% at 100% 0%, rgba(255,59,59,.10), transparent 55%),
+      radial-gradient(90% 60% at 0% 100%, rgba(80,90,255,.06), transparent 60%),
+      var(--bg);
+    color:var(--txt);
+    font-family:"Instrument Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+  }
+  #app{height:100dvh;display:flex;flex-direction:column;overflow:hidden;}
+
+  /* ===== Header ===== */
+  header{
+    position:relative;z-index:30;
+    padding:calc(var(--safe-t) + 14px) 18px 10px;
+    background:linear-gradient(180deg, rgba(10,10,12,.92), rgba(10,10,12,.55) 70%, transparent);
+    backdrop-filter:blur(18px) saturate(160%);
+    -webkit-backdrop-filter:blur(18px) saturate(160%);
+  }
+  .top{display:flex;align-items:center;justify-content:space-between;}
+  .brand{display:flex;align-items:baseline;gap:2px;}
+  .brand h1{
+    font-family:"Fraunces",serif;font-weight:900;font-size:27px;letter-spacing:-.02em;margin:0;
+    font-optical-sizing:auto;
+  }
+  .brand .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);
+    align-self:flex-start;margin-top:6px;margin-left:3px;box-shadow:0 0 14px var(--accent);}
+  .date{font-size:11.5px;color:var(--txt-faint);text-transform:uppercase;letter-spacing:.14em;margin-top:2px;font-weight:600;}
+  .actions{display:flex;gap:9px;}
+  .icon-btn{
+    width:38px;height:38px;border-radius:50%;border:1px solid var(--stroke);
+    background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    display:grid;place-items:center;color:var(--txt);cursor:pointer;transition:.18s;
+  }
+  .icon-btn:active{transform:scale(.9);background:var(--glass-2);}
+  .icon-btn svg{width:18px;height:18px;}
+  .spin{animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* ===== Categories ===== */
+  .cats{display:flex;gap:8px;overflow-x:auto;padding:12px 18px 2px;margin-top:4px;scrollbar-width:none;}
+  .cats::-webkit-scrollbar{display:none;}
+  .pill{
+    flex:0 0 auto;padding:8px 15px;border-radius:100px;border:1px solid var(--stroke);
+    background:var(--glass);font-size:13.5px;font-weight:600;color:var(--txt-dim);
+    cursor:pointer;transition:.2s;white-space:nowrap;letter-spacing:-.01em;
+  }
+  .pill.active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 6px 20px -6px var(--accent);}
+  .pill:active{transform:scale(.95);}
+
+  /* ===== Feed ===== */
+  main{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 18px calc(var(--safe-b) + 30px);-webkit-overflow-scrolling:touch;}
+  main::-webkit-scrollbar{width:0;}
+
+  .hero{
+    position:relative;border-radius:var(--radius);overflow:hidden;margin-bottom:18px;
+    border:1px solid var(--stroke);min-height:235px;cursor:pointer;
+    background:var(--bg2);transition:.2s;
+    animation:rise .5s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .hero:active{transform:scale(.985);}
+  .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+  .hero .scrim{position:absolute;inset:0;background:linear-gradient(0deg, rgba(8,8,10,.96) 8%, rgba(8,8,10,.45) 55%, rgba(8,8,10,.1));}
+  .hero .body{position:absolute;left:0;right:0;bottom:0;padding:20px 18px;}
+  .src-badge{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.1em;color:#fff;background:var(--accent);
+    padding:5px 10px;border-radius:7px;margin-bottom:11px;}
+  .hero h2{font-family:"Fraunces",serif;font-weight:700;font-size:23px;line-height:1.16;margin:0;letter-spacing:-.015em;
+    text-shadow:0 2px 24px rgba(0,0,0,.5);}
+  .hero .meta{font-size:12px;color:var(--txt-dim);margin-top:9px;}
+
+  .card{
+    display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--stroke-2);cursor:pointer;
+    animation:rise .5s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .card:active{opacity:.6;}
+  .card .thumb{flex:0 0 92px;height:92px;border-radius:14px;overflow:hidden;background:var(--bg2);border:1px solid var(--stroke-2);}
+  .card .thumb img{width:100%;height:100%;object-fit:cover;}
+  .card .thumb.noimg{display:grid;place-items:center;color:var(--txt-faint);}
+  .card .c-body{flex:1;min-width:0;display:flex;flex-direction:column;}
+  .card .c-src{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--accent);}
+  .card h3{font-family:"Fraunces",serif;font-weight:600;font-size:16px;line-height:1.24;margin:5px 0 0;letter-spacing:-.01em;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+  .card .c-meta{font-size:11.5px;color:var(--txt-faint);margin-top:auto;padding-top:7px;}
+
+  @keyframes rise{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+
+  /* skeletons */
+  .sk{background:linear-gradient(100deg,var(--glass) 30%,var(--glass-2) 50%,var(--glass) 70%);
+    background-size:200% 100%;animation:sh 1.3s infinite;}
+  @keyframes sh{to{background-position:-200% 0;}}
+  .sk-hero{height:235px;border-radius:var(--radius);margin-bottom:18px;}
+  .sk-card{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--stroke-2);}
+  .sk-thumb{width:92px;height:92px;border-radius:14px;flex:0 0 92px;}
+  .sk-lines{flex:1;display:flex;flex-direction:column;gap:9px;padding-top:4px;}
+  .sk-line{height:13px;border-radius:6px;}
+
+  .empty{text-align:center;color:var(--txt-faint);padding:70px 20px;font-size:14px;}
+
+  /* ===== Detail sheet ===== */
+  .sheet-wrap{position:fixed;inset:0;z-index:60;display:none;}
+  .sheet-wrap.open{display:block;}
+  .backdrop{position:absolute;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);
+    opacity:0;transition:.3s;}
+  .sheet-wrap.open .backdrop{opacity:1;}
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;max-height:94dvh;
+    background:linear-gradient(180deg,var(--bg2),var(--bg));
+    border-radius:28px 28px 0 0;border-top:1px solid var(--stroke);
+    box-shadow:0 -20px 60px rgba(0,0,0,.6);
+    transform:translateY(100%);transition:transform .36s cubic-bezier(.2,.85,.2,1);
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  .sheet-wrap.open .sheet{transform:translateY(0);}
+  .grab{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.22);margin:10px auto 4px;flex:0 0 auto;}
+  .sheet-scroll{overflow-y:auto;padding:6px 22px calc(var(--safe-b) + 26px);-webkit-overflow-scrolling:touch;}
+  .sheet-scroll::-webkit-scrollbar{width:0;}
+  .sheet-img{width:100%;height:200px;object-fit:cover;border-radius:18px;border:1px solid var(--stroke);margin:8px 0 16px;background:var(--bg2);}
+  .sheet .d-src{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;
+    color:#fff;background:var(--accent);padding:5px 10px;border-radius:7px;}
+  .sheet h2{font-family:"Fraunces",serif;font-weight:700;font-size:26px;line-height:1.18;letter-spacing:-.02em;margin:14px 0 8px;}
+  .sheet .d-meta{font-size:12.5px;color:var(--txt-faint);margin-bottom:16px;}
+  .sheet p.excerpt{font-size:15.5px;line-height:1.6;color:var(--txt-dim);margin:0 0 20px;}
+
+  .ai-row{display:flex;gap:10px;margin-bottom:16px;}
+  .ai-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;
+    padding:13px;border-radius:15px;border:1px solid var(--stroke);background:var(--glass);
+    color:var(--txt);font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;transition:.18s;}
+  .ai-btn:active{transform:scale(.96);}
+  .ai-btn.primary{background:var(--accent-soft);border-color:rgba(255,59,59,.35);color:#ff8a8a;}
+  .ai-btn svg{width:16px;height:16px;}
+
+  .ai-out{border:1px solid var(--stroke);border-radius:18px;background:var(--glass);
+    padding:16px 17px;margin-bottom:18px;display:none;animation:rise .4s both;}
+  .ai-out.show{display:block;}
+  .ai-out .ai-head{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.12em;color:var(--accent);margin-bottom:11px;}
+  .ai-out .ai-body{font-size:14.5px;line-height:1.62;color:var(--txt);white-space:pre-wrap;}
+  .dots{display:inline-flex;gap:5px;}
+  .dots i{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:bl 1s infinite;}
+  .dots i:nth-child(2){animation-delay:.15s;}.dots i:nth-child(3){animation-delay:.3s;}
+  @keyframes bl{0%,80%,100%{opacity:.25;transform:scale(.8);}40%{opacity:1;transform:scale(1);}}
+
+  .read-link{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;
+    padding:15px;border-radius:16px;background:var(--accent);color:#fff;font-weight:700;font-size:15px;
+    box-shadow:0 10px 30px -10px var(--accent);}
+  .read-link:active{transform:scale(.97);}
+
+  /* ===== Search ===== */
+  .search-wrap{position:fixed;inset:0;z-index:70;background:rgba(8,8,10,.96);
+    backdrop-filter:blur(16px);display:none;flex-direction:column;padding:calc(var(--safe-t) + 16px) 18px 0;}
+  .search-wrap.open{display:flex;animation:rise .25s both;}
+  .search-top{display:flex;gap:10px;align-items:center;}
+  .search-top input{flex:1;background:var(--glass);border:1px solid var(--stroke);border-radius:14px;
+    padding:13px 15px;color:var(--txt);font-size:16px;font-family:inherit;outline:none;}
+  .search-top input::placeholder{color:var(--txt-faint);}
+  .cancel{background:none;border:none;color:var(--accent);font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;}
+  .search-results{flex:1;overflow-y:auto;margin-top:14px;}
+
+  /* toast */
+  .toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 26px);
+    transform:translateX(-50%) translateY(40px);background:rgba(40,20,20,.95);border:1px solid rgba(255,59,59,.4);
+    color:#ffcaca;padding:12px 18px;border-radius:14px;font-size:13.5px;z-index:90;opacity:0;
+    transition:.3s;max-width:88%;text-align:center;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="top">
+      <div>
+        <div class="brand"><h1>AyPress</h1><span class="dot"></span></div>
+        <div class="date" id="date"></div>
+      </div>
+      <div class="actions">
+        <button class="icon-btn" id="searchBtn" aria-label="Rechercher">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+        </button>
+        <button class="icon-btn" id="refreshBtn" aria-label="Actualiser">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="cats" id="cats"></div>
+  </header>
+
+  <main id="feed"></main>
+</div>
+
+<!-- Detail sheet -->
+<div class="sheet-wrap" id="sheetWrap">
+  <div class="backdrop" id="backdrop"></div>
+  <div class="sheet" id="sheet">
+    <div class="grab"></div>
+    <div class="sheet-scroll" id="sheetScroll"></div>
+  </div>
+</div>
+
+<!-- Search -->
+<div class="search-wrap" id="searchWrap">
+  <div class="search-top">
+    <input id="searchInput" placeholder="Rechercher dans l'actualité…" />
+    <button class="cancel" id="searchCancel">Annuler</button>
+  </div>
+  <div class="search-results" id="searchResults"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CATS = [
+  {id:"une",label:"À la une"},
+  {id:"france",label:"France"},
+  {id:"monde",label:"Monde"},
+  {id:"eco",label:"Économie"},
+  {id:"tech",label:"Tech"},
+  {id:"sport",label:"Sport"},
+  {id:"culture",label:"Culture"},
+  {id:"sciences",label:"Sciences"},
+];
+
+let state = { cat:"une", items:[], current:null };
+const $ = s => document.querySelector(s);
+
+// date FR
+(function(){
+  const d = new Date();
+  $("#date").textContent = d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+})();
+
+function timeAgo(ts){
+  const s = Math.floor((Date.now()-ts)/1000);
+  if(s<60) return "à l'instant";
+  const m=Math.floor(s/60); if(m<60) return `il y a ${m} min`;
+  const h=Math.floor(m/60); if(h<24) return `il y a ${h} h`;
+  const j=Math.floor(h/24); return j===1?"hier":`il y a ${j} j`;
+}
+function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML;}
+
+// build cats
+const catsEl = $("#cats");
+CATS.forEach(c=>{
+  const b=document.createElement("button");
+  b.className="pill"+(c.id===state.cat?" active":"");
+  b.textContent=c.label;b.dataset.id=c.id;
+  b.onclick=()=>{ if(state.cat===c.id) return;
+    state.cat=c.id;
+    [...catsEl.children].forEach(x=>x.classList.toggle("active",x.dataset.id===c.id));
+    $("#feed").scrollTop=0; load();
+  };
+  catsEl.appendChild(b);
+});
+
+function skeleton(){
+  let h='<div class="sk sk-hero"></div>';
+  for(let i=0;i<5;i++) h+=`<div class="sk-card"><div class="sk sk-thumb"></div>
+    <div class="sk-lines"><div class="sk sk-line" style="width:35%"></div>
+    <div class="sk sk-line" style="width:95%"></div><div class="sk sk-line" style="width:80%"></div></div></div>`;
+  $("#feed").innerHTML=h;
+}
+
+function noImgSvg(){
+  return `<div class="thumb noimg"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h10M7 13h7"/></svg></div>`;
+}
+window.imgFail=function(img){const t=img.closest(".thumb");if(t)t.outerHTML=noImgSvg();};
+
+function render(){
+  const feed=$("#feed");
+  if(!state.items.length){feed.innerHTML='<div class="empty">Aucune actualité disponible.<br>Réessaie dans un instant.</div>';return;}
+  const [hero,...rest]=state.items;
+  let h="";
+  h+=`<div class="hero" data-id="${hero.id}" style="animation-delay:0s">
+    ${hero.image?`<img src="${esc(hero.image)}" onerror="this.style.display='none'"/>`:""}
+    <div class="scrim"></div>
+    <div class="body">
+      <span class="src-badge">${esc(hero.source)}</span>
+      <h2>${esc(hero.title)}</h2>
+      <div class="meta">${timeAgo(hero.ts)}</div>
+    </div></div>`;
+  rest.forEach((it,i)=>{
+    h+=`<div class="card" data-id="${it.id}" style="animation-delay:${Math.min(i*0.03,0.4)}s">
+      ${it.image?`<div class="thumb"><img src="${esc(it.image)}" onerror="imgFail(this)"/></div>`:noImgSvg()}
+      <div class="c-body">
+        <span class="c-src">${esc(it.source)}</span>
+        <h3>${esc(it.title)}</h3>
+        <div class="c-meta">${timeAgo(it.ts)}</div>
+      </div></div>`;
+  });
+  feed.innerHTML=h;
+  feed.querySelectorAll("[data-id]").forEach(el=>{
+    el.onclick=()=>openArticle(state.items.find(x=>x.id==el.dataset.id));
+  });
+}
+
+async function load(){
+  skeleton();
+  try{
+    const r=await fetch(`/.netlify/functions/aypress-news?cat=${state.cat}`);
+    const data=await r.json();
+    state.items=data.items||[];
+    render();
+  }catch(e){
+    $("#feed").innerHTML='<div class="empty">Impossible de charger l\'actualité.<br>Vérifie ta connexion.</div>';
+    toast("Erreur de chargement");
+  }
+}
+
+// ===== Detail =====
+function openArticle(it){
+  if(!it) return;
+  state.current=it;
+  const s=$("#sheetScroll");
+  s.innerHTML=`
+    ${it.image?`<img class="sheet-img" src="${esc(it.image)}" onerror="this.style.display='none'"/>`:""}
+    <span class="d-src">${esc(it.source)}</span>
+    <h2>${esc(it.title)}</h2>
+    <div class="d-meta">${timeAgo(it.ts)}</div>
+    <p class="excerpt">${esc(it.desc||"Pas d'aperçu disponible pour cet article.")}</p>
+    <div class="ai-row">
+      <button class="ai-btn primary" id="aiResume">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Résumé IA</button>
+      <button class="ai-btn" id="aiDecrypt">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z"/><path d="M9 21h6"/></svg>Décrypter</button>
+    </div>
+    <div class="ai-out" id="aiOut"></div>
+    <a class="read-link" href="${esc(it.link)}" target="_blank" rel="noopener">
+      Lire l'article original
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 17 17 7M9 7h8v8"/></svg></a>`;
+  s.scrollTop=0;
+  $("#sheetWrap").classList.add("open");
+  $("#aiResume").onclick=()=>runAI("resume");
+  $("#aiDecrypt").onclick=()=>runAI("decrypter");
+}
+function closeSheet(){$("#sheetWrap").classList.remove("open");}
+$("#backdrop").onclick=closeSheet;
+
+async function runAI(mode){
+  const out=$("#aiOut");
+  out.classList.add("show");
+  const label=mode==="resume"?"Résumé IA":"Décryptage";
+  out.innerHTML=`<div class="ai-head">${label}</div><div class="dots"><i></i><i></i><i></i></div>`;
+  try{
+    const r=await fetch("/.netlify/functions/aypress-groq",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({mode,title:state.current.title,text:state.current.desc,source:state.current.source})
+    });
+    const data=await r.json();
+    if(data.error){out.innerHTML=`<div class="ai-head">${label}</div><div class="ai-body" style="color:var(--txt-dim)">⚠️ ${esc(data.error)}</div>`;return;}
+    out.innerHTML=`<div class="ai-head">${label}</div><div class="ai-body">${esc(data.content)}</div>`;
+  }catch(e){
+    out.innerHTML=`<div class="ai-head">${label}</div><div class="ai-body" style="color:var(--txt-dim)">⚠️ Erreur de connexion à l'IA.</div>`;
+  }
+}
+
+// ===== Search =====
+const sw=$("#searchWrap");
+$("#searchBtn").onclick=()=>{sw.classList.add("open");$("#searchInput").focus();renderSearch("");};
+$("#searchCancel").onclick=()=>{sw.classList.remove("open");$("#searchInput").value="";};
+$("#searchInput").oninput=e=>renderSearch(e.target.value);
+function renderSearch(q){
+  const res=$("#searchResults");
+  const ql=q.trim().toLowerCase();
+  if(!ql){res.innerHTML='<div class="empty">Tape un mot-clé pour filtrer l\'actualité chargée.</div>';return;}
+  const hits=state.items.filter(it=>(it.title+" "+it.desc).toLowerCase().includes(ql));
+  if(!hits.length){res.innerHTML='<div class="empty">Aucun résultat.</div>';return;}
+  res.innerHTML=hits.map(it=>`<div class="card" data-id="${it.id}" style="animation:none">
+    ${it.image?`<div class="thumb"><img src="${esc(it.image)}" onerror="imgFail(this)"/></div>`:noImgSvg()}
+    <div class="c-body"><span class="c-src">${esc(it.source)}</span>
+    <h3>${esc(it.title)}</h3><div class="c-meta">${timeAgo(it.ts)}</div></div></div>`).join("");
+  res.querySelectorAll("[data-id]").forEach(el=>el.onclick=()=>{
+    sw.classList.remove("open");openArticle(state.items.find(x=>x.id==el.dataset.id));
+  });
+}
+
+// ===== Refresh =====
+$("#refreshBtn").onclick=()=>{
+  const svg=$("#refreshBtn svg");svg.classList.add("spin");
+  load().finally(()=>setTimeout(()=>svg.classList.remove("spin"),500));
+};
+
+// toast
+let toastTimer;
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2600);}
+
+// ===== Aypona OS bridge =====
+function postAypona(type,payload={}){
+  try{ if(window.parent!==window) window.parent.postMessage({type,app:"AyPress",...payload},"*"); }catch{}
+}
+window.addEventListener("message",e=>{
+  const d=e.data||{};
+  if(d.type==="AYPONA_PING") postAypona("APP_PONG");
+  if(d.type==="AYPONA_REFRESH") load();
+});
+postAypona("APP_READY",{name:"AyPress",category:"média / actualité"});
+
+// go
+load();
+</script>
+</body>
+</html>

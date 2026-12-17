@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#000"/>
+  <g fill="#FF1414" filter="url(#glow)">
+    <rect x="120" y="160" width="48" height="192" rx="4"/>
+    <rect x="232" y="120" width="48" height="272" rx="4"/>
+    <rect x="344" y="160" width="48" height="192" rx="4"/>
+  </g>
+  <defs>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <text x="256" y="448" text-anchor="middle" fill="#F5C518"
+        font-family="Arial, sans-serif" font-weight="900"
+        font-size="48" letter-spacing="8">K.I.T.T.</text>
+</svg>

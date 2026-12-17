@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0d12" />
+<title>AyCat — Chat famille</title>
+<link rel="manifest" href="./manifest.json" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
+<style>
+  :root{
+    --bg:#0b0d12; --bg2:#11141c;
+    --glass:rgba(22,26,36,.62);
+    --glass-hi:rgba(40,46,62,.55);
+    --stroke:rgba(255,255,255,.08);
+    --stroke-hi:rgba(255,255,255,.14);
+    --txt:#eef1f7; --mut:#8b93a7; --dim:#5a6276;
+    --me:linear-gradient(180deg,#4f7cff,#3a5fe0);
+    --cat:linear-gradient(180deg,#ffb15c,#ff8a3d);
+    --accent:#ff9a4d;
+    --ok:#3ddc97; --err:#ff5d6c;
+    --r:22px;
+    --safe-b:env(safe-area-inset-bottom,0px);
+    --safe-t:env(safe-area-inset-top,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(120% 80% at 80% -10%,rgba(255,138,61,.16),transparent 55%),
+      radial-gradient(120% 80% at 0% 110%,rgba(79,124,255,.16),transparent 55%),
+      var(--bg);
+    color:var(--txt);
+    -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+  }
+  #app{height:100dvh;display:flex;flex-direction:column}
+  button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+  input,textarea{font-family:inherit}
+  .hidden{display:none!important}
+
+  /* ---------- Onboarding ---------- */
+  #gate{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;gap:6px;text-align:center}
+  .logo{width:96px;height:96px;border-radius:28px;display:grid;place-items:center;font-size:50px;
+    background:var(--cat);box-shadow:0 18px 50px rgba(255,138,61,.4),inset 0 1px 0 rgba(255,255,255,.4);
+    margin-bottom:8px;animation:pop .6s cubic-bezier(.2,.9,.3,1.4)}
+  @keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+  h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.5px}
+  .sub{color:var(--mut);font-size:15px;margin:0 0 22px;max-width:300px;line-height:1.45}
+  .card{width:100%;max-width:380px;background:var(--glass);backdrop-filter:blur(24px) saturate(160%);
+    -webkit-backdrop-filter:blur(24px) saturate(160%);border:1px solid var(--stroke);
+    border-radius:var(--r);padding:18px;text-align:left;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .lbl{font-size:12px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.6px;margin:14px 2px 8px}
+  .lbl:first-child{margin-top:2px}
+  .field{width:100%;background:rgba(0,0,0,.28);border:1px solid var(--stroke);border-radius:14px;
+    padding:14px 16px;color:var(--txt);font-size:16px;outline:none;transition:border-color .2s}
+  .field:focus{border-color:var(--accent)}
+  .field::placeholder{color:var(--dim)}
+  .emojis{display:flex;gap:8px;flex-wrap:wrap}
+  .emo{width:46px;height:46px;border-radius:14px;font-size:24px;display:grid;place-items:center;
+    background:rgba(0,0,0,.28);border:1px solid var(--stroke);transition:.18s}
+  .emo.on{background:var(--glass-hi);border-color:var(--accent);transform:scale(1.08)}
+  .seg{display:flex;background:rgba(0,0,0,.28);border-radius:14px;padding:4px;margin-bottom:2px}
+  .seg button{flex:1;padding:10px;border-radius:11px;font-size:14px;font-weight:600;color:var(--mut);transition:.18s}
+  .seg button.on{background:var(--glass-hi);color:var(--txt)}
+  .cta{width:100%;margin-top:18px;padding:16px;border-radius:16px;background:var(--cat);color:#1a0e02;
+    font-size:16px;font-weight:800;box-shadow:0 10px 30px rgba(255,138,61,.35);transition:.15s}
+  .cta:active{transform:scale(.97)}
+  .cta:disabled{opacity:.4;box-shadow:none}
+  .hint{font-size:12.5px;color:var(--dim);text-align:center;margin-top:14px;line-height:1.5}
+
+  /* ---------- Header ---------- */
+  header{padding:calc(var(--safe-t) + 12px) 16px 12px;display:flex;align-items:center;gap:12px;
+    background:linear-gradient(180deg,rgba(11,13,18,.92),rgba(11,13,18,.55));
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    border-bottom:1px solid var(--stroke);position:relative;z-index:5}
+  .h-ava{width:42px;height:42px;border-radius:13px;background:var(--cat);display:grid;place-items:center;font-size:22px;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+  .h-tit{flex:1;min-width:0}
+  .h-tit b{display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .h-tit span{font-size:12px;color:var(--mut)}
+  .codebtn{background:rgba(255,255,255,.06);border:1px solid var(--stroke);border-radius:11px;
+    padding:8px 12px;font-size:13px;font-weight:700;letter-spacing:1px;color:var(--accent)}
+  .codebtn:active{transform:scale(.95)}
+
+  /* ---------- Messages ---------- */
+  #feed{flex:1;overflow-y:auto;padding:18px 14px 8px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+  .day{align-self:center;font-size:11px;color:var(--dim);background:rgba(0,0,0,.3);padding:4px 12px;border-radius:20px;margin:6px 0}
+  .row{display:flex;gap:8px;max-width:84%;align-items:flex-end}
+  .row.me{align-self:flex-end;flex-direction:row-reverse}
+  .ava{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-size:16px;flex-shrink:0;
+    background:rgba(255,255,255,.07);border:1px solid var(--stroke)}
+  .row.cat .ava{background:var(--cat);border:0}
+  .bub-wrap{display:flex;flex-direction:column;min-width:0}
+  .nm{font-size:11px;color:var(--mut);margin:0 0 3px 4px;font-weight:600}
+  .row.me .nm{text-align:right;margin:0 4px 3px 0}
+  .bub{padding:10px 14px;border-radius:18px;font-size:15px;line-height:1.42;word-wrap:break-word;
+    background:var(--glass);border:1px solid var(--stroke);backdrop-filter:blur(12px);box-shadow:0 4px 16px rgba(0,0,0,.25)}
+  .row.me .bub{background:var(--me);border:0;border-bottom-right-radius:6px;color:#fff}
+  .row:not(.me) .bub{border-bottom-left-radius:6px}
+  .row.cat .bub{background:linear-gradient(180deg,rgba(255,154,77,.16),rgba(255,138,61,.08));border-color:rgba(255,154,77,.3)}
+  .tm{font-size:10px;color:var(--dim);margin:3px 4px 0;align-self:flex-end}
+  .row.me .tm{align-self:flex-start}
+  .typing{display:flex;gap:4px;padding:14px}
+  .typing i{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:bnce 1.2s infinite}
+  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+  @keyframes bnce{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+  .empty{margin:auto;text-align:center;color:var(--dim);padding:30px}
+  .empty .e{font-size:46px;margin-bottom:10px}
+
+  /* ---------- Composer ---------- */
+  .compose{padding:8px 12px calc(var(--safe-b) + 10px);
+    background:linear-gradient(0deg,rgba(11,13,18,.96),rgba(11,13,18,.6));
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--stroke)}
+  .catbtn{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--accent);
+    background:rgba(255,154,77,.12);border:1px solid rgba(255,154,77,.28);padding:7px 13px;border-radius:20px;margin-bottom:8px;transition:.15s}
+  .catbtn:active{transform:scale(.95)}
+  .catbtn:disabled{opacity:.4}
+  .bar{display:flex;align-items:flex-end;gap:8px;background:rgba(0,0,0,.32);border:1px solid var(--stroke);
+    border-radius:24px;padding:5px 5px 5px 16px}
+  .bar textarea{flex:1;background:none;border:0;outline:none;color:var(--txt);font-size:16px;resize:none;
+    max-height:120px;line-height:1.4;padding:9px 0}
+  .send{width:38px;height:38px;border-radius:50%;background:var(--me);display:grid;place-items:center;flex-shrink:0;transition:.15s}
+  .send:active{transform:scale(.9)}
+  .send:disabled{opacity:.35;background:rgba(255,255,255,.1)}
+  .send svg{width:20px;height:20px;fill:#fff}
+
+  /* ---------- Toast ---------- */
+  .toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 90px);transform:translateX(-50%) translateY(20px);
+    background:rgba(20,24,34,.95);border:1px solid var(--stroke-hi);color:var(--txt);padding:11px 18px;
+    border-radius:14px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:20;backdrop-filter:blur(14px)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Onboarding -->
+  <section id="gate">
+    <div class="logo">🐱</div>
+    <h1>AyCat</h1>
+    <p class="sub">La messagerie de la famille, avec un chat IA qui vous aide à tout organiser.</p>
+    <div class="card">
+      <div class="seg" id="mode">
+        <button data-m="join" class="on">Rejoindre</button>
+        <button data-m="create">Créer</button>
+      </div>
+
+      <div id="joinBlk">
+        <div class="lbl">Code famille</div>
+        <input id="codeIn" class="field" placeholder="ex : MEOW42" maxlength="10" autocapitalize="characters" autocomplete="off" />
+      </div>
+      <div id="createBlk" class="hidden">
+        <div class="lbl">Nom de la famille</div>
+        <input id="famIn" class="field" placeholder="ex : Famille Herda" maxlength="24" autocomplete="off" />
+      </div>
+
+      <div class="lbl">Ton prénom</div>
+      <input id="nameIn" class="field" placeholder="ex : Jed" maxlength="18" autocomplete="off" />
+
+      <div class="lbl">Ton avatar</div>
+      <div class="emojis" id="emos"></div>
+
+      <button class="cta" id="enter" disabled>Entrer</button>
+      <div class="hint">Tout le monde entre le même <b>code famille</b> pour se retrouver dans le salon.</div>
+    </div>
+  </section>
+
+  <!-- Chat -->
+  <header class="hidden" id="bar-top">
+    <div class="h-ava">🐱</div>
+    <div class="h-tit"><b id="famName">Famille</b><span id="memInfo">salon familial</span></div>
+    <button class="codebtn" id="shareCode">CODE</button>
+  </header>
+
+  <div id="feed" class="hidden"></div>
+
+  <div class="compose hidden" id="composer">
+    <button class="catbtn" id="askCat">🐱 Demander à AyCat</button>
+    <div class="bar">
+      <textarea id="msgIn" rows="1" placeholder="Message…"></textarea>
+      <button class="send" id="sendBtn" disabled>
+        <svg viewBox="0 0 24 24"><path d="M3.4 20.4 21 12 3.4 3.6 3 10l12 2-12 2z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const AVATARS=["🐱","😺","🦊","🐻","🐰","🐯","🐶","🦁","🐨","🐼","🦄","🐧","🦉","🐢","🐙","🌟","🍪","🚗","🎸","⚽"];
+const $=s=>document.querySelector(s);
+const state={room:null,famName:"",me:null,emoji:"🐱",mode:"join",seen:0,busy:false,poll:null};
+
+/* ---- toast ---- */
+let tT;
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(tT);tT=setTimeout(()=>e.classList.remove("show"),2200);}
+
+/* ---- onboarding ---- */
+(function buildEmos(){
+  const wrap=$("#emos");
+  AVATARS.forEach((e,i)=>{
+    const b=document.createElement("button");b.className="emo"+(i===0?" on":"");b.textContent=e;b.type="button";
+    b.onclick=()=>{document.querySelectorAll(".emo").forEach(x=>x.classList.remove("on"));b.classList.add("on");state.emoji=e;};
+    wrap.appendChild(b);
+  });
+})();
+
+$("#mode").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  state.mode=b.dataset.m;
+  document.querySelectorAll("#mode button").forEach(x=>x.classList.toggle("on",x===b));
+  $("#joinBlk").classList.toggle("hidden",state.mode!=="join");
+  $("#createBlk").classList.toggle("hidden",state.mode!=="create");
+  validate();
+});
+
+function validate(){
+  const name=$("#nameIn").value.trim();
+  const ok = name && (state.mode==="join" ? $("#codeIn").value.trim().length>=3 : $("#famIn").value.trim().length>=2);
+  $("#enter").disabled=!ok;
+}
+["#nameIn","#codeIn","#famIn"].forEach(s=>$(s).addEventListener("input",validate));
+$("#codeIn").addEventListener("input",e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,""));
+
+function genCode(){const c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<5;i++)s+=c[Math.random()*c.length|0];return s;}
+
+$("#enter").addEventListener("click",async()=>{
+  state.me=$("#nameIn").value.trim();
+  if(state.mode==="create"){
+    state.room=genCode();
+    state.famName=$("#famIn").value.trim();
+  }else{
+    state.room=$("#codeIn").value.trim();
+    state.famName="";
+  }
+  localStorage.setItem("aycat",JSON.stringify({room:state.room,me:state.me,emoji:state.emoji,famName:state.famName}));
+  await launch(state.mode==="create");
+});
+
+/* ---- restore session ---- */
+(function restore(){
+  try{
+    const s=JSON.parse(localStorage.getItem("aycat"));
+    if(s&&s.room&&s.me){Object.assign(state,s);launch(false);}
+  }catch(e){}
+})();
+
+async function launch(announce){
+  $("#gate").classList.add("hidden");
+  ["#bar-top","#feed","#composer"].forEach(s=>$(s).classList.remove("hidden"));
+  $("#famName").textContent=state.famName||"Salon famille";
+  $("#memInfo").textContent="code "+state.room;
+  if(announce){
+    await post({author:"_sys",emoji:"🐱",text:`${state.me} a créé le salon « ${state.famName} » 🎉`,cat:false,sys:true});
+  }
+  await refresh(true);
+  state.poll=setInterval(()=>refresh(false),3500);
+}
+
+/* ---- composer ---- */
+const ta=$("#msgIn");
+ta.addEventListener("input",()=>{ta.style.height="auto";ta.style.height=Math.min(ta.scrollHeight,120)+"px";$("#sendBtn").disabled=!ta.value.trim();});
+ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!matchMedia("(pointer:coarse)").matches){e.preventDefault();sendMsg();}});
+$("#sendBtn").addEventListener("click",sendMsg);
+$("#askCat").addEventListener("click",()=>askCat());
+$("#shareCode").addEventListener("click",async()=>{
+  const txt=`Rejoins notre famille sur AyCat 🐱\nCode : ${state.room}`;
+  try{if(navigator.share){await navigator.share({title:"AyCat",text:txt});return;}}catch(e){}
+  try{await navigator.clipboard.writeText(state.room);toast("Code copié : "+state.room);}catch(e){toast("Code : "+state.room);}
+});
+
+async function sendMsg(){
+  const t=ta.value.trim();if(!t)return;
+  ta.value="";ta.style.height="auto";$("#sendBtn").disabled=true;
+  const mentioned=/aycat|@chat/i.test(t);
+  await post({author:state.me,emoji:state.emoji,text:t,cat:false});
+  await refresh(true);
+  if(mentioned) askCat();
+}
+
+/* ---- API ---- */
+async function post(m){
+  m.id=Date.now()+"-"+Math.random().toString(36).slice(2,7);
+  m.ts=Date.now();
+  try{
+    await fetch("/os/apps/aycat/api/messages",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({room:state.room,message:m})});
+  }catch(e){toast("Connexion impossible");}
+}
+
+async function refresh(scroll){
+  try{
+    const r=await fetch("/os/apps/aycat/api/messages?room="+encodeURIComponent(state.room));
+    const d=await r.json();
+    render(d.messages||[],scroll);
+    if(d.famName&&!state.famName){state.famName=d.famName;$("#famName").textContent=d.famName;}
+  }catch(e){}
+}
+
+/* ---- AyCat IA ---- */
+async function askCat(){
+  if(state.busy)return;state.busy=true;$("#askCat").disabled=true;showTyping(true);
+  try{
+    const r=await fetch("/os/apps/aycat/api/messages?room="+encodeURIComponent(state.room));
+    const d=await r.json();
+    const hist=(d.messages||[]).filter(m=>!m.sys).slice(-14).map(m=>({
+      role:m.cat?"assistant":"user",
+      content:m.cat?m.text:`${m.author}: ${m.text}`
+    }));
+    const res=await fetch("/os/apps/aycat/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({messages:hist,family:state.famName||"la famille"})});
+    const out=await res.json();
+    showTyping(false);
+    await post({author:"AyCat",emoji:"🐱",text:out.reply||out.error||"Miaou… j'ai eu un bug 🐾",cat:true});
+    await refresh(true);
+  }catch(e){
+    showTyping(false);
+    await post({author:"AyCat",emoji:"🐱",text:"Ronron interrompu — réessaie dans un instant 🐾",cat:true});
+    await refresh(true);
+  }
+  state.busy=false;$("#askCat").disabled=false;
+}
+
+/* ---- render ---- */
+let typingEl=null;
+function showTyping(on){
+  if(on&&!typingEl){
+    typingEl=document.createElement("div");typingEl.className="row cat";
+    typingEl.innerHTML=`<div class="ava">🐱</div><div class="bub-wrap"><div class="bub"><div class="typing"><i></i><i></i><i></i></div></div></div>`;
+    $("#feed").appendChild(typingEl);scrollDown();
+  }else if(!on&&typingEl){typingEl.remove();typingEl=null;}
+}
+
+function fmt(ts){const d=new Date(ts);return d.getHours().toString().padStart(2,"0")+":"+d.getMinutes().toString().padStart(2,"0");}
+function dayLabel(ts){const d=new Date(ts),n=new Date();const same=d.toDateString()===n.toDateString();
+  const y=new Date(n-864e5);if(same)return"Aujourd'hui";if(d.toDateString()===y.toDateString())return"Hier";
+  return d.toLocaleDateString("fr-FR",{day:"numeric",month:"long"});}
+
+function render(msgs,scroll){
+  const feed=$("#feed");
+  if(!msgs.length){
+    feed.innerHTML=`<div class="empty"><div class="e">🐾</div><b>Salon vide</b><br><span style="font-size:14px">Lance la conversation ou demande à AyCat de t'aider.</span></div>`;
+    return;
+  }
+  const wasNear=feed.scrollHeight-feed.scrollTop-feed.clientHeight<120;
+  feed.innerHTML="";let lastDay="";
+  msgs.forEach(m=>{
+    const dl=dayLabel(m.ts);
+    if(dl!==lastDay){const d=document.createElement("div");d.className="day";d.textContent=dl;feed.appendChild(d);lastDay=dl;}
+    if(m.sys){const s=document.createElement("div");s.className="day";s.style.background="rgba(255,154,77,.12)";s.style.color="var(--accent)";s.textContent=m.text;feed.appendChild(s);return;}
+    const mine=m.author===state.me&&!m.cat;
+    const row=document.createElement("div");
+    row.className="row"+(mine?" me":"")+(m.cat?" cat":"");
+    row.innerHTML=`<div class="ava">${m.emoji||"🙂"}</div>
+      <div class="bub-wrap">
+        ${mine?"":`<div class="nm">${esc(m.author)}</div>`}
+        <div class="bub">${esc(m.text)}</div>
+        <div class="tm">${fmt(m.ts)}</div>
+      </div>`;
+    feed.appendChild(row);
+  });
+  if(scroll||wasNear)scrollDown();
+}
+function scrollDown(){const f=$("#feed");requestAnimationFrame(()=>f.scrollTop=f.scrollHeight);}
+function esc(s){return(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+</script>
+</body>
+</html>

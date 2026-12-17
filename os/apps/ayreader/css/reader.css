@@ -1,0 +1,267 @@
+/* =========================================================
+   Aypona Reader — reader.css
+   Immersive PDF / EPUB reading surface
+   ========================================================= */
+
+.reader {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: var(--bg-1);
+  display: flex;
+  flex-direction: column;
+  /* Smooth entry animation (handled by JS adding .reader--entering) */
+  transform: translateY(100%);
+  transition: transform 0.5s var(--ease-soft);
+}
+.reader[hidden] { display: none; }
+.reader--entering { transform: translateY(0); }
+.reader--leaving  { transform: translateY(100%); }
+
+/* ---------- Top bar ---------- */
+.reader__top {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  z-index: 30;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px;
+  padding: calc(var(--safe-top) + 8px) 12px 10px;
+  background: var(--bg-elev-strong);
+  backdrop-filter: saturate(180%) blur(28px);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  border-bottom: 0.5px solid var(--sep-2);
+  transform: translateY(0);
+  transition: transform 0.32s var(--ease-soft), opacity 0.32s var(--ease-soft);
+}
+.reader--immersive .reader__top { transform: translateY(-110%); opacity: 0; pointer-events: none; }
+
+.reader__btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 8px 10px;
+  background: none; border: none;
+  color: var(--accent);
+  font-size: 17px;
+  border-radius: 8px;
+  transition: background 0.2s, transform 0.18s var(--ease-ios);
+}
+.reader__btn svg { width: 22px; height: 22px; }
+.reader__btn:active { background: var(--bg-2); transform: scale(0.96); }
+
+.reader__btn--icon {
+  width: 36px; height: 36px;
+  padding: 0;
+  display: grid; place-items: center;
+  color: var(--text-1);
+}
+.reader__btn--icon.is-active { color: var(--gold); }
+.reader__btn--icon.is-active svg { fill: currentColor; }
+
+.reader__title {
+  flex: 1;
+  text-align: center;
+  font-size: 15px; font-weight: 600;
+  letter-spacing: -0.005em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  padding: 0 8px;
+}
+
+.reader__actions { display: flex; align-items: center; gap: 2px; }
+
+/* ---------- Bottom bar ---------- */
+.reader__bottom {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  z-index: 30;
+  padding: 10px 16px calc(10px + var(--safe-bottom));
+  background: var(--bg-elev-strong);
+  backdrop-filter: saturate(180%) blur(28px);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  border-top: 0.5px solid var(--sep-2);
+  transform: translateY(0);
+  transition: transform 0.32s var(--ease-soft), opacity 0.32s var(--ease-soft);
+}
+.reader--immersive .reader__bottom { transform: translateY(110%); opacity: 0; pointer-events: none; }
+
+.reader__progress {
+  display: flex; align-items: center; gap: 12px;
+  font-size: 12px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.reader__page, .reader__percent { white-space: nowrap; min-width: 40px; }
+.reader__percent { text-align: right; }
+.reader__slider { flex: 1; }
+
+/* ---------- Reading surface ---------- */
+.reader__surface {
+  position: absolute;
+  inset: 0;
+  background: var(--bg-1);
+  overflow: hidden;
+}
+
+/* PDF: vertically scrolling stack of canvas pages */
+.pdf-container {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--bg-2);
+  padding: calc(var(--safe-top) + 60px) 0 calc(var(--safe-bottom) + 60px);
+  display: flex; flex-direction: column; align-items: center;
+  gap: 12px;
+}
+.pdf-container[hidden] { display: none; }
+.pdf-page {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 6px 20px rgba(0,0,0,0.08);
+  border-radius: 2px;
+  /* Each PDF canvas is rendered with explicit width/height by the JS */
+}
+[data-theme="dark"] .pdf-page,
+[data-theme="auto"] .pdf-page { box-shadow: 0 1px 3px rgba(0,0,0,0.6), 0 6px 20px rgba(0,0,0,0.4); }
+
+/* EPUB: epub.js viewer with edge tap zones */
+.epub-container {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  background: var(--epub-bg, var(--bg-1));
+  color: var(--epub-fg, var(--text-1));
+  transition: background 0.3s var(--ease-soft), color 0.3s var(--ease-soft);
+}
+.epub-container[hidden] { display: none; }
+
+.epub-viewer {
+  flex: 1;
+  position: relative;
+  /* Make sure epub.js iframe has room (top + bottom UI bars eat ~100px each) */
+  padding: calc(var(--safe-top) + 70px) 6px calc(var(--safe-bottom) + 70px);
+}
+
+/* Tap zones for prev/next page - invisible but interactive */
+.epub-tap {
+  width: 25%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  position: relative;
+  z-index: 5;
+  -webkit-tap-highlight-color: transparent;
+}
+.epub-tap:active::after {
+  content: "";
+  position: absolute; inset: 30% 10%;
+  border-radius: 50%;
+  background: var(--text-1);
+  opacity: 0.04;
+}
+
+/* Reading themes for EPUB */
+.epub-container[data-rtheme="light"] { --epub-bg: #ffffff; --epub-fg: #1c1c1e; }
+.epub-container[data-rtheme="sepia"] { --epub-bg: #f5ecd9; --epub-fg: #5b4636; }
+.epub-container[data-rtheme="dark"]  { --epub-bg: #1c1c1e; --epub-fg: #f2f2f7; }
+
+/* =========================================================
+   Appearance sheet (slides up from bottom — iOS sheet style)
+   ========================================================= */
+.sheet {
+  position: fixed; inset: 0;
+  z-index: 200;
+}
+.sheet[hidden] { display: none; }
+
+.sheet__backdrop {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0.32);
+  animation: fadeIn 0.25s var(--ease-soft);
+}
+
+.sheet__panel {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  background: var(--bg-elev-strong);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  border-radius: 22px 22px 0 0;
+  padding: 6px 20px calc(20px + var(--safe-bottom));
+  box-shadow: 0 -8px 30px rgba(0,0,0,0.18);
+  animation: sheetUp 0.42s var(--ease-soft);
+  border-top: 0.5px solid var(--sep-2);
+}
+@keyframes sheetUp {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+
+.sheet__handle {
+  width: 36px; height: 5px;
+  background: var(--sep);
+  border-radius: 3px;
+  margin: 6px auto 12px;
+}
+.sheet__title {
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+  margin-bottom: 16px;
+}
+.sheet__row {
+  display: flex; align-items: center; gap: 12px;
+  margin: 8px 0;
+}
+.sheet__label {
+  font-size: 13px;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 500;
+}
+.sheet__close {
+  width: 100%;
+  margin-top: 16px;
+  background: var(--bg-2);
+}
+
+.font-step {
+  width: 44px; height: 44px;
+  border: none; border-radius: 12px;
+  background: var(--bg-2);
+  font-size: 17px; font-weight: 600;
+  flex-shrink: 0;
+  transition: transform 0.18s var(--ease-ios), background 0.2s;
+}
+.font-step:active { transform: scale(0.92); background: var(--accent-soft); color: var(--accent); }
+
+/* Theme swatches */
+.theme-swatches {
+  display: flex; gap: 12px;
+  width: 100%; justify-content: space-around;
+}
+.swatch {
+  width: 64px; height: 64px;
+  border: none; border-radius: 14px;
+  position: relative;
+  transition: transform 0.2s var(--ease-ios), box-shadow 0.2s;
+  cursor: pointer;
+}
+.swatch--light  { background: #fff;    border: 1px solid var(--sep-2); }
+.swatch--sepia  { background: #f5ecd9; }
+.swatch--dark   { background: #1c1c1e; }
+.swatch:active { transform: scale(0.95); }
+.swatch--active {
+  box-shadow: 0 0 0 3px var(--accent), 0 0 0 5px var(--bg-1);
+}
+.swatch::after {
+  /* Letter "Aa" */
+  content: "Aa";
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  font-size: 22px; font-weight: 600;
+  font-family: Georgia, serif;
+}
+.swatch--light::after { color: #1c1c1e; }
+.swatch--sepia::after { color: #5b4636; }
+.swatch--dark::after  { color: #f2f2f7; }

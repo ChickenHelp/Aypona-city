@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#0a0a0f" />
+<title>AyArt — Génération d'images IA</title>
+<style>
+:root{
+  --bg:#08080c;
+  --panel:rgba(22,22,30,.55);
+  --panel-2:rgba(32,32,44,.5);
+  --stroke:rgba(255,255,255,.08);
+  --stroke-2:rgba(255,255,255,.14);
+  --txt:#f4f4f8;
+  --muted:#9b9bb0;
+  --muted-2:#6f6f86;
+  --a1:#ff5d8f;   /* rose */
+  --a2:#9b6bff;   /* violet */
+  --a3:#ffb14e;   /* ambre */
+  --grad:linear-gradient(135deg,var(--a3),var(--a1) 45%,var(--a2));
+  --radius:22px;
+  --shadow:0 18px 50px rgba(0,0,0,.55);
+  font-synthesis:none;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  background:var(--bg);
+  color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+/* halos d'ambiance */
+body::before,body::after{content:"";position:fixed;border-radius:50%;filter:blur(90px);z-index:0;pointer-events:none;opacity:.55}
+body::before{width:60vw;height:60vw;background:radial-gradient(circle,rgba(255,93,143,.5),transparent 70%);top:-20vw;right:-15vw}
+body::after{width:55vw;height:55vw;background:radial-gradient(circle,rgba(155,107,255,.45),transparent 70%);bottom:-18vw;left:-15vw}
+
+.wrap{position:relative;z-index:1;max-width:540px;margin:0 auto;padding:20px 16px 120px}
+
+/* En-tête */
+header{display:flex;align-items:center;gap:13px;margin:8px 2px 22px}
+.logo{
+  width:50px;height:50px;border-radius:15px;flex:0 0 auto;
+  background:var(--grad);display:grid;place-items:center;
+  box-shadow:0 8px 24px rgba(255,93,143,.4), inset 0 1px 0 rgba(255,255,255,.4);
+}
+.logo svg{width:28px;height:28px}
+.title h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.4px}
+.title p{margin:2px 0 0;font-size:12.5px;color:var(--muted);font-weight:500}
+
+/* Cartes verre */
+.card{
+  background:var(--panel);
+  -webkit-backdrop-filter:blur(28px) saturate(160%);
+  backdrop-filter:blur(28px) saturate(160%);
+  border:1px solid var(--stroke);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.06);
+  padding:18px;margin-bottom:16px;
+}
+.label{font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted-2);font-weight:700;margin:0 0 10px}
+
+/* Prompt */
+textarea{
+  width:100%;min-height:96px;resize:none;border:none;outline:none;
+  background:rgba(0,0,0,.25);color:var(--txt);
+  border:1px solid var(--stroke);border-radius:16px;
+  padding:14px;font-size:16px;line-height:1.45;font-family:inherit;
+}
+textarea::placeholder{color:var(--muted-2)}
+
+/* Toggle IA */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;margin-top:13px;gap:10px}
+.toggle-row .tl{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600}
+.toggle-row .tl small{display:block;font-size:11.5px;color:var(--muted);font-weight:500}
+.switch{position:relative;width:50px;height:30px;flex:0 0 auto}
+.switch input{display:none}
+.slider{position:absolute;inset:0;background:rgba(255,255,255,.12);border-radius:30px;transition:.25s}
+.slider::before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.25s;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.switch input:checked + .slider{background:var(--grad)}
+.switch input:checked + .slider::before{transform:translateX(20px)}
+
+/* Chips de style */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  padding:9px 14px;border-radius:13px;font-size:13.5px;font-weight:600;cursor:pointer;
+  background:var(--panel-2);border:1px solid var(--stroke);color:var(--muted);
+  transition:.18s;user-select:none;
+}
+.chip:active{transform:scale(.95)}
+.chip.on{background:var(--grad);color:#1a0d12;border-color:transparent;box-shadow:0 6px 18px rgba(255,93,143,.35)}
+
+/* Segmented (format + modèle) */
+.seg{display:flex;background:rgba(0,0,0,.28);border:1px solid var(--stroke);border-radius:14px;padding:4px;gap:4px}
+.seg button{
+  flex:1;border:none;background:transparent;color:var(--muted);font-weight:600;font-size:13px;
+  padding:9px 6px;border-radius:10px;cursor:pointer;transition:.18s;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;
+}
+.seg button .s{font-size:10.5px;color:var(--muted-2);font-weight:500}
+.seg button.on{background:rgba(255,255,255,.1);color:var(--txt);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.seg button.on .s{color:var(--muted)}
+
+select{
+  width:100%;padding:13px 14px;border-radius:14px;font-size:15px;font-family:inherit;font-weight:600;
+  background:rgba(0,0,0,.28);color:var(--txt);border:1px solid var(--stroke);outline:none;
+  -webkit-appearance:none;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='%239b9bb0' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;
+}
+
+/* Bouton générer */
+.btn-gen{
+  width:100%;padding:17px;border:none;border-radius:18px;cursor:pointer;
+  background:var(--grad);color:#1a0d12;font-size:16.5px;font-weight:800;font-family:inherit;letter-spacing:-.2px;
+  box-shadow:0 12px 30px rgba(255,93,143,.4), inset 0 1px 0 rgba(255,255,255,.4);
+  display:flex;align-items:center;justify-content:center;gap:9px;transition:.18s;
+}
+.btn-gen:active{transform:scale(.98)}
+.btn-gen:disabled{opacity:.55;filter:grayscale(.3)}
+
+/* Zone résultat */
+.stage{
+  position:relative;width:100%;aspect-ratio:1/1;border-radius:18px;overflow:hidden;
+  background:rgba(0,0,0,.35);border:1px solid var(--stroke);display:grid;place-items:center;
+}
+.stage.r916{aspect-ratio:9/16}
+.stage.r169{aspect-ratio:16/9}
+.stage img{width:100%;height:100%;object-fit:cover;display:block}
+.stage .ph{display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--muted-2);padding:30px;text-align:center}
+.stage .ph svg{width:46px;height:46px;opacity:.5}
+.stage .ph p{margin:0;font-size:13.5px;line-height:1.5}
+.shimmer{position:absolute;inset:0;background:linear-gradient(110deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.09) 50%,rgba(255,255,255,0) 70%);background-size:220% 100%;animation:sh 1.3s infinite}
+@keyframes sh{0%{background-position:120% 0}100%{background-position:-120% 0}}
+.spin{width:38px;height:38px;border:3px solid rgba(255,255,255,.15);border-top-color:var(--a1);border-radius:50%;animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.stage .loadtxt{position:absolute;bottom:18px;font-size:12.5px;color:var(--muted);font-weight:600}
+
+/* Barre d'actions */
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.act{
+  border:1px solid var(--stroke);background:var(--panel-2);color:var(--txt);
+  border-radius:14px;padding:12px 4px;cursor:pointer;font-family:inherit;font-size:11.5px;font-weight:600;
+  display:flex;flex-direction:column;align-items:center;gap:6px;transition:.18s;
+}
+.act:active{transform:scale(.94)}
+.act svg{width:20px;height:20px}
+.act.fav.on{color:var(--a1)}
+.act:disabled{opacity:.4}
+
+/* Onglets bas (style iOS tabbar) */
+.tabbar{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:20;
+  display:flex;gap:4px;padding:6px;border-radius:20px;
+  background:rgba(18,18,26,.72);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
+  border:1px solid var(--stroke-2);box-shadow:var(--shadow);
+}
+.tabbar button{
+  border:none;background:transparent;color:var(--muted);font-family:inherit;font-weight:700;font-size:12.5px;
+  padding:10px 18px;border-radius:14px;cursor:pointer;transition:.18s;display:flex;align-items:center;gap:7px;
+}
+.tabbar button.on{background:var(--grad);color:#1a0d12}
+.tabbar button svg{width:17px;height:17px}
+
+/* Galerie */
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.gitem{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:1/1;border:1px solid var(--stroke);cursor:pointer}
+.gitem img{width:100%;height:100%;object-fit:cover;display:block}
+.gitem .gfav{position:absolute;top:7px;right:7px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.5);display:grid;place-items:center}
+.gitem .gfav svg{width:14px;height:14px;color:var(--a1)}
+.empty{text-align:center;color:var(--muted-2);padding:50px 20px;font-size:14px;line-height:1.6}
+.empty svg{width:44px;height:44px;opacity:.4;margin-bottom:12px}
+
+.hide{display:none!important}
+
+/* Lightbox */
+.lb{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:grid;place-items:center;padding:20px}
+.lb img{max-width:100%;max-height:78vh;border-radius:18px;box-shadow:var(--shadow)}
+.lb .lbbar{position:absolute;bottom:28px;display:flex;gap:10px}
+.lb .lbbtn{padding:13px 20px;border-radius:14px;border:1px solid var(--stroke-2);background:rgba(255,255,255,.1);color:#fff;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:8px}
+.lb .lbclose{position:absolute;top:24px;right:20px;width:42px;height:42px;border-radius:50%;border:1px solid var(--stroke-2);background:rgba(255,255,255,.1);color:#fff;font-size:22px;cursor:pointer}
+
+/* Toast */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);z-index:60;background:rgba(18,18,26,.92);border:1px solid var(--stroke-2);color:#fff;padding:12px 20px;border-radius:14px;font-size:13.5px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;box-shadow:var(--shadow)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:380px){.actions{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 3l2.2 5.4L20 9.3l-4 4 1 6L12 16.7 7 19.3l1-6-4-4 5.8-.9L12 3z" fill="#1a0d12"/></svg>
+    </div>
+    <div class="title">
+      <h1>AyArt</h1>
+      <p>Génération d'images IA · Aypona OS</p>
+    </div>
+  </header>
+
+  <!-- ===== CRÉATION ===== -->
+  <section id="view-create">
+    <div class="card">
+      <p class="label">Décris ton image</p>
+      <textarea id="prompt" placeholder="Ex : un renard cosmique survolant une ville néon sous la pluie, ambiance cyberpunk…"></textarea>
+      <div class="toggle-row">
+        <div class="tl">
+          <span>✨ Améliorer avec l'IA
+            <small>Groq enrichit et traduit ton prompt</small>
+          </span>
+        </div>
+        <label class="switch"><input type="checkbox" id="enhance" checked><span class="slider"></span></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="label">Style</p>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="card">
+      <p class="label">Format</p>
+      <div class="seg" id="seg-fmt">
+        <button data-fmt="1024x1024" data-r="" class="on">Carré<span class="s">1:1</span></button>
+        <button data-fmt="768x1344" data-r="r916">Portrait<span class="s">9:16</span></button>
+        <button data-fmt="1344x768" data-r="r169">Paysage<span class="s">16:9</span></button>
+      </div>
+      <p class="label" style="margin-top:16px">Modèle</p>
+      <select id="model">
+        <option value="flux">Flux Schnell — rapide & gratuit (défaut)</option>
+        <option value="zimage">Z-Image Turbo — rapide + upscale ×2</option>
+        <option value="klein">FLUX.2 Klein — qualité</option>
+        <option value="kontext">FLUX.1 Kontext — édition in-context</option>
+        <option value="gptimage">GPT Image — OpenAI</option>
+      </select>
+    </div>
+
+    <button class="btn-gen" id="go">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="#1a0d12"><path d="M12 3l2.2 5.4L20 9.3l-4 4 1 6L12 16.7 7 19.3l1-6-4-4 5.8-.9L12 3z"/></svg>
+      Générer l'image
+    </button>
+
+    <div class="card" style="margin-top:16px">
+      <div class="stage" id="stage">
+        <div class="ph" id="ph">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.8"/><path d="M21 15l-5-5L5 21"/></svg>
+          <p>Ton œuvre apparaîtra ici</p>
+        </div>
+      </div>
+      <div class="actions" id="actions">
+        <button class="act" id="act-dl" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>Télécharger</button>
+        <button class="act" id="act-regen" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 0114-5.3M20 12a8 8 0 01-14 5.3"/><path d="M18 4v4h-4M6 20v-4h4"/></svg>Régénérer</button>
+        <button class="act fav" id="act-fav" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-9.5-9A5 5 0 0112 5a5 5 0 019.5 7c-2.5 4.5-9.5 9-9.5 9z"/></svg>Favori</button>
+        <button class="act" id="act-zoom" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4M11 8v6M8 11h6"/></svg>Agrandir</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== GALERIE ===== -->
+  <section id="view-gallery" class="hide">
+    <div class="grid" id="grid-gallery"></div>
+    <div class="empty hide" id="empty-gallery">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.8"/><path d="M21 15l-5-5L5 21"/></svg>
+      <div>Aucune création pour l'instant.<br>Génère ta première image !</div>
+    </div>
+  </section>
+
+  <!-- ===== FAVORIS ===== -->
+  <section id="view-fav" class="hide">
+    <div class="grid" id="grid-fav"></div>
+    <div class="empty hide" id="empty-fav">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 21s-7-4.5-9.5-9A5 5 0 0112 5a5 5 0 019.5 7c-2.5 4.5-9.5 9-9.5 9z"/></svg>
+      <div>Aucun favori.<br>Touche ♥ sur une image pour la garder ici.</div>
+    </div>
+  </section>
+</div>
+
+<!-- Tabbar -->
+<nav class="tabbar">
+  <button data-view="create" class="on">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Créer</button>
+  <button data-view="gallery">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 11 11"/></svg>Galerie</button>
+  <button data-view="fav">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-9.5-9A5 5 0 0112 5a5 5 0 019.5 7c-2.5 4.5-9.5 9-9.5 9z"/></svg>Favoris</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
