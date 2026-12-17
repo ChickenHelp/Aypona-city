@@ -28,9 +28,9 @@
     if (observer) observer.disconnect();
 
     // Load PDF.js (already cached by library.js)
-    const pdfjs = window.__pdfjs || await import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.min.mjs');
+    const pdfjs = window.__pdfjs || await import('/os/vendor/pdfjs-4/pdf.min.mjs');
     if (!pdfjs.GlobalWorkerOptions.workerSrc) {
-      pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.worker.min.mjs';
+      pdfjs.GlobalWorkerOptions.workerSrc = '/os/vendor/pdfjs-4/pdf.worker.min.mjs';
     }
 
     const buf = await book.blob.arrayBuffer();

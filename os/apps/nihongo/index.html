@@ -1467,7 +1467,7 @@
   };
 
   /* ─────────── 4. MAP ─────────── */
-  const Map = {
+  const GameMap = {
     SIZE: 10,
 
     zoneOf(row) {
@@ -1555,7 +1555,7 @@
       else if (dir === 'right') col++;
       this.facing = dir;
 
-      if (!Map.walkable(row, col, Game.state)) {
+      if (!GameMap.walkable(row, col, Game.state)) {
         UI.bumpPlayer(dir);
         return false;
       }
@@ -1569,7 +1569,7 @@
     adjacentNPC() {
       const dirs = [{ dr: -1, dc: 0 }, { dr: 1, dc: 0 }, { dr: 0, dc: -1 }, { dr: 0, dc: 1 }];
       for (const { dr, dc } of dirs) {
-        const npc = Map.npcAt(this.row + dr, this.col + dc);
+        const npc = GameMap.npcAt(this.row + dr, this.col + dc);
         if (npc) return npc;
       }
       return null;
@@ -1595,13 +1595,13 @@
 
     renderTiles() {
       this.grid.innerHTML = '';
-      for (let r = 0; r < Map.SIZE; r++) {
-        for (let c = 0; c < Map.SIZE; c++) {
+      for (let r = 0; r < GameMap.SIZE; r++) {
+        for (let c = 0; c < GameMap.SIZE; c++) {
           const tile = document.createElement('div');
-          const zone = Map.zoneOf(r);
+          const zone = GameMap.zoneOf(r);
           tile.className = `tile ${zone}${(r + c) % 2 === 0 ? ' alt' : ''}`;
-          if (Map.isGate(r, c)) tile.classList.add('gate');
-          if (Map.isGrass(r, c)) tile.classList.add('grass');
+          if (GameMap.isGate(r, c)) tile.classList.add('gate');
+          if (GameMap.isGrass(r, c)) tile.classList.add('grass');
           if (!Game.state.unlockedZones.includes(zone)) tile.classList.add('locked');
           tile.dataset.row = r;
           tile.dataset.col = c;
@@ -1613,10 +1613,10 @@
     refreshTilesLock() {
       this.grid.querySelectorAll('.tile').forEach(t => {
         const r = +t.dataset.row, c = +t.dataset.col;
-        const zone = Map.zoneOf(r);
+        const zone = GameMap.zoneOf(r);
         const locked = !Game.state.unlockedZones.includes(zone);
         t.classList.toggle('locked', locked);
-        if (Map.isGate(r, c) && !locked) t.classList.add('open');
+        if (GameMap.isGate(r, c) && !locked) t.classList.add('open');
       });
     },
 
@@ -1629,7 +1629,7 @@
       this.playerEl = p;
       this.movePlayer(true);
 
-      Map.NPCS.forEach(npc => {
+      GameMap.NPCS.forEach(npc => {
         const el = document.createElement('div');
         el.className = 'actor npc' + (npc.isBoss ? ' boss' : '');
         el.dataset.id = npc.id;
@@ -1797,7 +1797,7 @@
       document.getElementById('xp-fill').style.width = pct + '%';
       document.getElementById('xp-text').textContent = `${xpInLevel} / ${xpForNext}`;
 
-      const zone = Map.zoneOf(Player.row);
+      const zone = GameMap.zoneOf(Player.row);
       const labels = { village: 'Village', forest: 'Forêt', school: 'École' };
       document.getElementById('zone-name').textContent = labels[zone];
       document.getElementById('zone-pill').dataset.zone = zone;
@@ -2417,7 +2417,7 @@
         document.getElementById('onboarding').classList.add('show');
       }
 
-      this._lastZone = Map.zoneOf(Player.row);
+      this._lastZone = GameMap.zoneOf(Player.row);
       const zoneNames = { village: 'Village', forest: 'Forêt', school: 'École' };
       setTimeout(() => UI.showZoneBanner('✦ ' + zoneNames[this._lastZone] + ' ✦'), 500);
     },
@@ -2438,7 +2438,7 @@
     },
 
     onStep() {
-      const z = Map.zoneOf(Player.row);
+      const z = GameMap.zoneOf(Player.row);
       if (this._lastZone !== z) {
         const labels = { village: 'Village', forest: 'Forêt', school: 'École' };
         UI.showZoneBanner('✦ ' + labels[z] + ' ✦');
@@ -2447,7 +2447,7 @@
       UI.updateHUD();
 
       // Roll sur tuile d'herbe : mutuellement exclusif
-      if (Map.isGrass(Player.row, Player.col)) {
+      if (GameMap.isGrass(Player.row, Player.col)) {
         const r = Math.random();
         if (r < this.MOCHI_DROP_CHANCE) {
           this.giveMochi();

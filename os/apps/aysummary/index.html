@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="/os/vendor/pdfjs-3/pdf.min.js"></script>
+<script src="/os/vendor/mammoth/mammoth.browser.min.js"></script>
 <style>
 :root{
   --bg:#070a12;
@@ -251,7 +251,7 @@ textarea::placeholder{color:#5d667d}
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc =
-  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  "/os/vendor/pdfjs-3/pdf.worker.min.js";
 
 const $ = s => document.querySelector(s);
 const opts = { format:"paragraphe", longueur:"moyen", langue:"fr", ton:"neutre" };

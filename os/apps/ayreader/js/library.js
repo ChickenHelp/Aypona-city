@@ -415,14 +415,14 @@
   let _pdfjs = null;
   async function getPdfJs() {
     if (_pdfjs) return _pdfjs;
-    const mod = await import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.min.mjs');
-    mod.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.worker.min.mjs';
+    const mod = await import('/os/vendor/pdfjs-4/pdf.min.mjs');
+    mod.GlobalWorkerOptions.workerSrc = '/os/vendor/pdfjs-4/pdf.worker.min.mjs';
     _pdfjs = mod;
     window.__pdfjs = mod; // expose for the PDF reader module
     return mod;
   }
   // Pre-warm pdfjs on idle
-  ('requestIdleCallback' in window ? requestIdleCallback : setTimeout)(() => { getPdfJs().catch(() => {}); }, 100);
+  ('requestIdleCallback' in window ? (f => requestIdleCallback(f, { timeout: 1000 })) : (f => setTimeout(f, 100)))(() => { getPdfJs().catch(() => {}); });
 
   /* =========================================================
      Drag & drop on the whole window

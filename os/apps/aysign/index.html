@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=Great+Vibes&family=Sacramento&family=Pacifico&family=Caveat:wght@600&family=Allura&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="/os/vendor/pdfjs-3/pdf.min.js"></script>
+<script src="/os/vendor/pdf-lib/pdf-lib.min.js"></script>
 <style>
   :root{
     --bg:#07080c;
@@ -384,7 +384,7 @@
    AySign — single-file. pdf.js (rendu) + pdf-lib (signature).
    ============================================================ */
 pdfjsLib.GlobalWorkerOptions.workerSrc =
-  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  "/os/vendor/pdfjs-3/pdf.worker.min.js";
 
 const $ = (s)=>document.querySelector(s);
 const state = {

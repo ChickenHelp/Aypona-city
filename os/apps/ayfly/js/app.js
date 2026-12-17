@@ -148,9 +148,9 @@ const R2=(function(){
 
 /* ===================== RENDERER 3D (globe.gl) ===================== */
 const R3=(function(){
-  const NIGHT="https://unpkg.com/three-globe/example/img/earth-night.jpg";
-  const TOPO="https://unpkg.com/three-globe/example/img/earth-topology.png";
-  const SKY="https://unpkg.com/three-globe/example/img/night-sky.png";
+  const NIGHT="/os/vendor/three-globe/earth-night.jpg";
+  const TOPO="/os/vendor/three-globe/earth-topology.png";
+  const SKY="/os/vendor/three-globe/night-sky.png";
   let g=null,ready=false,moveCb=null;
   function init(){
     if(ready||!HAS_GLOBE)return;ready=true;

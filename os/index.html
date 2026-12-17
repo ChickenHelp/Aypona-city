@@ -311,6 +311,8 @@ a{color:var(--blue)}
 .etat-live{background:#30d15833;color:#30d158}.etat-beta{background:#bf5af233;color:#d68cff}.etat-alpha{background:#ff9f0a33;color:#ffb340}
 .etat-demo{background:#0a84ff33;color:#5ac8fa}.etat-unrelease{background:#8e8e9333;color:#aeaeb2}.etat-loose{background:#ff453a33;color:#ff6961}
 .storeapp.off{opacity:.55}
+.storeapp[role=button]{cursor:pointer}
+.storeapp[role=button]:active{background:rgba(255,255,255,.05)}
 .storeapp .desc{grid-column:2;color:var(--ink-2);font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .appbar .barbtns{margin-left:auto;display:flex;gap:6px}
 .appbar .tab{color:var(--ink-2);font:inherit;font-size:13px;text-decoration:none;padding:4px 9px;border:0;border-radius:8px;background:rgba(120,120,128,.24);cursor:pointer;line-height:1.4}
@@ -1059,8 +1061,20 @@ function Settings(body){
 
 /* App Store : apps publiées dans la ville, installation par manifeste */
 function StoreApp(body){
-  const ui={ q:'', studio:'Tous', vue:'dispo' }; let qT=0;
-  const draw=()=>{ const keep=body.querySelector('.view'); const sc=keep? keep.scrollTop : 0; const hadFocus=document.activeElement&&document.activeElement.id==='aypQ';
+  const ui={ q:'', studio:'Tous', vue:'dispo', detail:null }; let qT=0;
+  const detail=id=>{ const e=aypstore.byId[id]; if(!e){ ui.detail=null; return draw(); } body.innerHTML=''; const inst=!!apps.get(e.id), ok=aypstore.installable(e);
+    const back={ label:t('store'), fn:()=>{ ui.detail=null; draw(); } };
+    body.append(nav(e.nom,back), h('div',{ class:'view' },
+      h('div',{ class:'extcard', style:'padding:8px' }, iconEl(e), h('h2',{},e.nom), h('span',{ class:'etat etat-'+e.etat },ETATS[e.etat]||e.etat), h('p',{},e.description||e.raison||'')),
+      h('div',{ class:'btnrow', style:'justify-content:center' }, !ok? h('span',{ class:'dom' },e.raison||'Indisponible')
+        : inst? h('button',{ class:'bluebtn', onclick:()=>{ closeApp(()=>openApp(e.id)); } },t('open'))
+        : h('button',{ class:'bluebtn', onclick:()=>{ const r=aypstore.install(e); island(r.ok? e.nom+' installée' : 'Manifeste refusé'); detail(id); } },t('install')),
+        inst? h('button',{ class:'ghostbtn', style:'color:var(--bad)', onclick:async()=>{ if(await confirmDlg(t('uninstall')+' '+e.nom+' ?','L’app et ses fichiers seront retirés de ce navigateur.',t('uninstall'))){ apps.uninstall(e.id); island(e.nom+' désinstallée'); detail(id); } } },t('uninstall')) : null),
+      sec(null,[ row({ label:'Studio', value:e.studio }), row({ label:'Équipe', value:e.equipe||'—' }), row({ label:'Catégorie', value:e.categorie||'—' }), row({ label:'État', value:ETATS[e.etat]||e.etat }), row({ label:t('version'), value:e.version }),
+        row({ label:'Hébergement', value:e.externe? 'site tiers, nouvel onglet' : ok? 'publiée avec Aypona OS' : '—' }), e.fonctions? row({ label:'Serveur', value:'IA ou données en ligne' }) : null ].filter(Boolean),
+        e.fonctions? 'Cette app appelle des fonctions serveur : elle a besoin des clés de service du site (par exemple GROQ_API_KEY).' : null),
+      (e.tags||[]).length? h('div',{ class:'aypbar', style:'flex-wrap:wrap' },e.tags.map(x=>h('span',{ class:'chip' },x))) : null)); body.querySelector('.view').scrollTop=0; body.scrollTop=0; };
+  const draw=()=>{ if(ui.detail) return detail(ui.detail); const keep=body.querySelector('.view'); const sc=keep? keep.scrollTop : 0; const hadFocus=document.activeElement&&document.activeElement.id==='aypQ';
     const bars=[...body.querySelectorAll('.aypbar')].map(b=>b.scrollLeft); body.innerHTML='';
     const inst=new Set(apps.installed().map(m=>m.id));
     const rows=city.apps.map(a=>{ const v=manifest.validate(a.manifeste), st=city.status(a); if(!v.ok) return null; const m=v.manifeste;
@@ -1074,7 +1088,7 @@ function StoreApp(body){
       const act= !ok? h('span',{ class:'dom' },ETATS[e.etat]==='Bientôt'||e.etat==='unrelease'? 'Bientôt' : 'Indisponible')
         : has? h('button',{ class:'ghostbtn', onclick:()=>{ closeApp(()=>openApp(e.id)); } },t('open'))
         : h('button',{ class:'bluebtn', onclick:()=>{ const r=aypstore.install(e); island(r.ok? e.nom+' installée' : 'Manifeste refusé : '+r.errors[0]); draw(); } },t('install'));
-      return h('div',{ class:'storeapp'+(ok?'':' off'), title:ok? '' : (e.raison||'') }, iconEl(e), h('b',{},e.nom),
+      return h('div',{ class:'storeapp'+(ok?'':' off'), title:ok? '' : (e.raison||''), role:'button', tabindex:'0', onclick:ev=>{ if(ev.target.closest('button,a')) return; ui.detail=e.id; draw(); }, onkeydown:ev=>{ if(ev.key==='Enter'&&ev.target===ev.currentTarget){ ui.detail=e.id; draw(); } } }, iconEl(e), h('b',{},e.nom),
         h('small',{}, h('span',{ class:'etat etat-'+e.etat },ETATS[e.etat]||e.etat),' ',e.studio+' · '+(e.equipe||'')+(e.externe?' · site tiers':'')+(e.fonctions?' · IA/serveur':'')),
         h('div',{ class:'act' },act), (e.description||(!ok&&e.raison))? h('div',{ class:'desc' },e.description||e.raison) : null); };
     const search=h('input',{ id:'aypQ', class:'aypsearch', type:'search', placeholder:'Rechercher dans l’AypStore', autocomplete:'off', value:ui.q, oninput:e=>{ ui.q=e.target.value; clearTimeout(qT); qT=setTimeout(draw,140); } });
